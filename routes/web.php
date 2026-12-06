@@ -39,6 +39,8 @@ Route::middleware('auth')->group(function () {
             Route::resource('letter-types', LetterTypeController::class)->except(['show']);
             Route::resource('destination-codes', LetterDestinationCodeController::class)->except(['show']);
             Route::resource('templates', LetterTemplateController::class)->except(['show']);
+            Route::get('templates/{template}/download', [LetterTemplateController::class, 'download'])
+                ->name('templates.download');
         });
     });
 });
