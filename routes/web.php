@@ -8,6 +8,7 @@ use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
 use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\Kegiatan\Http\Controllers\PublicActivityController;
+use Modules\Kegiatan\Http\Controllers\ParticipantRegistrationController;
 
 
 Route::get('/', function () {
@@ -19,6 +20,13 @@ Route::get('/kegiatan', [PublicActivityController::class, 'index'])->name('kegia
 Route::get('/kegiatan/{id}', [PublicActivityController::class, 'show'])
     ->whereNumber('id')
     ->name('kegiatan.show');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/register-peserta', [ParticipantRegistrationController::class, 'create'])
+        ->name('kegiatan.register-peserta.create');
+    Route::post('/register-peserta', [ParticipantRegistrationController::class, 'store'])
+        ->name('kegiatan.register-peserta.store');
+});
 
 Route::get('/dashboard', function () {
     return view('dashboard');
