@@ -8,7 +8,9 @@ use Modules\SuratKeluar\Models\LetterDestinationCode;
 use Modules\SuratKeluar\Models\LetterTemplate;
 use Modules\SuratKeluar\Models\LetterType;
 use Modules\SuratKeluar\Models\LetterVariable;
+use Modules\SuratKeluar\Models\OutgoingLetter;
 use Modules\SuratKeluar\Policies\LetterMasterPolicy;
+use Modules\SuratKeluar\Policies\OutgoingLetterPolicy;
 
 class SuratKeluarServiceProvider extends ServiceProvider
 {
@@ -18,6 +20,7 @@ class SuratKeluarServiceProvider extends ServiceProvider
         Gate::policy(LetterDestinationCode::class, LetterMasterPolicy::class);
         Gate::policy(LetterTemplate::class, LetterMasterPolicy::class);
         Gate::policy(LetterVariable::class, LetterMasterPolicy::class);
+        Gate::policy(OutgoingLetter::class, OutgoingLetterPolicy::class);
     }
     
     
