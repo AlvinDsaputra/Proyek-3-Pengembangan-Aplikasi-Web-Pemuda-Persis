@@ -85,8 +85,16 @@
                     'label' => 'Kegiatan',
                     'permissions' => ['kegiatan.view'],
                     'route' => 'kegiatan.index',
-                    'active' => request()->routeIs('kegiatan.*'),
+                    'active' => request()->routeIs('kegiatan.*') && ! request()->routeIs('kegiatan.reports.*'),
                     'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+                ],
+                [
+                    'label' => 'Laporan Kegiatan',
+                    'permissions' => [],
+                    'ability' => 'kegiatan-report',
+                    'route' => 'kegiatan.reports.index',
+                    'active' => request()->routeIs('kegiatan.reports.*'),
+                    'icon' => 'M9 17v-6m3 6V7m3 10v-4M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z',
                 ],
             ],
         ],
@@ -202,6 +210,9 @@
         @foreach ($menuGroups as $group)
             @php
                 $visibleItems = collect($group['items'])->filter(function (array $item) use ($userPermissionMap): bool {
+                    if (isset($item['ability'])) {
+                        return \Illuminate\Support\Facades\Gate::allows($item['ability']);
+                    }
                     foreach ($item['permissions'] as $permission) {
                         if (isset($userPermissionMap[$permission])) {
                             return true;

@@ -15,12 +15,13 @@ class PublicActivityController extends Controller
         $activities = Activity::query()
             ->published()
             ->with('department')
+            ->withCount('activeRegistrations')
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->string('search'));
                 $query->where(function ($q) use ($search) {
                     $q->where('name', 'like', "%{$search}%")
-                      ->orWhere('location', 'like', "%{$search}%")
-                      ->orWhere('speaker_name', 'like', "%{$search}%");
+                        ->orWhere('location', 'like', "%{$search}%")
+                        ->orWhere('speaker_name', 'like', "%{$search}%");
                 });
             })
             ->when($request->filled('department'), function ($query) use ($request) {
@@ -38,13 +39,18 @@ class PublicActivityController extends Controller
         return view('kegiatan.index', compact('activities', 'departments'));
     }
 
-    public function show(int $id): View
+    public function show(Request $request, int $id): View
     {
         $activity = Activity::query()
-            ->published()
+            ->where('status', '!=', 'draft')
             ->with('department')
+            ->withCount('activeRegistrations')
             ->findOrFail($id);
 
-        return view('kegiatan.show', compact('activity'));
+        $registration = $request->user()
+            ? $activity->registrations()->where('user_id', $request->user()->id)->first()
+            : null;
+
+        return view('kegiatan.show', compact('activity', 'registration'));
     }
 }
