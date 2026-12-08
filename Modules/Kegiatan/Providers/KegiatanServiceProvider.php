@@ -2,10 +2,30 @@
 
 namespace Modules\Kegiatan\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class KegiatanServiceProvider extends ServiceProvider
 {
     public function register(): void {}
-    public function boot(): void {}
+
+    public function boot(): void
+    {
+        Gate::define('kegiatan-register', fn (User $user): bool => $user->is_active && $user->hasRole('anggota'));
+
+        Gate::define('kegiatan-report', function (User $user, string $report = 'rpt-02'): bool {
+            if (! $user->is_active) {
+                return false;
+            }
+
+            $roles = match ($report) {
+                'rpt-01' => ['bidang_administrasi'],
+                'rpt-02', 'rpt-03' => ['bidang_administrasi', 'sekretaris', 'ketua'],
+                default => [],
+            };
+
+            return $user->roles()->whereIn('slug', $roles)->exists();
+        });
+    }
 }
