@@ -2,14 +2,15 @@
 
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use Modules\Kegiatan\Http\Controllers\ActivityRegistrationController;
+use Modules\Kegiatan\Http\Controllers\ActivityReportController;
+use Modules\Kegiatan\Http\Controllers\ParticipantRegistrationController;
+use Modules\Kegiatan\Http\Controllers\PublicActivityController;
 use Modules\SharedCore\Http\Controllers\OrganizationalPeriodController;
 use Modules\SharedCore\Http\Controllers\SignatureController;
 use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
 use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
-use Modules\Kegiatan\Http\Controllers\PublicActivityController;
-use Modules\Kegiatan\Http\Controllers\ParticipantRegistrationController;
-
 
 Route::get('/', function () {
     return view('welcome');
@@ -17,6 +18,15 @@ Route::get('/', function () {
 
 // Kegiatan — Katalog & Detail Publik
 Route::get('/kegiatan', [PublicActivityController::class, 'index'])->name('kegiatan.index');
+Route::middleware('auth')->prefix('kegiatan')->name('kegiatan.')->group(function () {
+    Route::post('/{activity}/daftar', [ActivityRegistrationController::class, 'store'])
+        ->whereNumber('activity')->name('registrations.store');
+    Route::get('/laporan', [ActivityReportController::class, 'index'])->name('reports.index');
+    Route::get('/laporan/{report}', [ActivityReportController::class, 'show'])
+        ->where('report', 'rpt-0[123]')->name('reports.show');
+    Route::get('/laporan/{report}/pdf', [ActivityReportController::class, 'download'])
+        ->where('report', 'rpt-0[123]')->name('reports.pdf');
+});
 Route::get('/kegiatan/{id}', [PublicActivityController::class, 'show'])
     ->whereNumber('id')
     ->name('kegiatan.show');
