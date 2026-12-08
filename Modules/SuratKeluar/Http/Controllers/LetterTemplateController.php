@@ -7,6 +7,7 @@ use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Modules\SuratKeluar\Http\Requests\LetterTemplateRequest;
 use Modules\SuratKeluar\Models\LetterTemplate;
@@ -23,9 +24,8 @@ class LetterTemplateController extends Controller
         $templates = LetterTemplate::with('letterType')
             ->when($request->filled('letter_type_id'), fn ($q) => $q->where('letter_type_id', $request->letter_type_id))
             ->when($request->filled('search'), function ($q) use ($request) {
-                $search = $request->search;
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('default_subject', 'like', "%{$search}%");
+                $q->where('name', 'like', "%{$request->search}%")
+                  ->orWhere('default_subject', 'like', "%{$request->search}%");
             })
             ->latest()
             ->paginate(15)
@@ -49,14 +49,21 @@ class LetterTemplateController extends Controller
     {
         $this->authorize('create', LetterTemplate::class);
 
-        $template = new LetterTemplate($request->validated());
-        $template->is_active = $request->boolean('is_active', true);
-        $template->created_by = $request->user()?->id;
+        $file = $request->file('template_file');
+        $path = $file->store('letter-templates', 'local');
+        $variables = LetterTemplate::extractPlaceholdersFromDocx(Storage::disk('local')->path($path));
+
+        $template = new LetterTemplate($request->safe()->except('template_file'));
+        $template->file_path       = $path;
+        $template->original_filename = $file->getClientOriginalName();
+        $template->variables       = $variables;
+        $template->is_active       = $request->boolean('is_active', true);
+        $template->created_by      = $request->user()?->id;
         $template->save();
 
         return redirect()
             ->route('surat-keluar.master.templates.index')
-            ->with('success', 'Template format surat berhasil ditambahkan.');
+            ->with('success', 'Template surat berhasil diunggah.');
     }
 
     public function edit(LetterTemplate $template): View
@@ -72,41 +79,74 @@ class LetterTemplateController extends Controller
     {
         $this->authorize('update', $template);
 
-        $data = $request->validated();
+        $data = $request->safe()->except('template_file');
         $data['is_active'] = $request->boolean('is_active');
+
+        if ($request->hasFile('template_file')) {
+            if ($template->file_path) {
+                Storage::disk('local')->delete($template->file_path);
+            }
+
+            $file = $request->file('template_file');
+            $path = $file->store('letter-templates', 'local');
+
+            $data['file_path']        = $path;
+            $data['original_filename'] = $file->getClientOriginalName();
+            $data['variables']        = LetterTemplate::extractPlaceholdersFromDocx(Storage::disk('local')->path($path));
+        }
 
         $template->update($data);
 
         return redirect()
             ->route('surat-keluar.master.templates.index')
-            ->with('success', 'Template format surat berhasil diperbarui.');
+            ->with('success', 'Template surat berhasil diperbarui.');
     }
 
     public function destroy(LetterTemplate $template): RedirectResponse
     {
         $this->authorize('delete', $template);
 
+        if ($template->file_path) {
+            Storage::disk('local')->delete($template->file_path);
+        }
         $template->delete();
 
         return redirect()
             ->route('surat-keluar.master.templates.index')
-            ->with('success', 'Template format surat berhasil dihapus.');
+            ->with('success', 'Template surat berhasil dihapus.');
     }
 
-    /**
-     * Endpoint JSON untuk Fetch API di form draf surat (DEV-03).
-     */
+    public function download(LetterTemplate $template): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $this->authorize('view', $template);
+
+        abort_unless(Storage::disk('local')->exists($template->file_path), 404);
+
+        return Storage::disk('local')->download(
+            $template->file_path,
+            $template->original_filename
+        );
+    }
+
     public function getByLetterType(LetterType $letterType): JsonResponse
     {
         $templates = $letterType->templates()
             ->active()
-            ->select(['id', 'letter_type_id', 'name', 'default_subject', 'body_template'])
+            ->select(['id', 'letter_type_id', 'name', 'default_subject', 'variables'])
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->map(fn (LetterTemplate $template) => [
+                'id'              => $template->id,
+                'name'            => $template->name,
+                'default_subject' => $template->default_subject,
+                'fields'          => $template->inputVariableDefinitions()
+                    ->map(fn ($variable) => $variable->toFieldArray())
+                    ->all(),
+            ]);
 
         return response()->json([
             'letter_type' => [
-                'id' => $letterType->id,
+                'id'   => $letterType->id,
                 'code' => $letterType->code,
                 'name' => $letterType->name,
             ],

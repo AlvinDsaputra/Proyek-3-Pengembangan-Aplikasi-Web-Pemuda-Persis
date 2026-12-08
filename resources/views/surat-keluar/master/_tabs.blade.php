@@ -12,5 +12,9 @@
            class="whitespace-nowrap border-b-2 py-3 px-1 text-sm font-semibold transition-colors {{ request()->routeIs('surat-keluar.master.templates.*') ? 'border-pine text-pine' : 'border-transparent text-ink-muted hover:border-stone-line hover:text-ink' }}">
             Template Surat
         </a>
+        <a href="{{ route('surat-keluar.master.variables.index') }}"
+           class="whitespace-nowrap border-b-2 py-3 px-1 text-sm font-semibold transition-colors {{ request()->routeIs('surat-keluar.master.variables.*') ? 'border-pine text-pine' : 'border-transparent text-ink-muted hover:border-stone-line hover:text-ink' }}">
+            Master Variabel
+        </a>
     </nav>
 </div>

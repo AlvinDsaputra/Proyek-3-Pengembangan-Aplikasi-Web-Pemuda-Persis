@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\Gate;
 use Modules\SuratKeluar\Models\LetterDestinationCode;
 use Modules\SuratKeluar\Models\LetterTemplate;
 use Modules\SuratKeluar\Models\LetterType;
+use Modules\SuratKeluar\Models\LetterVariable;
 use Modules\SuratKeluar\Policies\LetterMasterPolicy;
 
 class SuratKeluarServiceProvider extends ServiceProvider
@@ -16,6 +17,7 @@ class SuratKeluarServiceProvider extends ServiceProvider
         Gate::policy(LetterType::class, LetterMasterPolicy::class);
         Gate::policy(LetterDestinationCode::class, LetterMasterPolicy::class);
         Gate::policy(LetterTemplate::class, LetterMasterPolicy::class);
+        Gate::policy(LetterVariable::class, LetterMasterPolicy::class);
     }
     
     

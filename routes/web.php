@@ -11,6 +11,7 @@ use Modules\SharedCore\Http\Controllers\SignatureController;
 use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
 use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
+use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -57,6 +58,9 @@ Route::middleware('auth')->group(function () {
             Route::resource('letter-types', LetterTypeController::class)->except(['show']);
             Route::resource('destination-codes', LetterDestinationCodeController::class)->except(['show']);
             Route::resource('templates', LetterTemplateController::class)->except(['show']);
+            Route::resource('variables', LetterVariableController::class)->except(['show']);
+            Route::get('templates/{template}/download', [LetterTemplateController::class, 'download'])
+                ->name('templates.download');
         });
     });
 });
