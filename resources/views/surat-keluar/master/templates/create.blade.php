@@ -52,6 +52,8 @@
                         <p class="mt-1 text-xs text-gray-500">
                             Format: <code class="font-mono bg-gray-100 px-1 rounded">.docx</code> &bull; Maks. 10 MB &bull;
                             Gunakan <code class="font-mono bg-gray-100 px-1 rounded">&#123;&#123;nama_variabel&#125;&#125;</code> sebagai placeholder di dalam dokumen Word.
+                            Setiap placeholder harus terdaftar di
+                            <a href="{{ route('surat-keluar.master.variables.index') }}" target="_blank" class="text-pine hover:underline">Master Variabel</a>.
                         </p>
                         @error('template_file') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                     </div>

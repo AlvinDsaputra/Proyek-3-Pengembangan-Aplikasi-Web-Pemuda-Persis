@@ -51,7 +51,7 @@ class LetterTemplateController extends Controller
 
         $file = $request->file('template_file');
         $path = $file->store('letter-templates', 'local');
-        $variables = $this->extractVariables(Storage::disk('local')->path($path));
+        $variables = LetterTemplate::extractPlaceholdersFromDocx(Storage::disk('local')->path($path));
 
         $template = new LetterTemplate($request->safe()->except('template_file'));
         $template->file_path       = $path;
@@ -92,7 +92,7 @@ class LetterTemplateController extends Controller
 
             $data['file_path']        = $path;
             $data['original_filename'] = $file->getClientOriginalName();
-            $data['variables']        = $this->extractVariables(Storage::disk('local')->path($path));
+            $data['variables']        = LetterTemplate::extractPlaceholdersFromDocx(Storage::disk('local')->path($path));
         }
 
         $template->update($data);
@@ -134,7 +134,15 @@ class LetterTemplateController extends Controller
             ->active()
             ->select(['id', 'letter_type_id', 'name', 'default_subject', 'variables'])
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->map(fn (LetterTemplate $template) => [
+                'id'              => $template->id,
+                'name'            => $template->name,
+                'default_subject' => $template->default_subject,
+                'fields'          => $template->inputVariableDefinitions()
+                    ->map(fn ($variable) => $variable->toFieldArray())
+                    ->all(),
+            ]);
 
         return response()->json([
             'letter_type' => [
@@ -144,37 +152,5 @@ class LetterTemplateController extends Controller
             ],
             'templates' => $templates,
         ]);
-    }
-
-    private function extractVariables(string $filePath): array
-    {
-        $zip = new \ZipArchive();
-        if ($zip->open($filePath) !== true) {
-            return [];
-        }
-
-        $xml = $zip->getFromName('word/document.xml');
-        $zip->close();
-
-        if (!$xml) {
-            return [];
-        }
-
-        // Gabungkan semua node teks agar placeholder yang terpecah antar run tetap terdeteksi
-        $dom = new \DOMDocument();
-        @$dom->loadXML($xml);
-        $nodes = $dom->getElementsByTagNameNS(
-            'http://schemas.openxmlformats.org/wordprocessingml/2006/main',
-            't'
-        );
-
-        $fullText = '';
-        foreach ($nodes as $node) {
-            $fullText .= $node->textContent;
-        }
-
-        preg_match_all('/\{\{(\w+)\}\}/', $fullText, $matches);
-
-        return array_values(array_unique($matches[1]));
     }
 }

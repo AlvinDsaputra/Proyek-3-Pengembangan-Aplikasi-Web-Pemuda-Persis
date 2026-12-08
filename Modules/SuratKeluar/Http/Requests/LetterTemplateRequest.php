@@ -3,7 +3,9 @@
 namespace Modules\SuratKeluar\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 use Modules\SuratKeluar\Models\LetterTemplate;
+use Modules\SuratKeluar\Models\LetterVariable;
 
 class LetterTemplateRequest extends FormRequest
 {
@@ -27,6 +29,30 @@ class LetterTemplateRequest extends FormRequest
                 'max:10240', // 10 MB
             ],
             'is_active'       => ['nullable', 'boolean'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator) {
+                $file = $this->file('template_file');
+                if (! $file || $validator->errors()->has('template_file')) {
+                    return;
+                }
+
+                $placeholders = LetterTemplate::extractPlaceholdersFromDocx($file->getRealPath());
+                $unknown = array_diff($placeholders, LetterVariable::pluck('key')->all());
+
+                if ($unknown) {
+                    $list = implode(', ', array_map(fn ($p) => '{{'.$p.'}}', $unknown));
+                    $validator->errors()->add(
+                        'template_file',
+                        "Placeholder berikut belum terdaftar di Master Variabel: {$list}. "
+                        .'Periksa penulisannya di file .docx (huruf kecil, tanpa spasi) atau daftarkan dulu di Master Variabel.'
+                    );
+                }
+            },
         ];
     }
 
