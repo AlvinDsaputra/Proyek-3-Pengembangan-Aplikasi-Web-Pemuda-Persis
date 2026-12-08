@@ -8,6 +8,7 @@ use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
 use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
+use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
 use Modules\Kegiatan\Http\Controllers\PublicActivityController;
 
 
@@ -33,6 +34,10 @@ Route::middleware('auth')->group(function () {
         // Endpoint JSON Fetch Template (dapat diakses oleh Sekretaris maupun Bidang Administrasi)
         Route::get('/api/letter-types/{letter_type}/templates', [LetterTemplateController::class, 'getByLetterType'])
             ->name('api.templates.by-type');
+
+        // Draf Surat Keluar (Sekretaris)
+        Route::resource('draf', OutgoingLetterController::class);
+        Route::patch('draf/{draf}/submit', [OutgoingLetterController::class, 'submit'])->name('draf.submit');
 
         // CRUD Master Data (Dikunci Policy khusus Bidang Administrasi)
         Route::prefix('master')->name('master.')->group(function () {

@@ -1,13 +1,13 @@
 @php
     $signatureReady = ! empty($hasSignature);
     $stampReady = ! empty($hasOrganizationStamp);
-    $suratActive = Route::has('surat-keluar.index');
+    $suratActive = Route::has('surat-keluar.draf.index');
 
     $persuratanItems = [
         [
             'label' => 'Draf & Arsip Surat Keluar',
             'note' => 'Susun draf surat, ajukan persetujuan Ketua PD, dan unduh PDF final.',
-            'href' => $suratActive ? route('surat-keluar.index') : null,
+            'href' => $suratActive ? route('surat-keluar.draf.index') : null,
             'active' => $suratActive,
         ],
         [
