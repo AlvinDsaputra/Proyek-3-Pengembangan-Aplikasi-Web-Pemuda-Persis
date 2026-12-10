@@ -4,7 +4,6 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Modules\Kegiatan\Http\Controllers\ActivityRegistrationController;
 use Modules\Kegiatan\Http\Controllers\ActivityReportController;
-use Modules\Kegiatan\Http\Controllers\ParticipantRegistrationController;
 use Modules\Kegiatan\Http\Controllers\PublicActivityController;
 use Modules\SharedCore\Http\Controllers\OrganizationalPeriodController;
 use Modules\SharedCore\Http\Controllers\SignatureController;
@@ -33,12 +32,6 @@ Route::get('/kegiatan/{id}', [PublicActivityController::class, 'show'])
     ->whereNumber('id')
     ->name('kegiatan.show');
 
-Route::middleware('guest')->group(function () {
-    Route::get('/register-peserta', [ParticipantRegistrationController::class, 'create'])
-        ->name('kegiatan.register-peserta.create');
-    Route::post('/register-peserta', [ParticipantRegistrationController::class, 'store'])
-        ->name('kegiatan.register-peserta.store');
-});
 
 Route::get('/dashboard', function () {
     return view('dashboard');

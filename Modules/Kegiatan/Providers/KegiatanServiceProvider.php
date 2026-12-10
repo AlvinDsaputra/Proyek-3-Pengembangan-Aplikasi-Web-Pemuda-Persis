@@ -5,6 +5,7 @@ namespace Modules\Kegiatan\Providers;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Modules\Kegiatan\Console\Commands\SendH7ActivityReminders;
 
 class KegiatanServiceProvider extends ServiceProvider
 {
@@ -27,5 +28,11 @@ class KegiatanServiceProvider extends ServiceProvider
 
             return $user->roles()->whereIn('slug', $roles)->exists();
         });
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                SendH7ActivityReminders::class,
+            ]);
+        }
     }
 }
