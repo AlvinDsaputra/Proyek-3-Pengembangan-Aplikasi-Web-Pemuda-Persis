@@ -24,8 +24,9 @@ class LetterTemplateController extends Controller
         $templates = LetterTemplate::with('letterType')
             ->when($request->filled('letter_type_id'), fn ($q) => $q->where('letter_type_id', $request->letter_type_id))
             ->when($request->filled('search'), function ($q) use ($request) {
-                $q->where('name', 'like', "%{$request->search}%")
-                  ->orWhere('default_subject', 'like', "%{$request->search}%");
+                $search = $request->search;
+                $q->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('default_subject', 'like', "%{$search}%"));
             })
             ->latest()
             ->paginate(15)
@@ -57,7 +58,7 @@ class LetterTemplateController extends Controller
         $template->file_path       = $path;
         $template->original_filename = $file->getClientOriginalName();
         $template->variables       = $variables;
-        $template->is_active       = $request->boolean('is_active', true);
+        $template->is_active       = $request->boolean('is_active');
         $template->created_by      = $request->user()?->id;
         $template->save();
 
@@ -106,6 +107,12 @@ class LetterTemplateController extends Controller
     {
         $this->authorize('delete', $template);
 
+        if ($template->outgoingLetters()->exists()) {
+            return redirect()
+                ->route('surat-keluar.master.templates.index')
+                ->with('error', 'Template tidak dapat dihapus karena sudah digunakan pada surat keluar. Silakan nonaktifkan statusnya.');
+        }
+
         if ($template->file_path) {
             Storage::disk('local')->delete($template->file_path);
         }
@@ -120,7 +127,7 @@ class LetterTemplateController extends Controller
     {
         $this->authorize('view', $template);
 
-        abort_unless(Storage::disk('local')->exists($template->file_path), 404);
+        abort_unless($template->file_path && Storage::disk('local')->exists($template->file_path), 404);
 
         return Storage::disk('local')->download(
             $template->file_path,
@@ -128,8 +135,18 @@ class LetterTemplateController extends Controller
         );
     }
 
-    public function getByLetterType(LetterType $letterType): JsonResponse
+    public function getByLetterType(Request $request, LetterType $letterType): JsonResponse
     {
+        $user = $request->user();
+        $allowed = $user !== null && (
+            $user->can('viewAny', LetterTemplate::class)
+            || $user->hasPermission('surat.draft.create')
+            || $user->hasPermission('surat.draft.edit')
+            || $user->hasPermission('surat.template.manage')
+            || $user->hasRole('sekretaris')
+        );
+        abort_unless($allowed, 403);
+
         $templates = $letterType->templates()
             ->active()
             ->select(['id', 'letter_type_id', 'name', 'default_subject', 'variables'])

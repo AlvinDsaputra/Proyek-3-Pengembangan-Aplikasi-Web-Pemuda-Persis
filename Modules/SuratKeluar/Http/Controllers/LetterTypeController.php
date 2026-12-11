@@ -22,8 +22,8 @@ class LetterTypeController extends Controller
         $letterTypes = LetterType::query()
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = $request->search;
-                $q->where('code', 'like', "%{$search}%")
-                  ->orWhere('name', 'like', "%{$search}%");
+                $q->where(fn ($q) => $q->where('code', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%"));
             })
             ->withCount('templates')
             ->orderBy('id')
@@ -46,7 +46,7 @@ class LetterTypeController extends Controller
 
         $data = $request->validated();
         $data['code'] = strtoupper(trim($data['code']));
-        $data['is_active'] = $request->boolean('is_active', true);
+        $data['is_active'] = $request->boolean('is_active');
 
         LetterType::create($data);
 
