@@ -13,6 +13,7 @@ use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
+use Modules\DokumenAset\Http\Controllers\DocumentCategoryController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -88,4 +89,12 @@ Route::middleware(['auth', 'permission:shared.signature.upload'])
         Route::delete('/', [SignatureController::class, 'destroy'])->name('destroy');
     });
 
+Route::middleware(['auth', 'permission:dokumen.kategori.manage'])
+    ->prefix('dokumen-aset')->name('dokumen-aset.')
+    ->group(function () {
+        Route::resource('kategori', DocumentCategoryController::class)
+            ->parameters(['kategori' => 'category'])
+            ->except(['show']);
+    });
+    
 require __DIR__.'/auth.php';
