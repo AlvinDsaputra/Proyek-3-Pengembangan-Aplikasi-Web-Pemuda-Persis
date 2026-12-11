@@ -78,15 +78,23 @@
                 ],
             ],
         ],
-        [
+       [
             'heading' => 'Kegiatan',
             'items' => [
                 [
                     'label' => 'Kegiatan',
                     'permissions' => ['kegiatan.view'],
                     'route' => 'kegiatan.index',
-                    'active' => request()->routeIs('kegiatan.*') && ! request()->routeIs('kegiatan.reports.*'),
+                    'active' => request()->routeIs('kegiatan.*') && ! request()->routeIs('kegiatan.reports.*') && ! request()->routeIs('kegiatan.evaluations.*'),
                     'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+                ],
+                [
+                    'label' => 'Evaluasi Kegiatan',
+                    'permissions' => [],
+                    'ability' => 'kegiatan-evaluate',
+                    'route' => 'kegiatan.evaluations.index',
+                    'active' => request()->routeIs('kegiatan.evaluations.*'),
+                    'icon' => 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z',
                 ],
                 [
                     'label' => 'Laporan Kegiatan',
