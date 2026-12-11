@@ -7,6 +7,7 @@ use Modules\Kegiatan\Http\Controllers\ActivityReportController;
 use Modules\Kegiatan\Http\Controllers\ParticipantRegistrationController;
 use Modules\Kegiatan\Http\Controllers\PublicActivityController;
 use Modules\SharedCore\Http\Controllers\OrganizationalPeriodController;
+use Modules\SharedCore\Http\Controllers\OrganizationProfileController;
 use Modules\SharedCore\Http\Controllers\SignatureController;
 use Modules\SharedCore\Http\Controllers\UserManagementController;
 use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
@@ -96,6 +97,15 @@ Route::middleware(['auth', 'permission:shared.users.view'])
             ->middleware('permission:shared.users.toggle-active')->name('toggle-active');
         Route::post('/delegate-admin', [UserManagementController::class, 'delegateAdmin'])
             ->middleware('permission:shared.users.edit')->name('delegate-admin');
+    });
+
+Route::middleware(['auth', 'permission:shared.org-profile.edit'])
+    ->prefix('admin/profil-organisasi')->name('admin.org-profile.')
+    ->group(function () {
+        Route::get('/', [OrganizationProfileController::class, 'edit'])->name('edit');
+        Route::put('/', [OrganizationProfileController::class, 'update'])->name('update');
+        Route::get('/cap/preview', [OrganizationProfileController::class, 'previewStamp'])->name('stamp.preview');
+        Route::delete('/cap', [OrganizationProfileController::class, 'destroyStamp'])->name('stamp.destroy');
     });
 
 Route::middleware(['auth', 'permission:shared.signature.upload'])
