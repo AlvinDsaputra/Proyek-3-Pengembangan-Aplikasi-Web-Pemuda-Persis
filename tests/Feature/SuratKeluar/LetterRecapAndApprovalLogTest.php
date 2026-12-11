@@ -102,6 +102,22 @@ class LetterRecapAndApprovalLogTest extends TestCase
         return compact('undangan', 'tugas', 'letterApproved', 'letterRevision');
     }
 
+    public function test_recap_and_pdf_render_cleanly_when_outgoing_letters_table_is_empty(): void
+    {
+        $sekretaris = $this->createUserWithRole('sekretaris');
+
+        $this->actingAs($sekretaris)
+            ->get(route('surat-keluar.rekap.index'))
+            ->assertOk()
+            ->assertSee('Belum ada data surat keluar yang cocok dengan filter ini.');
+
+        $pdf = $this->actingAs($sekretaris)
+            ->get(route('surat-keluar.rekap.pdf'));
+
+        $pdf->assertOk();
+        $pdf->assertHeader('Content-Type', 'application/pdf');
+    }
+
     public function test_sekretaris_and_ketua_can_view_and_filter_recap_and_summary(): void
     {
         $sekretaris = $this->createUserWithRole('sekretaris');

@@ -26,6 +26,7 @@ class OutgoingLetterRecapController extends Controller
             ->select('letter_date')
             ->whereNotNull('letter_date')
             ->get()
+            ->toBase()
             ->map(fn (OutgoingLetter $l) => $l->letter_date?->year)
             ->push(now()->year)
             ->filter()
