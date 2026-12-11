@@ -3,15 +3,19 @@
 namespace Tests\Feature\SuratKeluar;
 
 use App\Models\User;
+use Database\Seeders\LetterVariableSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Modules\SuratKeluar\Models\LetterDestinationCode;
 use Modules\SuratKeluar\Models\LetterTemplate;
 use Modules\SuratKeluar\Models\LetterType;
+use Tests\Feature\SuratKeluar\Concerns\MakesDocxTemplates;
 use Tests\TestCase;
 
 class LetterMasterTest extends TestCase
 {
+    use MakesDocxTemplates;
     use RefreshDatabase;
 
     private function createUserWithRole(string $slug, string $name): User
@@ -128,22 +132,32 @@ class LetterMasterTest extends TestCase
             'is_active' => true,
         ]);
 
+        Storage::fake('local');
+        $this->seed(LetterVariableSeeder::class);
+
         // Simpan template aktif & nonaktif
         $this->actingAs($admin)
             ->post(route('surat-keluar.master.templates.store'), [
                 'letter_type_id' => $type->id,
                 'name' => 'Template Undangan Musyawarah',
                 'default_subject' => 'Undangan Musyawarah Kerja',
-                'body_template' => 'Assalamualaikum, kami mengundang antum untuk hadir pada musyawarah kerja.',
+                'template_file' => $this->docxWithPlaceholders(['nomor_surat', 'nama_kegiatan']),
                 'is_active' => '1',
             ])
+            ->assertSessionHasNoErrors()
             ->assertRedirect(route('surat-keluar.master.templates.index'));
+
+        $this->assertSame(
+            ['nomor_surat', 'nama_kegiatan'],
+            LetterTemplate::where('name', 'Template Undangan Musyawarah')->value('variables')
+        );
 
         LetterTemplate::create([
             'letter_type_id' => $type->id,
             'name' => 'Template Arsip Lama',
             'default_subject' => 'Lama',
-            'body_template' => 'Isi template lama yang sudah dinonaktifkan.',
+            'file_path' => 'letter-templates/lama.docx',
+            'original_filename' => 'lama.docx',
             'is_active' => false,
         ]);
 

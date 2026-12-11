@@ -35,6 +35,9 @@ class LetterVariableSeeder extends Seeder
                 'placeholder' => 'Contoh: Kantor PD Pemuda Persis Kab. Bandung', 'max_length' => 150],
             ['key' => 'keterangan_undangan',   'label' => 'Keterangan Undangan',    'group' => 'isi', 'source' => $input,
                 'input_type' => 'textarea', 'placeholder' => 'Contoh: Ketua PC beserta 1 orang tasykil', 'max_length' => 300],
+            // Isi bebas untuk template umum (jenis surat tanpa template khusus)
+            ['key' => 'isi_surat',             'label' => 'Isi Surat',              'group' => 'isi', 'source' => $input,
+                'input_type' => 'textarea', 'placeholder' => 'Tulis isi surat di antara kalimat pembuka dan penutup.', 'max_length' => 3000],
 
             // Penutup — sama untuk semua jenis surat
             ['key' => 'nama_ketua',      'label' => 'Nama Ketua',      'group' => 'penutup', 'source' => $system],

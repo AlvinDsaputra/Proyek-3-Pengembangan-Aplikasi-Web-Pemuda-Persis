@@ -20,7 +20,15 @@ class OutgoingLetterRequest extends FormRequest
     {
         $rules = [
             'letter_type_id'              => ['required', 'integer', 'exists:letter_types,id'],
-            'letter_template_id'          => ['nullable', 'integer', 'exists:letter_templates,id'],
+            'letter_template_id'          => [
+                'nullable', 'integer', 'exists:letter_templates,id',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $template = LetterTemplate::find($value);
+                    if ($template && ! $template->isUsableFor((int) $this->input('letter_type_id'))) {
+                        $fail('Template yang dipilih bukan untuk jenis surat ini.');
+                    }
+                },
+            ],
             'letter_destination_code_id'  => ['nullable', 'integer', 'exists:letter_destination_codes,id'],
             'letter_date'                 => ['required', 'date'],
             'subject'                     => ['required', 'string', 'max:255'],

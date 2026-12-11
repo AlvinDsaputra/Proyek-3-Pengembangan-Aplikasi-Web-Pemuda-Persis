@@ -34,7 +34,10 @@
             if (!typeId) return;
 
             try {
-                const res = await fetch(apiUrl.replace('__ID__', encodeURIComponent(typeId)), {
+                let url = apiUrl.replace('__ID__', encodeURIComponent(typeId));
+                if (selectId) url += '?current=' + encodeURIComponent(selectId);
+
+                const res = await fetch(url, {
                     headers: { Accept: 'application/json' },
                 });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -42,7 +45,7 @@
 
                 json.templates.forEach(t => {
                     templates[t.id] = t;
-                    tplSel.add(new Option(t.name, t.id));
+                    tplSel.add(new Option(t.is_general ? t.name + ' (Template Umum)' : t.name, t.id));
                 });
             } catch (e) {
                 console.error('Gagal memuat template', e);
@@ -92,7 +95,8 @@
             let input;
             if (field.input_type === 'textarea') {
                 input = document.createElement('textarea');
-                input.rows = 3;
+                // Isian panjang (mis. isi surat) diberi ruang lebih lega
+                input.rows = field.max_length > 500 ? 12 : 3;
             } else {
                 input = document.createElement('input');
                 input.type = field.input_type === 'date' ? 'date' : 'text';

@@ -23,6 +23,7 @@ class LetterTemplate extends Model
     ];
 
     protected $casts = [
+        'letter_type_id' => 'integer',
         'is_active'  => 'boolean',
         'variables'  => 'array',
     ];
@@ -45,6 +46,38 @@ class LetterTemplate extends Model
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);
+    }
+
+    /** Template umum: tidak terikat jenis surat tertentu. */
+    public function scopeGeneral(Builder $query): Builder
+    {
+        return $query->whereNull('letter_type_id');
+    }
+
+    public function isGeneral(): bool
+    {
+        return $this->letter_type_id === null;
+    }
+
+    /**
+     * Template aktif yang bisa dipakai suatu jenis surat. Template khusus jenis itu
+     * diutamakan; template umum hanya dipakai bila jenis itu belum punya template aktif.
+     *
+     * @return Collection<int, LetterTemplate>
+     */
+    public static function availableFor(LetterType $letterType): Collection
+    {
+        $specific = $letterType->templates()->active()->orderBy('name')->get();
+
+        return $specific->isNotEmpty()
+            ? $specific
+            : static::general()->active()->orderBy('name')->get();
+    }
+
+    /** Template boleh dipakai jenis surat ini bila khusus untuk jenis itu atau template umum. */
+    public function isUsableFor(int $letterTypeId): bool
+    {
+        return $this->isGeneral() || $this->letter_type_id === $letterTypeId;
     }
 
     public function getVariablesList(): array

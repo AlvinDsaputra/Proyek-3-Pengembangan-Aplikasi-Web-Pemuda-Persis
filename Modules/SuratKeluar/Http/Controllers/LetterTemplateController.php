@@ -22,10 +22,15 @@ class LetterTemplateController extends Controller
         $this->authorize('viewAny', LetterTemplate::class);
 
         $templates = LetterTemplate::with('letterType')
-            ->when($request->filled('letter_type_id'), fn ($q) => $q->where('letter_type_id', $request->letter_type_id))
+            ->when($request->input('letter_type_id') === LetterTemplateRequest::GENERAL, fn ($q) => $q->general())
+            ->when(
+                $request->filled('letter_type_id') && $request->input('letter_type_id') !== LetterTemplateRequest::GENERAL,
+                fn ($q) => $q->where('letter_type_id', $request->letter_type_id)
+            )
             ->when($request->filled('search'), function ($q) use ($request) {
-                $q->where('name', 'like', "%{$request->search}%")
-                  ->orWhere('default_subject', 'like', "%{$request->search}%");
+                $q->where(fn ($q) => $q
+                    ->where('name', 'like', "%{$request->search}%")
+                    ->orWhere('default_subject', 'like', "%{$request->search}%"));
             })
             ->latest()
             ->paginate(15)
@@ -54,6 +59,7 @@ class LetterTemplateController extends Controller
         $variables = LetterTemplate::extractPlaceholdersFromDocx(Storage::disk('local')->path($path));
 
         $template = new LetterTemplate($request->safe()->except('template_file'));
+        $template->letter_type_id  = $request->letterTypeId();
         $template->file_path       = $path;
         $template->original_filename = $file->getClientOriginalName();
         $template->variables       = $variables;
@@ -80,6 +86,7 @@ class LetterTemplateController extends Controller
         $this->authorize('update', $template);
 
         $data = $request->safe()->except('template_file');
+        $data['letter_type_id'] = $request->letterTypeId();
         $data['is_active'] = $request->boolean('is_active');
 
         if ($request->hasFile('template_file')) {
@@ -128,16 +135,24 @@ class LetterTemplateController extends Controller
         );
     }
 
-    public function getByLetterType(LetterType $letterType): JsonResponse
+    public function getByLetterType(Request $request, LetterType $letterType): JsonResponse
     {
-        $templates = $letterType->templates()
-            ->active()
-            ->select(['id', 'letter_type_id', 'name', 'default_subject', 'variables'])
-            ->orderBy('name')
-            ->get()
+        $templates = LetterTemplate::availableFor($letterType);
+
+        // Halaman edit draf: template yang sudah dipakai tetap muncul walau tidak lagi jadi pilihan utama
+        $current = $request->integer('current') ?: null;
+        if ($current && ! $templates->contains('id', $current)) {
+            $saved = LetterTemplate::find($current);
+            if ($saved?->isUsableFor($letterType->id)) {
+                $templates->push($saved);
+            }
+        }
+
+        $templates = $templates
             ->map(fn (LetterTemplate $template) => [
                 'id'              => $template->id,
                 'name'            => $template->name,
+                'is_general'      => $template->isGeneral(),
                 'default_subject' => $template->default_subject,
                 'fields'          => $template->inputVariableDefinitions()
                     ->map(fn ($variable) => $variable->toFieldArray())
