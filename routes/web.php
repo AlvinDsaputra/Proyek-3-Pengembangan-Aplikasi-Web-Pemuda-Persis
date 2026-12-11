@@ -8,6 +8,7 @@ use Modules\Kegiatan\Http\Controllers\ParticipantRegistrationController;
 use Modules\Kegiatan\Http\Controllers\PublicActivityController;
 use Modules\SharedCore\Http\Controllers\OrganizationalPeriodController;
 use Modules\SharedCore\Http\Controllers\SignatureController;
+use Modules\SuratKeluar\Http\Controllers\LetterApprovalLogController;
 use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
 use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
@@ -61,6 +62,9 @@ Route::middleware('auth')->group(function () {
         // Rekapitulasi & Ekspor PDF Surat Keluar (Sekretaris & Ketua PD — DEV-08)
         Route::get('rekap', [OutgoingLetterRecapController::class, 'index'])->name('rekap.index');
         Route::get('rekap/pdf', [OutgoingLetterRecapController::class, 'exportPdf'])->name('rekap.pdf');
+
+        // Log Persetujuan Surat (Sekretaris, Ketua PD, & Admin — DEV-08)
+        Route::get('log-persetujuan', [LetterApprovalLogController::class, 'index'])->name('approval-logs.index');
 
         // CRUD Master Data (Dikunci Policy khusus Bidang Administrasi)
         Route::prefix('master')->name('master.')->group(function () {
