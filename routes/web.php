@@ -94,6 +94,8 @@ Route::middleware(['auth', 'permission:shared.users.view'])
             ->middleware('permission:shared.users.edit')->name('update');
         Route::patch('/{user}/toggle-active', [UserManagementController::class, 'toggleActive'])
             ->middleware('permission:shared.users.toggle-active')->name('toggle-active');
+        Route::post('/delegate-admin', [UserManagementController::class, 'delegateAdmin'])
+            ->middleware('permission:shared.users.edit')->name('delegate-admin');
     });
 
 Route::middleware(['auth', 'permission:shared.signature.upload'])

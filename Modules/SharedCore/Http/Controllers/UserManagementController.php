@@ -7,11 +7,14 @@ use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Modules\SharedCore\Http\Requests\DelegateAdminRequest;
 use Modules\SharedCore\Http\Requests\StoreUserRequest;
 use Modules\SharedCore\Http\Requests\UpdateUserRequest;
 use Modules\SharedCore\Models\ProvincialBranch;
 use Modules\SharedCore\Models\Role;
+use Modules\SharedCore\Services\PeriodHandoverService;
 use Modules\SharedCore\Services\UserManagementService;
 
 class UserManagementController extends Controller
@@ -20,6 +23,7 @@ class UserManagementController extends Controller
 
     public function __construct(
         private readonly UserManagementService $userService,
+        private readonly PeriodHandoverService $handoverService,
     ) {}
 
     public function index(Request $request): View
@@ -113,7 +117,9 @@ class UserManagementController extends Controller
         $this->authorize('update', $user);
 
         $data = $request->validated();
-        $data['is_active'] = $request->boolean('is_active', true);
+        if ($request->has('is_active')) {
+            $data['is_active'] = $request->boolean('is_active');
+        }
 
         $this->userService->updateUser($request->user(), $user, $data);
 
@@ -133,5 +139,28 @@ class UserManagementController extends Controller
         return redirect()
             ->route('admin.users.index')
             ->with('success', "Akun {$updated->name} berhasil {$statusText}.");
+    }
+
+    public function delegateAdmin(DelegateAdminRequest $request): RedirectResponse
+    {
+        $currentAdmin = $request->user();
+        $targetUser = User::findOrFail($request->integer('target_user_id'));
+        $deactivateSelf = $request->boolean('deactivate_current_admin');
+
+        $this->handoverService->delegateAdminAccess($currentAdmin, $targetUser, $deactivateSelf);
+
+        if ($deactivateSelf) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()
+                ->route('login')
+                ->with('status', "Akses Admin telah dilimpahkan kepada {$targetUser->name} dan akun Anda dinonaktifkan.");
+        }
+
+        return redirect()
+            ->route('admin.users.index')
+            ->with('success', "Akses Super Admin berhasil dilimpahkan kepada {$targetUser->name}.");
     }
 }
