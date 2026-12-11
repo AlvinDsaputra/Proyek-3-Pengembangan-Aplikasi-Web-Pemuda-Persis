@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Modules\SharedCore\Models\ProvincialBranch;
 use Modules\SharedCore\Models\Role;
 use Modules\SharedCore\Models\SignatureImage;
 
@@ -44,9 +46,19 @@ class User extends Authenticatable
             ->withPivot(['period_id', 'assigned_by', 'assigned_at']);
     }
 
+    public function provincialBranch(): BelongsTo
+    {
+        return $this->belongsTo(ProvincialBranch::class, 'asal_pc_code', 'code');
+    }
+
     public function hasRole(string $slug): bool
     {
         return $this->roles()->where('slug', $slug)->exists();
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole('superadmin');
     }
 
     public function hasPermission(string $permissionSlug): bool

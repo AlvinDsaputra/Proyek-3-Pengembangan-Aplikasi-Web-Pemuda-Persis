@@ -8,6 +8,7 @@ use Modules\Kegiatan\Http\Controllers\ParticipantRegistrationController;
 use Modules\Kegiatan\Http\Controllers\PublicActivityController;
 use Modules\SharedCore\Http\Controllers\OrganizationalPeriodController;
 use Modules\SharedCore\Http\Controllers\SignatureController;
+use Modules\SharedCore\Http\Controllers\UserManagementController;
 use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
 use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
@@ -77,6 +78,22 @@ Route::middleware(['auth', 'permission:shared.periods.manage'])
             ->only(['index', 'create', 'store']);
         Route::patch('periods/{period}/activate', [OrganizationalPeriodController::class, 'activate'])
             ->name('periods.activate');
+    });
+
+Route::middleware(['auth', 'permission:shared.users.view'])
+    ->prefix('admin/users')->name('admin.users.')
+    ->group(function () {
+        Route::get('/', [UserManagementController::class, 'index'])->name('index');
+        Route::get('/create', [UserManagementController::class, 'create'])
+            ->middleware('permission:shared.users.create')->name('create');
+        Route::post('/', [UserManagementController::class, 'store'])
+            ->middleware('permission:shared.users.create')->name('store');
+        Route::get('/{user}/edit', [UserManagementController::class, 'edit'])
+            ->middleware('permission:shared.users.edit')->name('edit');
+        Route::put('/{user}', [UserManagementController::class, 'update'])
+            ->middleware('permission:shared.users.edit')->name('update');
+        Route::patch('/{user}/toggle-active', [UserManagementController::class, 'toggleActive'])
+            ->middleware('permission:shared.users.toggle-active')->name('toggle-active');
     });
 
 Route::middleware(['auth', 'permission:shared.signature.upload'])
