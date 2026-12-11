@@ -13,6 +13,7 @@ use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
+use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -56,6 +57,10 @@ Route::middleware('auth')->group(function () {
         // Draf Surat Keluar (Sekretaris)
         Route::resource('draf', OutgoingLetterController::class);
         Route::patch('draf/{draf}/submit', [OutgoingLetterController::class, 'submit'])->name('draf.submit');
+
+        // Rekapitulasi & Ekspor PDF Surat Keluar (Sekretaris & Ketua PD — DEV-08)
+        Route::get('rekap', [OutgoingLetterRecapController::class, 'index'])->name('rekap.index');
+        Route::get('rekap/pdf', [OutgoingLetterRecapController::class, 'exportPdf'])->name('rekap.pdf');
 
         // CRUD Master Data (Dikunci Policy khusus Bidang Administrasi)
         Route::prefix('master')->name('master.')->group(function () {
