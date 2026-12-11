@@ -10,6 +10,11 @@ class LetterTypeRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        $letterType = $this->route('letter_type');
+        if (($this->isMethod('PUT') || $this->isMethod('PATCH')) && $letterType) {
+            return $this->user()?->can('update', $letterType) ?? false;
+        }
+
         return $this->user()?->can('create', LetterType::class) ?? false;
     }
 
