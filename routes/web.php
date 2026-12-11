@@ -14,6 +14,7 @@ use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
 use Modules\DokumenAset\Http\Controllers\DocumentCategoryController;
+use Modules\DokumenAset\Http\Controllers\DocumentController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -95,6 +96,14 @@ Route::middleware(['auth', 'permission:dokumen.kategori.manage'])
         Route::resource('kategori', DocumentCategoryController::class)
             ->parameters(['kategori' => 'category'])
             ->except(['show']);
+    });
+
+Route::middleware(['auth', 'permission:dokumen.create'])
+    ->prefix('dokumen-aset')->name('dokumen-aset.')
+    ->group(function () {
+        Route::resource('dokumen', DocumentController::class)
+            ->parameters(['dokumen' => 'document'])
+            ->only(['create', 'store']);
     });
     
 require __DIR__.'/auth.php';
