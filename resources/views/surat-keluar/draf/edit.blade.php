@@ -54,16 +54,17 @@
                         </div>
 
                         <div>
-                            <label for="letter_destination_code_id" class="block text-sm font-medium text-ink">Kode Tujuan</label>
-                            <select id="letter_destination_code_id" name="letter_destination_code_id"
+                            <label for="letter_destination_code_id" class="block text-sm font-medium text-ink">Kode Tujuan <span class="text-red-600">*</span></label>
+                            <select id="letter_destination_code_id" name="letter_destination_code_id" required
                                     class="mt-1 w-full rounded-xl border-stone-line text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
                                 <option value="">-- Pilih Kode Tujuan --</option>
                                 @foreach ($destinationCodes as $dc)
                                     <option value="{{ $dc->id }}" {{ old('letter_destination_code_id', $letter->letter_destination_code_id) == $dc->id ? 'selected' : '' }}>
-                                        {{ $dc->code }} – {{ $dc->description }}
+                                        {{ $dc->code }} – {{ $dc->name }}
                                     </option>
                                 @endforeach
                             </select>
+                            @error('letter_destination_code_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                         </div>
                     </div>
 

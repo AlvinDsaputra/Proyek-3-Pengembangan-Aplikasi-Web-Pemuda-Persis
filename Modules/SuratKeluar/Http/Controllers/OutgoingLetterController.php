@@ -6,20 +6,25 @@ use App\Http\Controllers\Controller;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Modules\SharedCore\Models\OrganizationalPeriod;
 use Modules\SuratKeluar\Http\Requests\OutgoingLetterRequest;
 use Modules\SuratKeluar\Models\LetterDestinationCode;
-use Modules\SuratKeluar\Models\LetterNumberSequence;
 use Modules\SuratKeluar\Models\LetterTemplate;
 use Modules\SuratKeluar\Models\LetterType;
 use Modules\SuratKeluar\Models\LetterVariable;
 use Modules\SuratKeluar\Models\OutgoingLetter;
 use Modules\SuratKeluar\Services\LetterDate;
+use Modules\SuratKeluar\Services\LetterNumberService;
 
 class OutgoingLetterController extends Controller
 {
     use AuthorizesRequests;
+
+    public function __construct(
+        private readonly LetterNumberService $letterNumberService
+    ) {}
 
     public function index(Request $request): View
     {
@@ -62,7 +67,11 @@ class OutgoingLetterController extends Controller
         $data['attachment']               = $data['attachment'] ?? '-';
         $data['variables_data']           = $this->buildVariablesData($request->templateInput(), $data, $request->user());
 
-        $letter = OutgoingLetter::create($data);
+        $letter = DB::transaction(function () use ($data) {
+            $letter = OutgoingLetter::create($data);
+
+            return $this->letterNumberService->assignNumber($letter);
+        });
 
         return redirect()
             ->route('surat-keluar.draf.show', $letter)
@@ -104,12 +113,10 @@ class OutgoingLetterController extends Controller
         $data['attachment']     = $data['attachment'] ?? '-';
         $data['variables_data'] = $this->buildVariablesData($request->templateInput(), $data, $request->user());
 
-        // Surat yang dikembalikan untuk revisi sudah memiliki nomor
-        if (! empty($draf->variables_data['nomor_surat'])) {
-            $data['variables_data']['nomor_surat'] = $draf->variables_data['nomor_surat'];
-        }
-
-        $draf->update($data);
+        DB::transaction(function () use ($draf, $data) {
+            $draf->update($data);
+            $this->letterNumberService->refreshFormattedNumber($draf);
+        });
 
         return redirect()
             ->route('surat-keluar.draf.show', $draf)
@@ -131,26 +138,16 @@ class OutgoingLetterController extends Controller
     {
         $this->authorize('submit', $draf);
 
-        $period = $draf->organizationalPeriod;
-        $year   = $draf->letter_date->year;
+        DB::transaction(function () use ($draf) {
+            if ($draf->letter_number === null || $draf->sequence_number === null) {
+                $this->letterNumberService->assignNumber($draf);
+            }
 
-        $seq    = LetterNumberSequence::nextNumber($period->id, $year);
-
-        // Format: [seq]/[letterType.code]/[PC_code]/[month_roman]/[year]
-        // example: 001/SK/PD-BDG/XII/2026
-        $letterNumber = $this->formatLetterNumber($seq, $draf, $year);
-
-        // Set nomor_surat in variables_data
-        $vars = $draf->variables_data ?? [];
-        $vars['nomor_surat'] = $letterNumber;
-
-        $draf->update([
-            'sequence_number' => $seq,
-            'letter_number'   => $letterNumber,
-            'status'          => 'pending_approval',
-            'submitted_at'    => now(),
-            'variables_data'  => $vars,
-        ]);
+            $draf->update([
+                'status'       => 'pending_approval',
+                'submitted_at' => now(),
+            ]);
+        });
 
         return redirect()
             ->route('surat-keluar.draf.show', $draf)
@@ -177,23 +174,6 @@ class OutgoingLetterController extends Controller
         ];
 
         return array_merge($templateInput, $auto);
-    }
-
-    private function formatLetterNumber(int $seq, OutgoingLetter $letter, int $year): string
-    {
-        $seqFormatted = str_pad($seq, 3, '0', STR_PAD_LEFT);
-        $typeCode     = $letter->letterType->code ?? 'SK';
-
-        $romanMonths  = [
-            1 => 'I', 2 => 'II', 3 => 'III', 4 => 'IV', 5 => 'V', 6 => 'VI',
-            7 => 'VII', 8 => 'VIII', 9 => 'IX', 10 => 'X', 11 => 'XI', 12 => 'XII',
-        ];
-        $month = $romanMonths[$letter->letter_date->month];
-
-        // e.g. 001/SK/PD-BDG/XII/2026
-        $pcCode = 'PD-BDG';
-
-        return "{$seqFormatted}/{$typeCode}/{$pcCode}/{$month}/{$year}";
     }
 
     private function getOfficerName($currentUser, string $role): string

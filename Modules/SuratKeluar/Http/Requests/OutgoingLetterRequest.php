@@ -29,7 +29,7 @@ class OutgoingLetterRequest extends FormRequest
                     }
                 },
             ],
-            'letter_destination_code_id'  => ['nullable', 'integer', 'exists:letter_destination_codes,id'],
+            'letter_destination_code_id'  => ['required', 'integer', 'exists:letter_destination_codes,id'],
             'letter_date'                 => ['required', 'date'],
             'subject'                     => ['required', 'string', 'max:255'],
             'recipient_name'              => ['required', 'string', 'max:255'],

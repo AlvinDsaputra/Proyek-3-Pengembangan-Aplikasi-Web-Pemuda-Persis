@@ -16,7 +16,7 @@
                     <div>
                         <p class="text-xs text-gray-500 font-medium uppercase mb-1">Nomor Surat</p>
                         <p class="text-lg font-bold font-mono text-ink">
-                            {{ $letter->letter_number ?? '(belum diajukan)' }}
+                            {{ $letter->letter_number ?? '-' }}
                         </p>
                     </div>
                     @php
@@ -129,7 +129,7 @@
 
                 @can('submit', $letter)
                     <form method="POST" action="{{ route('surat-keluar.draf.submit', $letter) }}"
-                          onsubmit="return confirm('Ajukan surat ini untuk persetujuan Ketua? Nomor surat akan digenerate otomatis.')">
+                          onsubmit="return confirm('Ajukan surat ini untuk persetujuan Ketua?')">
                         @csrf
                         @method('PATCH')
                         <button type="submit"
