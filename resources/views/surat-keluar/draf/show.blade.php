@@ -93,7 +93,7 @@
                 <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                     @foreach ($letter->variables_data as $key => $val)
                     @php $def = $variableDefs[$key] ?? null; @endphp
-                    <div>
+                    <div @class(['md:col-span-2' => $def?->input_type === 'textarea'])>
                         <dt class="text-xs text-gray-500">
                             {{ $def?->label ?? str_replace('_', ' ', $key) }}
                             <span class="font-mono text-gray-400">&#123;&#123;{{ $key }}&#125;&#125;</span>

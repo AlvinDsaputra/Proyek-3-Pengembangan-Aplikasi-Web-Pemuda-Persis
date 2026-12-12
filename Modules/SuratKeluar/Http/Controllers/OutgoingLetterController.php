@@ -15,6 +15,7 @@ use Modules\SuratKeluar\Models\LetterTemplate;
 use Modules\SuratKeluar\Models\LetterType;
 use Modules\SuratKeluar\Models\LetterVariable;
 use Modules\SuratKeluar\Models\OutgoingLetter;
+use Modules\SuratKeluar\Services\LetterDate;
 
 class OutgoingLetterController extends Controller
 {
@@ -164,8 +165,8 @@ class OutgoingLetterController extends Controller
         $date = \Carbon\Carbon::parse($data['letter_date']);
 
         $auto = [
-            'tanggal_masehi'   => $date->locale('id')->translatedFormat('j F Y'),
-            'tanggal_hijriyah' => $this->toHijriDate($date),
+            'tanggal_masehi'   => LetterDate::masehiText($date),
+            'tanggal_hijriyah' => LetterDate::hijriText($date),
             'nama_ketua'       => $this->getOfficerName($user, 'ketua'),
             'npa_ketua'        => $this->getOfficerNpa($user, 'ketua'),
             'nama_sekretaris'  => $user->name,
@@ -176,70 +177,6 @@ class OutgoingLetterController extends Controller
         ];
 
         return array_merge($templateInput, $auto);
-    }
-
-    private function toHijriDate(\Carbon\Carbon $date): string
-    {
-        // Use PHP intl IntlCalendar if available, otherwise simple calculation
-        if (class_exists('\IntlCalendar')) {
-            try {
-                $cal = \IntlCalendar::createInstance(null, '@calendar=islamic-civil');
-                $cal->setTime($date->getTimestamp() * 1000);
-
-                $months = [
-                    1 => 'Muharram', 2 => 'Safar', 3 => 'Rabiul Awal',
-                    4 => 'Rabiul Akhir', 5 => 'Jumadil Awal', 6 => 'Jumadil Akhir',
-                    7 => 'Rajab', 8 => 'Syaban', 9 => 'Ramadan',
-                    10 => 'Syawal', 11 => 'Dzulqaidah', 12 => 'Dzulhijjah',
-                ];
-
-                $day   = $cal->get(\IntlCalendar::FIELD_DAY_OF_MONTH);
-                $month = $cal->get(\IntlCalendar::FIELD_MONTH) + 1;
-                $year  = $cal->get(\IntlCalendar::FIELD_YEAR);
-
-                return "{$day} {$months[$month]} {$year} H";
-            } catch (\Throwable) {
-                // fall through to simple calculation
-            }
-        }
-
-        // Simple Gregorian-to-Hijri approximation (Kuwaiti algorithm)
-        [$jd] = $this->gregToJD($date->year, $date->month, $date->day);
-        [$hY, $hM, $hD] = $this->jdToHijri($jd);
-
-        $months = [
-            1 => 'Muharram', 2 => 'Safar', 3 => 'Rabiul Awal',
-            4 => 'Rabiul Akhir', 5 => 'Jumadil Awal', 6 => 'Jumadil Akhir',
-            7 => 'Rajab', 8 => 'Syaban', 9 => 'Ramadan',
-            10 => 'Syawal', 11 => 'Dzulqaidah', 12 => 'Dzulhijjah',
-        ];
-
-        return "{$hD} {$months[$hM]} {$hY} H";
-    }
-
-    private function gregToJD(int $y, int $m, int $d): array
-    {
-        $a = (int) ((14 - $m) / 12);
-        $year = $y + 4800 - $a;
-        $month = $m + 12 * $a - 3;
-        $jdn = $d + (int) ((153 * $month + 2) / 5) + 365 * $year
-            + (int) ($year / 4) - (int) ($year / 100) + (int) ($year / 400) - 32045;
-        return [$jdn];
-    }
-
-    private function jdToHijri(int $jd): array
-    {
-        $l = $jd - 1948440 + 10632;
-        $n = (int) (($l - 1) / 10631);
-        $l = $l - 10631 * $n + 354;
-        $j = (int) ((10985 - $l) / 5316) * (int) ((50 * $l) / 17719)
-            + (int) ($l / 5670) * (int) ((43 * $l) / 15238);
-        $l = $l - (int) ((30 - $j) / 15) * (int) ((17719 * $j) / 50)
-            - (int) ($j / 16) * (int) ((15238 * $j) / 43) + 29;
-        $m = (int) ((24 * $l) / 709);
-        $d = $l - (int) ((709 * $m) / 24);
-        $y = 30 * $n + $j - 30;
-        return [$y, $m, $d];
     }
 
     private function formatLetterNumber(int $seq, OutgoingLetter $letter, int $year): string

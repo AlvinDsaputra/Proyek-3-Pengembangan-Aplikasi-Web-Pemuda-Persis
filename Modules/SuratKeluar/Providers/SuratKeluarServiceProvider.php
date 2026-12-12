@@ -5,6 +5,7 @@ namespace Modules\SuratKeluar\Providers;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Modules\SuratKeluar\Models\HijriMonth;
 use Modules\SuratKeluar\Models\LetterDestinationCode;
 use Modules\SuratKeluar\Models\LetterTemplate;
 use Modules\SuratKeluar\Models\LetterType;
@@ -23,6 +24,7 @@ class SuratKeluarServiceProvider extends ServiceProvider
         Gate::policy(LetterDestinationCode::class, LetterMasterPolicy::class);
         Gate::policy(LetterTemplate::class, LetterMasterPolicy::class);
         Gate::policy(LetterVariable::class, LetterMasterPolicy::class);
+        Gate::policy(HijriMonth::class, LetterMasterPolicy::class);
         Gate::policy(OutgoingLetter::class, OutgoingLetterPolicy::class);
 
         Gate::define('surat-recap', function (User $user): bool {
