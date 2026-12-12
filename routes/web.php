@@ -7,7 +7,10 @@ use Modules\Kegiatan\Http\Controllers\ActivityReportController;
 use Modules\Kegiatan\Http\Controllers\ParticipantRegistrationController;
 use Modules\Kegiatan\Http\Controllers\PublicActivityController;
 use Modules\SharedCore\Http\Controllers\OrganizationalPeriodController;
+use Modules\SharedCore\Http\Controllers\OrganizationProfileController;
 use Modules\SharedCore\Http\Controllers\SignatureController;
+use Modules\SuratKeluar\Http\Controllers\LetterApprovalLogController;
+use Modules\SharedCore\Http\Controllers\UserManagementController;
 use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
 use Modules\SuratKeluar\Http\Controllers\HijriMonthController;
 use Modules\SuratKeluar\Http\Controllers\LetterDatePreviewController;
@@ -15,6 +18,7 @@ use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
+use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -60,6 +64,13 @@ Route::middleware('auth')->group(function () {
         Route::resource('draf', OutgoingLetterController::class);
         Route::patch('draf/{draf}/submit', [OutgoingLetterController::class, 'submit'])->name('draf.submit');
 
+        // Rekapitulasi & Ekspor PDF Surat Keluar (Sekretaris & Ketua PD — DEV-08)
+        Route::get('rekap', [OutgoingLetterRecapController::class, 'index'])->name('rekap.index');
+        Route::get('rekap/pdf', [OutgoingLetterRecapController::class, 'exportPdf'])->name('rekap.pdf');
+
+        // Log Persetujuan Surat (Sekretaris, Ketua PD, & Admin — DEV-08)
+        Route::get('log-persetujuan', [LetterApprovalLogController::class, 'index'])->name('approval-logs.index');
+
         // CRUD Master Data (Dikunci Policy khusus Bidang Administrasi)
         Route::prefix('master')->name('master.')->group(function () {
             Route::get('/', fn () => redirect()->route('surat-keluar.master.letter-types.index'))->name('index');
@@ -81,6 +92,33 @@ Route::middleware(['auth', 'permission:shared.periods.manage'])
             ->only(['index', 'create', 'store']);
         Route::patch('periods/{period}/activate', [OrganizationalPeriodController::class, 'activate'])
             ->name('periods.activate');
+    });
+
+Route::middleware(['auth', 'permission:shared.users.view'])
+    ->prefix('admin/users')->name('admin.users.')
+    ->group(function () {
+        Route::get('/', [UserManagementController::class, 'index'])->name('index');
+        Route::get('/create', [UserManagementController::class, 'create'])
+            ->middleware('permission:shared.users.create')->name('create');
+        Route::post('/', [UserManagementController::class, 'store'])
+            ->middleware('permission:shared.users.create')->name('store');
+        Route::get('/{user}/edit', [UserManagementController::class, 'edit'])
+            ->middleware('permission:shared.users.edit')->name('edit');
+        Route::put('/{user}', [UserManagementController::class, 'update'])
+            ->middleware('permission:shared.users.edit')->name('update');
+        Route::patch('/{user}/toggle-active', [UserManagementController::class, 'toggleActive'])
+            ->middleware('permission:shared.users.toggle-active')->name('toggle-active');
+        Route::post('/delegate-admin', [UserManagementController::class, 'delegateAdmin'])
+            ->middleware('permission:shared.users.edit')->name('delegate-admin');
+    });
+
+Route::middleware(['auth', 'permission:shared.org-profile.edit'])
+    ->prefix('admin/profil-organisasi')->name('admin.org-profile.')
+    ->group(function () {
+        Route::get('/', [OrganizationProfileController::class, 'edit'])->name('edit');
+        Route::put('/', [OrganizationProfileController::class, 'update'])->name('update');
+        Route::get('/cap/preview', [OrganizationProfileController::class, 'previewStamp'])->name('stamp.preview');
+        Route::delete('/cap', [OrganizationProfileController::class, 'destroyStamp'])->name('stamp.destroy');
     });
 
 Route::middleware(['auth', 'permission:shared.signature.upload'])
