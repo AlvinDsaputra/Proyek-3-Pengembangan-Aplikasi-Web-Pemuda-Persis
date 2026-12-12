@@ -4,7 +4,7 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Modules\Kegiatan\Http\Controllers\ActivityRegistrationController;
 use Modules\Kegiatan\Http\Controllers\ActivityReportController;
-use Modules\Kegiatan\Http\Controllers\ParticipantRegistrationController;
+use Modules\Kegiatan\Http\Controllers\ActivityEvaluationController;
 use Modules\Kegiatan\Http\Controllers\PublicActivityController;
 use Modules\SharedCore\Http\Controllers\OrganizationalPeriodController;
 use Modules\SharedCore\Http\Controllers\OrganizationProfileController;
@@ -34,17 +34,16 @@ Route::middleware('auth')->prefix('kegiatan')->name('kegiatan.')->group(function
         ->where('report', 'rpt-0[123]')->name('reports.show');
     Route::get('/laporan/{report}/pdf', [ActivityReportController::class, 'download'])
         ->where('report', 'rpt-0[123]')->name('reports.pdf');
+    Route::middleware('can:kegiatan-evaluate')->prefix('evaluasi')->name('evaluations.')->group(function () {
+        Route::get('/', [ActivityEvaluationController::class, 'index'])->name('index');
+        Route::get('/{activity}', [ActivityEvaluationController::class, 'edit'])->whereNumber('activity')->name('edit');
+        Route::put('/{activity}', [ActivityEvaluationController::class, 'update'])->whereNumber('activity')->name('update');
+    });
 });
 Route::get('/kegiatan/{id}', [PublicActivityController::class, 'show'])
     ->whereNumber('id')
     ->name('kegiatan.show');
 
-Route::middleware('guest')->group(function () {
-    Route::get('/register-peserta', [ParticipantRegistrationController::class, 'create'])
-        ->name('kegiatan.register-peserta.create');
-    Route::post('/register-peserta', [ParticipantRegistrationController::class, 'store'])
-        ->name('kegiatan.register-peserta.store');
-});
 
 Route::get('/dashboard', function () {
     return view('dashboard');

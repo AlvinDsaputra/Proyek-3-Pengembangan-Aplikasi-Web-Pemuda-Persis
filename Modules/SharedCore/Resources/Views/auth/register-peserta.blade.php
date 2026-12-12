@@ -16,8 +16,7 @@
 
         {{-- Kartu Form Registrasi --}}
         <div class="surface-card p-6 sm:p-8">
-            <form method="POST" action="{{ route('kegiatan.register-peserta.store') }}" class="space-y-5">
-                {{-- @csrf adalah token keamanan wajib Laravel untuk mencegah serangan pemalsuan form --}}
+            <form method="POST" action="{{ route('register-peserta.store') }}" class="space-y-5">
                 @csrf
 
                 {{-- Input Nama Lengkap --}}
@@ -42,7 +41,6 @@
 
                 {{-- Grid 2 Kolom: NPA & Asal Pimpinan Cabang --}}
                 <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                    {{-- Input NPA --}}
                     <div>
                         <label for="npa" class="block text-sm font-semibold text-ink">
                             Nomor Pokok Anggota (NPA) <span class="text-red-600">*</span>
@@ -61,7 +59,6 @@
                         @enderror
                     </div>
 
-                    {{-- Dropdown 27 Pimpinan Cabang --}}
                     <div>
                         <label for="asal_pc_code" class="block text-sm font-semibold text-ink">
                             Asal Pimpinan Cabang (PC) <span class="text-red-600">*</span>
