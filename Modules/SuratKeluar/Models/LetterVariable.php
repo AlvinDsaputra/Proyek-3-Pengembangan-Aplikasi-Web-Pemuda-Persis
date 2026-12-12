@@ -2,9 +2,9 @@
 
 namespace Modules\SuratKeluar\Models;
 
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Modules\SuratKeluar\Services\LetterDate;
 
 class LetterVariable extends Model
 {
@@ -28,7 +28,11 @@ class LetterVariable extends Model
         'text'     => 'Teks singkat',
         'textarea' => 'Teks panjang',
         'date'     => 'Tanggal',
+        'hari_tanggal' => 'Hari & tanggal (Masehi/Hijriah)',
     ];
+
+    /** Tipe input yang diisi lewat kalender; disimpan sebagai Y-m-d. */
+    public const DATE_INPUT_TYPES = ['date', 'hari_tanggal'];
 
     protected $table = 'letter_variables';
 
@@ -71,17 +75,29 @@ class LetterVariable extends Model
         return LetterTemplate::whereJsonContains('variables', $this->key)->count();
     }
 
+    public function isDateInput(): bool
+    {
+        return in_array($this->input_type, self::DATE_INPUT_TYPES, true);
+    }
+
+    /**
+     * Teks yang masuk ke surat. Isian kalender disimpan sebagai Y-m-d lalu
+     * diformat di sini, mis. "Ahad, 27 September 2026 M/16 Rabiul Akhir 1448 H".
+     */
     public function displayValue(?string $value): string
     {
         if ($value === null || $value === '') {
             return '';
         }
 
-        if ($this->input_type === 'date') {
-            return Carbon::parse($value)->locale('id')->translatedFormat('j F Y');
+        // Data lama yang masih berupa teks bebas ditampilkan apa adanya
+        if (! $this->isDateInput() || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return $value;
         }
 
-        return $value;
+        return $this->input_type === 'hari_tanggal'
+            ? LetterDate::dayDateText($value)
+            : LetterDate::masehiText($value);
     }
 
     public function toFieldArray(): array

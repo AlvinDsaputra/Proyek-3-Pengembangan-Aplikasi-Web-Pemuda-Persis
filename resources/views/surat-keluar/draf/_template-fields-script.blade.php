@@ -2,6 +2,8 @@
 <script>
     (() => {
         const apiUrl    = @json(route('surat-keluar.api.templates.by-type', ['letter_type' => '__ID__']));
+        const dateUrl   = @json(route('surat-keluar.api.letter-date'));
+        const dateTypes = ['date', 'hari_tanggal'];
         const errors    = @json($errors->getMessages());
         const values    = @json((object) ($initialValues ?? []));
 
@@ -34,7 +36,10 @@
             if (!typeId) return;
 
             try {
-                const res = await fetch(apiUrl.replace('__ID__', encodeURIComponent(typeId)), {
+                let url = apiUrl.replace('__ID__', encodeURIComponent(typeId));
+                if (selectId) url += '?current=' + encodeURIComponent(selectId);
+
+                const res = await fetch(url, {
                     headers: { Accept: 'application/json' },
                 });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -42,7 +47,7 @@
 
                 json.templates.forEach(t => {
                     templates[t.id] = t;
-                    tplSel.add(new Option(t.name, t.id));
+                    tplSel.add(new Option(t.is_general ? t.name + ' (Template Umum)' : t.name, t.id));
                 });
             } catch (e) {
                 console.error('Gagal memuat template', e);
@@ -92,10 +97,11 @@
             let input;
             if (field.input_type === 'textarea') {
                 input = document.createElement('textarea');
-                input.rows = 3;
+                // Isian panjang (mis. isi surat) diberi ruang lebih lega
+                input.rows = field.max_length > 500 ? 12 : 3;
             } else {
                 input = document.createElement('input');
-                input.type = field.input_type === 'date' ? 'date' : 'text';
+                input.type = dateTypes.includes(field.input_type) ? 'date' : 'text';
             }
             input.id        = id;
             input.name      = 'variables_data[' + field.key + ']';
@@ -109,7 +115,11 @@
 
             wrapper.append(label, input);
 
-            if (field.max_length && field.input_type !== 'date') {
+            if (field.input_type === 'hari_tanggal') {
+                wrapper.appendChild(buildDatePreview(input));
+            }
+
+            if (field.max_length && !dateTypes.includes(field.input_type)) {
                 const counter = document.createElement('p');
                 counter.className = 'mt-0.5 text-right text-[11px] text-gray-400';
                 const update = () => { counter.textContent = input.value.length + '/' + field.max_length; };
@@ -126,6 +136,48 @@
             });
 
             return wrapper;
+        }
+
+        // Menampilkan teks yang akan tercetak, mis. "Ahad, 27 September 2026 M/16 Rabiul Akhir 1448 H"
+        function buildDatePreview(input) {
+            const preview = document.createElement('p');
+            preview.className = 'mt-1 text-xs text-gray-500';
+            let requestNo = 0;
+
+            const update = async () => {
+                const current = ++requestNo;
+                if (!input.value) {
+                    preview.textContent = 'Pilih tanggal; hari dan tanggal Hijriah diisi otomatis.';
+                    return;
+                }
+                preview.textContent = 'Menghitung tanggal…';
+                try {
+                    const res = await fetch(dateUrl + '?date=' + encodeURIComponent(input.value), {
+                        headers: { Accept: 'application/json' },
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const json = await res.json();
+                    if (current !== requestNo) return;
+
+                    preview.replaceChildren('Tercetak: ');
+                    const text = document.createElement('span');
+                    text.className = 'font-medium text-ink';
+                    text.textContent = json.hari_tanggal;
+                    preview.appendChild(text);
+                    if (json.estimated) {
+                        const warn = document.createElement('span');
+                        warn.className = 'block text-amber-700';
+                        warn.textContent = 'Tanggal Hijriah masih perkiraan: bulan ini belum ada di Kalender Hijriah.';
+                        preview.appendChild(warn);
+                    }
+                } catch (e) {
+                    if (current === requestNo) preview.textContent = 'Pratinjau tanggal gagal dimuat.';
+                }
+            };
+
+            input.addEventListener('change', update);
+            update();
+            return preview;
         }
 
         typeSel.addEventListener('change', () => loadTemplates(typeSel.value));

@@ -11,15 +11,9 @@
 
                     <div>
                         <label for="letter_type_id" class="block text-sm font-medium text-ink">Jenis Surat <span class="text-red-600">*</span></label>
-                        <select id="letter_type_id" name="letter_type_id" required
-                                class="mt-1 w-full rounded-xl border-stone-line text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
-                            @foreach ($letterTypes as $type)
-                                <option value="{{ $type->id }}" {{ old('letter_type_id', $template->letter_type_id) == $type->id ? 'selected' : '' }}>
-                                    {{ $type->code }} - {{ $type->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('letter_type_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        @include('surat-keluar.master.templates._letter-type-select', [
+                            'selected' => old('letter_type_id', $template->letter_type_id ?? \Modules\SuratKeluar\Http\Requests\LetterTemplateRequest::GENERAL),
+                        ])
                     </div>
 
                     <div>
