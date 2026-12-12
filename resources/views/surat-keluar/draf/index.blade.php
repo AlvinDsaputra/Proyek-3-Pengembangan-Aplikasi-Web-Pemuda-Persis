@@ -62,7 +62,7 @@
                             @forelse ($letters as $letter)
                                 <tr class="hover:bg-alabaster/60">
                                     <td class="px-6 py-4 font-mono text-xs text-gray-700 whitespace-nowrap">
-                                        {{ $letter->letter_number ?? '(belum diajukan)' }}
+                                        {{ $letter->letter_number ?? '-' }}
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-gray-700">
                                         {{ $letter->letter_date->translatedFormat('d M Y') }}
