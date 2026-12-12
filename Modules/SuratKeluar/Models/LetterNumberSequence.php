@@ -29,27 +29,31 @@ class LetterNumberSequence extends Model
     }
 
     /**
-     * Atomically increment and return next sequence number for given period+year.
+     * Atomically increment and return next sequence number for given organizational period.
      */
-    public static function nextNumber(int $periodId, int $year): int
+    public static function nextNumber(int $periodId, ?int $year = null): int
     {
         return DB::transaction(function () use ($periodId, $year) {
+            // Kunci baris periode agar pembuatan baris sequence pertama tetap aman dari race condition
+            OrganizationalPeriod::where('id', $periodId)->lockForUpdate()->first();
+
             $seq = static::lockForUpdate()
                 ->where('organizational_period_id', $periodId)
-                ->where('year', $year)
                 ->first();
 
-            if (!$seq) {
-                $seq = static::create([
+            if (! $seq) {
+                static::create([
                     'organizational_period_id' => $periodId,
-                    'year'        => $year,
+                    'year' => $year ?? (int) date('Y'),
                     'last_number' => 1,
                 ]);
+
                 return 1;
             }
 
             $seq->increment('last_number');
-            return $seq->fresh()->last_number;
+
+            return (int) $seq->fresh()->last_number;
         });
     }
 }
