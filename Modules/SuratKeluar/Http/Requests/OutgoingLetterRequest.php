@@ -20,8 +20,16 @@ class OutgoingLetterRequest extends FormRequest
     {
         $rules = [
             'letter_type_id'              => ['required', 'integer', 'exists:letter_types,id'],
-            'letter_template_id'          => ['nullable', 'integer', 'exists:letter_templates,id'],
-            'letter_destination_code_id'  => ['nullable', 'integer', 'exists:letter_destination_codes,id'],
+            'letter_template_id'          => [
+                'nullable', 'integer', 'exists:letter_templates,id',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    $template = LetterTemplate::find($value);
+                    if ($template && ! $template->isUsableFor((int) $this->input('letter_type_id'))) {
+                        $fail('Template yang dipilih bukan untuk jenis surat ini.');
+                    }
+                },
+            ],
+            'letter_destination_code_id'  => ['required', 'integer', 'exists:letter_destination_codes,id'],
             'letter_date'                 => ['required', 'date'],
             'subject'                     => ['required', 'string', 'max:255'],
             'recipient_name'              => ['required', 'string', 'max:255'],
@@ -36,7 +44,7 @@ class OutgoingLetterRequest extends FormRequest
             if ($field->max_length) {
                 $fieldRules[] = 'max:'.$field->max_length;
             }
-            if ($field->input_type === 'date') {
+            if ($field->isDateInput()) {
                 $fieldRules[] = 'date_format:Y-m-d';
             }
 

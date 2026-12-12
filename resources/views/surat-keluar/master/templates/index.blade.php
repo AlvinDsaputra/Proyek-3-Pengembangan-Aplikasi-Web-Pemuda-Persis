@@ -20,10 +20,16 @@
                     {{ session('success') }}
                 </div>
             @endif
+            @if (session('error'))
+                <div class="mb-4 p-4 bg-red-100 text-red-800 text-sm rounded-xl">
+                    {{ session('error') }}
+                </div>
+            @endif
 
             <form method="GET" action="{{ route('surat-keluar.master.templates.index') }}" class="mb-4 flex flex-wrap gap-2">
                 <select name="letter_type_id" class="rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
                     <option value="">-- Semua Jenis Surat --</option>
+                    <option value="umum" {{ request('letter_type_id') === 'umum' ? 'selected' : '' }}>Template Umum</option>
                     @foreach ($letterTypes as $type)
                         <option value="{{ $type->id }}" {{ request('letter_type_id') == $type->id ? 'selected' : '' }}>
                             {{ $type->code }} - {{ $type->name }}
@@ -61,7 +67,13 @@
                             @forelse ($templates as $template)
                                 <tr class="hover:bg-alabaster/60">
                                     <td class="px-6 py-4 font-mono font-semibold text-gray-900 whitespace-nowrap">
-                                        {{ $template->letterType->code ?? '-' }} – {{ $template->letterType->name ?? '-' }}
+                                        @if ($template->isGeneral())
+                                            <span class="inline-flex items-center rounded-full bg-pine/10 px-2.5 py-0.5 font-sans text-xs font-semibold text-pine">
+                                                Template Umum
+                                            </span>
+                                        @else
+                                            {{ $template->letterType->code ?? '-' }} – {{ $template->letterType->name ?? '-' }}
+                                        @endif
                                     </td>
                                     <td class="px-6 py-4 font-medium text-gray-900">{{ $template->name }}</td>
                                     <td class="px-6 py-4 text-gray-600 max-w-[180px]">

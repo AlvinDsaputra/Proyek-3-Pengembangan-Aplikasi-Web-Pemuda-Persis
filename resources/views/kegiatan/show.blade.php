@@ -111,9 +111,9 @@
                     @elseif ($activity->remainingQuota() === 0)
                         <button disabled class="w-full rounded-xl bg-stone-soft px-4 py-3 text-sm text-ink-muted">Kuota penuh</button>
                     @else
-                        @guest
+                       @guest
                             <a href="{{ route('login') }}" class="block rounded-xl bg-brand px-4 py-3 text-center text-sm font-semibold text-white hover:bg-brand-hover">Masuk untuk Daftar Kegiatan (1-Klik)</a>
-                            <a href="{{ route('kegiatan.register-peserta.create') }}" class="block text-center text-sm text-brand underline">Belum punya akun peserta? Daftar akun</a>
+                            <a href="{{ route('register-peserta.create') }}" class="block text-center text-sm text-brand underline">Belum punya akun peserta? Daftar akun</a>
                         @else
                             @can('kegiatan-register')
                                 <form method="POST" action="{{ route('kegiatan.registrations.store', $activity) }}" x-data="{ submitting: false }" @submit="submitting = true">

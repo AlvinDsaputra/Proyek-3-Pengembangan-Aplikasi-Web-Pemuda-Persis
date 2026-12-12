@@ -10,6 +10,11 @@ class LetterDestinationCodeRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        $destinationCode = $this->route('destination_code');
+        if (($this->isMethod('PUT') || $this->isMethod('PATCH')) && $destinationCode) {
+            return $this->user()?->can('update', $destinationCode) ?? false;
+        }
+
         return $this->user()?->can('create', LetterDestinationCode::class) ?? false;
     }
 

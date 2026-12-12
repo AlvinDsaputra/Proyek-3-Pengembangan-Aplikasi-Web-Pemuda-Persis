@@ -16,7 +16,7 @@
                     <div>
                         <p class="text-xs text-gray-500 font-medium uppercase mb-1">Nomor Surat</p>
                         <p class="text-lg font-bold font-mono text-ink">
-                            {{ $letter->letter_number ?? '(belum diajukan)' }}
+                            {{ $letter->letter_number ?? '-' }}
                         </p>
                     </div>
                     @php
@@ -93,7 +93,7 @@
                 <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                     @foreach ($letter->variables_data as $key => $val)
                     @php $def = $variableDefs[$key] ?? null; @endphp
-                    <div>
+                    <div @class(['md:col-span-2' => $def?->input_type === 'textarea'])>
                         <dt class="text-xs text-gray-500">
                             {{ $def?->label ?? str_replace('_', ' ', $key) }}
                             <span class="font-mono text-gray-400">&#123;&#123;{{ $key }}&#125;&#125;</span>
@@ -129,7 +129,7 @@
 
                 @can('submit', $letter)
                     <form method="POST" action="{{ route('surat-keluar.draf.submit', $letter) }}"
-                          onsubmit="return confirm('Ajukan surat ini untuk persetujuan Ketua? Nomor surat akan digenerate otomatis.')">
+                          onsubmit="return confirm('Ajukan surat ini untuk persetujuan Ketua?')">
                         @csrf
                         @method('PATCH')
                         <button type="submit"
