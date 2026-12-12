@@ -4,18 +4,12 @@ namespace Modules\SharedCore\Services;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class AuditLogService
 {
-    /**
-     * Catat aksi pengguna ke audit log.
-     *
-     * @param string      $action   Contoh: 'created', 'updated', 'approved', 'submitted'
-     * @param string      $module   Contoh: 'SuratKeluar', 'DokumenAset', 'Kegiatan', 'SharedCore'
-     * @param Model|null  $subject  Model yang menjadi subjek aksi (opsional)
-     * @param array|null  $changes  ['before' => [...], 'after' => [...]] (opsional)
-     */
     public static function record(
         User $user,
         string $action,
@@ -23,8 +17,25 @@ class AuditLogService
         ?Model $subject = null,
         ?array $changes = null
     ): void {
-        // TODO: Implementasi penuh — simpan ke tabel audit_logs
-        // Gunakan setelah migration 000014 (create_audit_logs_table) dijalankan
+        $subjectType = $subject ? get_class($subject) : User::class;
+        $subjectId = (int) ($subject?->getKey() ?? $user->id);
+        $ipAddress = request()?->ip();
+
+        try {
+            DB::table('audit_logs')->insert([
+                'module'       => $module,
+                'action'       => $action,
+                'subject_type' => $subjectType,
+                'subject_id'   => $subjectId,
+                'actor_id'     => $user->id,
+                'old_values'   => isset($changes['before']) ? json_encode($changes['before']) : null,
+                'new_values'   => isset($changes['after']) ? json_encode($changes['after']) : null,
+                'ip_address'   => $ipAddress,
+                'created_at'   => now(),
+            ]);
+        } catch (Throwable) {
+            // Tetap catat ke log harian jika tabel audit belum tersedia pada lingkungan tertentu.
+        }
 
         Log::channel('daily')->info('[AUDIT]', [
             'user_id'      => $user->id,
@@ -34,7 +45,7 @@ class AuditLogService
             'subject_type' => $subject ? get_class($subject) : null,
             'subject_id'   => $subject?->getKey(),
             'changes'      => $changes,
-            'ip'           => request()->ip(),
+            'ip'           => $ipAddress,
         ]);
     }
 }
