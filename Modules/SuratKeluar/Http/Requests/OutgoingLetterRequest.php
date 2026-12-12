@@ -44,7 +44,7 @@ class OutgoingLetterRequest extends FormRequest
             if ($field->max_length) {
                 $fieldRules[] = 'max:'.$field->max_length;
             }
-            if ($field->input_type === 'date') {
+            if ($field->isDateInput()) {
                 $fieldRules[] = 'date_format:Y-m-d';
             }
 

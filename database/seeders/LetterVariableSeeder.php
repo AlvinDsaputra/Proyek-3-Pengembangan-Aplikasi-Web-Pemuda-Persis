@@ -27,8 +27,9 @@ class LetterVariableSeeder extends Seeder
             // Isi — berbeda tiap jenis surat
             ['key' => 'nama_kegiatan',         'label' => 'Nama Kegiatan',          'group' => 'isi', 'source' => $input,
                 'placeholder' => 'Contoh: Tautsiqul Jamiyah PC Pemuda Persis se-Kab. Bandung', 'max_length' => 150],
+            // Dipilih lewat kalender; hari & tanggal Hijriah disusun sistem
             ['key' => 'hari_tanggal_kegiatan', 'label' => 'Hari, Tanggal Kegiatan', 'group' => 'isi', 'source' => $input,
-                'placeholder' => 'Contoh: Ahad, 27 September 2026 M / 16 Rabiul Akhir 1448 H', 'max_length' => 100],
+                'input_type' => 'hari_tanggal', 'placeholder' => null, 'max_length' => null],
             ['key' => 'waktu_kegiatan',        'label' => 'Waktu Kegiatan',         'group' => 'isi', 'source' => $input,
                 'placeholder' => 'Contoh: Pukul 09.00 WIB s.d. selesai', 'max_length' => 50],
             ['key' => 'tempat_kegiatan',       'label' => 'Tempat Kegiatan',        'group' => 'isi', 'source' => $input,

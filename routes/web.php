@@ -9,6 +9,8 @@ use Modules\Kegiatan\Http\Controllers\PublicActivityController;
 use Modules\SharedCore\Http\Controllers\OrganizationalPeriodController;
 use Modules\SharedCore\Http\Controllers\SignatureController;
 use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
+use Modules\SuratKeluar\Http\Controllers\HijriMonthController;
+use Modules\SuratKeluar\Http\Controllers\LetterDatePreviewController;
 use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
@@ -52,6 +54,7 @@ Route::middleware('auth')->group(function () {
         // Endpoint JSON Fetch Template (dapat diakses oleh Sekretaris maupun Bidang Administrasi)
         Route::get('/api/letter-types/{letter_type}/templates', [LetterTemplateController::class, 'getByLetterType'])
             ->name('api.templates.by-type');
+        Route::get('/api/tanggal-surat', LetterDatePreviewController::class)->name('api.letter-date');
 
         // Draf Surat Keluar (Sekretaris)
         Route::resource('draf', OutgoingLetterController::class);
@@ -64,6 +67,7 @@ Route::middleware('auth')->group(function () {
             Route::resource('destination-codes', LetterDestinationCodeController::class)->except(['show']);
             Route::resource('templates', LetterTemplateController::class)->except(['show']);
             Route::resource('variables', LetterVariableController::class)->except(['show']);
+            Route::resource('hijri-months', HijriMonthController::class)->except(['show', 'destroy']);
             Route::get('templates/{template}/download', [LetterTemplateController::class, 'download'])
                 ->name('templates.download');
         });
