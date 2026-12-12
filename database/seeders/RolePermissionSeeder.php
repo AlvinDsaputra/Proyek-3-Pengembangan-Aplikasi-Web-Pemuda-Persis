@@ -154,7 +154,7 @@ class RolePermissionSeeder extends Seeder
                 'surat.view',
                 'dokumen.view', 'dokumen.create', 'dokumen.kategori.manage', 'dokumen.report',
                 'aset.view', 'aset.create', 'aset.edit', 'aset.label',
-                'kegiatan.view', 'kegiatan.create', 'kegiatan.edit',
+                'kegiatan.view',
                 'kegiatan.attendance.manage', 'kegiatan.report.view',
             ])->pluck('id')
         );

@@ -2,18 +2,19 @@
 
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use Modules\Kegiatan\Http\Controllers\ActivityEvaluationController;
+use Modules\Kegiatan\Http\Controllers\ActivityManagementController;
 use Modules\Kegiatan\Http\Controllers\ActivityRegistrationController;
 use Modules\Kegiatan\Http\Controllers\ActivityReportController;
-use Modules\Kegiatan\Http\Controllers\ActivityEvaluationController;
 use Modules\Kegiatan\Http\Controllers\PublicActivityController;
 use Modules\SharedCore\Http\Controllers\OrganizationalPeriodController;
 use Modules\SharedCore\Http\Controllers\OrganizationProfileController;
 use Modules\SharedCore\Http\Controllers\SignatureController;
-use Modules\SuratKeluar\Http\Controllers\LetterApprovalLogController;
 use Modules\SharedCore\Http\Controllers\UserManagementController;
-use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
 use Modules\SuratKeluar\Http\Controllers\HijriMonthController;
+use Modules\SuratKeluar\Http\Controllers\LetterApprovalLogController;
 use Modules\SuratKeluar\Http\Controllers\LetterDatePreviewController;
+use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
 use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
@@ -26,6 +27,25 @@ Route::get('/', function () {
 
 // Kegiatan — Katalog & Detail Publik
 Route::get('/kegiatan', [PublicActivityController::class, 'index'])->name('kegiatan.index');
+Route::get('/kegiatan/{activity}/daftar', [PublicActivityController::class, 'registrationLogin'])
+    ->whereNumber('activity')->name('kegiatan.registration.login');
+Route::middleware(['auth', 'can:kegiatan-manage'])
+    ->prefix('kegiatan/sekretariat')->name('kegiatan.management.')
+    ->group(function () {
+        Route::get('/', [ActivityManagementController::class, 'index'])->name('index');
+        Route::get('/buat', [ActivityManagementController::class, 'create'])->name('create');
+        Route::post('/', [ActivityManagementController::class, 'store'])->name('store');
+        Route::get('/{activity}/edit', [ActivityManagementController::class, 'edit'])
+            ->whereNumber('activity')->name('edit');
+        Route::put('/{activity}', [ActivityManagementController::class, 'update'])
+            ->whereNumber('activity')->name('update');
+        Route::post('/{activity}/publish', [ActivityManagementController::class, 'publish'])
+            ->whereNumber('activity')->name('publish');
+        Route::get('/{activity}/cancel', [ActivityManagementController::class, 'cancel'])
+            ->whereNumber('activity')->name('cancel.form');
+        Route::post('/{activity}/cancel', [ActivityManagementController::class, 'storeCancellation'])
+            ->whereNumber('activity')->name('cancel');
+    });
 Route::middleware('auth')->prefix('kegiatan')->name('kegiatan.')->group(function () {
     Route::post('/{activity}/daftar', [ActivityRegistrationController::class, 'store'])
         ->whereNumber('activity')->name('registrations.store');
@@ -43,7 +63,6 @@ Route::middleware('auth')->prefix('kegiatan')->name('kegiatan.')->group(function
 Route::get('/kegiatan/{id}', [PublicActivityController::class, 'show'])
     ->whereNumber('id')
     ->name('kegiatan.show');
-
 
 Route::get('/dashboard', function () {
     return view('dashboard');
