@@ -8,6 +8,7 @@ use Database\Seeders\LetterVariableSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Modules\SuratKeluar\Models\HijriMonth;
+use Modules\SuratKeluar\Models\LetterDestinationCode;
 use Modules\SuratKeluar\Models\LetterTemplate;
 use Modules\SuratKeluar\Models\LetterType;
 use Modules\SuratKeluar\Models\LetterVariable;
@@ -85,6 +86,7 @@ class HijriDateTest extends TestCase
     {
         $sekretaris = $this->userWithRole('sekretaris', ['surat.draft.create']);
         $undangan   = LetterType::create(['code' => 'C.6', 'name' => 'Surat Undangan', 'is_active' => true]);
+        $tujuan     = LetterDestinationCode::create(['code' => 'JJ', 'name' => "Jajaran Jam'iyyah", 'is_active' => true]);
         $template   = LetterTemplate::create([
             'letter_type_id'    => $undangan->id,
             'name'              => 'Undangan Tautsiqul Jamiyah',
@@ -98,11 +100,12 @@ class HijriDateTest extends TestCase
         ]);
 
         $payload = [
-            'letter_type_id'     => $undangan->id,
-            'letter_template_id' => $template->id,
-            'letter_date'        => '2026-09-24',
-            'subject'            => 'Undangan Tautsiqul Jamiyah',
-            'recipient_name'     => 'Seluruh Ketua PC Pemuda Persis',
+            'letter_type_id'             => $undangan->id,
+            'letter_destination_code_id' => $tujuan->id,
+            'letter_template_id'         => $template->id,
+            'letter_date'                => '2026-09-24',
+            'subject'                    => 'Undangan Tautsiqul Jamiyah',
+            'recipient_name'             => 'Seluruh Ketua PC Pemuda Persis',
         ];
 
         // Teks bebas tidak diterima lagi: tanggal kegiatan harus dari kalender

@@ -7,6 +7,7 @@ use Database\Seeders\LetterVariableSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Modules\SuratKeluar\Models\LetterDestinationCode;
 use Modules\SuratKeluar\Models\LetterTemplate;
 use Modules\SuratKeluar\Models\LetterType;
 use Modules\SuratKeluar\Models\OutgoingLetter;
@@ -144,17 +145,19 @@ class GeneralTemplateTest extends TestCase
     {
         $sekretaris = $this->userWithRole('sekretaris', ['surat.draft.create']);
         $tugas      = LetterType::create(['code' => 'C.7', 'name' => 'Surat Tugas', 'is_active' => true]);
+        $tujuan     = LetterDestinationCode::create(['code' => 'JJ', 'name' => "Jajaran Jam'iyyah", 'is_active' => true]);
         $umum       = $this->template(null, 'Template Umum', self::GENERAL_PLACEHOLDERS);
         DB::table('organizational_periods')->insert([
             'name' => '2025-2027', 'start_date' => '2025-01-01', 'end_date' => '2027-12-31', 'is_active' => true,
         ]);
 
         $payload = [
-            'letter_type_id'     => $tugas->id,
-            'letter_template_id' => $umum->id,
-            'letter_date'        => '2026-12-12',
-            'subject'            => 'Penugasan Panitia',
-            'recipient_name'     => 'Sdr. Ahmad',
+            'letter_type_id'             => $tugas->id,
+            'letter_destination_code_id' => $tujuan->id,
+            'letter_template_id'         => $umum->id,
+            'letter_date'                => '2026-12-12',
+            'subject'                    => 'Penugasan Panitia',
+            'recipient_name'             => 'Sdr. Ahmad',
         ];
 
         // Isi surat wajib karena template memanggil {{isi_surat}}
@@ -182,16 +185,18 @@ class GeneralTemplateTest extends TestCase
         $sekretaris = $this->userWithRole('sekretaris', ['surat.draft.create']);
         $undangan   = LetterType::create(['code' => 'C.6', 'name' => 'Surat Undangan', 'is_active' => true]);
         $tugas      = LetterType::create(['code' => 'C.7', 'name' => 'Surat Tugas', 'is_active' => true]);
+        $tujuan     = LetterDestinationCode::create(['code' => 'JJ', 'name' => "Jajaran Jam'iyyah", 'is_active' => true]);
         $khusus     = $this->template($undangan, 'Undangan Resmi', ['kota']);
 
         $this->actingAs($sekretaris)
             ->post(route('surat-keluar.draf.store'), [
-                'letter_type_id'     => $tugas->id,
-                'letter_template_id' => $khusus->id,
-                'letter_date'        => '2026-12-12',
-                'subject'            => 'Salah Template',
-                'recipient_name'     => 'Sdr. Ahmad',
-                'variables_data'     => ['kota' => 'Bandung'],
+                'letter_type_id'             => $tugas->id,
+                'letter_destination_code_id' => $tujuan->id,
+                'letter_template_id'         => $khusus->id,
+                'letter_date'                => '2026-12-12',
+                'subject'                    => 'Salah Template',
+                'recipient_name'             => 'Sdr. Ahmad',
+                'variables_data'             => ['kota' => 'Bandung'],
             ])
             ->assertSessionHasErrors('letter_template_id');
     }
