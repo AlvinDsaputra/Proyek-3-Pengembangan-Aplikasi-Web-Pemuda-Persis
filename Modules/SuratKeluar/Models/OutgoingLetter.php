@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\SharedCore\Models\OrganizationalPeriod;
 
 class OutgoingLetter extends Model
@@ -71,6 +72,11 @@ class OutgoingLetter extends Model
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function approvalLogs(): HasMany
+    {
+        return $this->hasMany(LetterApprovalLog::class, 'outgoing_letter_id')->latest('created_at');
     }
 
     public function isDraft(): bool

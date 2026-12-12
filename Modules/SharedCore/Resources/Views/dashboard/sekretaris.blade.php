@@ -11,6 +11,12 @@
             'active' => $suratActive,
         ],
         [
+            'label' => 'Rekap & Ringkasan Surat Keluar',
+            'note' => 'Filter surat per periode atau jenis, lihat ringkasan, dan ekspor rekap PDF.',
+            'href' => Route::has('surat-keluar.rekap.index') ? route('surat-keluar.rekap.index') : null,
+            'active' => Route::has('surat-keluar.rekap.index'),
+        ],
+        [
             'label' => 'Surat Masuk',
             'note' => 'Catat nomor agenda serta arsip berkas surat masuk.',
             'href' => Route::has('dokumen-aset.surat-masuk.index') ? route('dokumen-aset.surat-masuk.index') : null,

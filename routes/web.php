@@ -9,6 +9,7 @@ use Modules\Kegiatan\Http\Controllers\PublicActivityController;
 use Modules\SharedCore\Http\Controllers\OrganizationalPeriodController;
 use Modules\SharedCore\Http\Controllers\OrganizationProfileController;
 use Modules\SharedCore\Http\Controllers\SignatureController;
+use Modules\SuratKeluar\Http\Controllers\LetterApprovalLogController;
 use Modules\SharedCore\Http\Controllers\UserManagementController;
 use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
 use Modules\SuratKeluar\Http\Controllers\HijriMonthController;
@@ -17,6 +18,7 @@ use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
+use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -61,6 +63,13 @@ Route::middleware('auth')->group(function () {
         // Draf Surat Keluar (Sekretaris)
         Route::resource('draf', OutgoingLetterController::class);
         Route::patch('draf/{draf}/submit', [OutgoingLetterController::class, 'submit'])->name('draf.submit');
+
+        // Rekapitulasi & Ekspor PDF Surat Keluar (Sekretaris & Ketua PD — DEV-08)
+        Route::get('rekap', [OutgoingLetterRecapController::class, 'index'])->name('rekap.index');
+        Route::get('rekap/pdf', [OutgoingLetterRecapController::class, 'exportPdf'])->name('rekap.pdf');
+
+        // Log Persetujuan Surat (Sekretaris, Ketua PD, & Admin — DEV-08)
+        Route::get('log-persetujuan', [LetterApprovalLogController::class, 'index'])->name('approval-logs.index');
 
         // CRUD Master Data (Dikunci Policy khusus Bidang Administrasi)
         Route::prefix('master')->name('master.')->group(function () {
