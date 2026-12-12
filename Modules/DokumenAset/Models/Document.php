@@ -21,8 +21,8 @@ class Document extends Model{
     public function category(): BelongsTo{
         return $this->belongsTo(DocumentCategory::class, 'document_category_id');
     }
-    public function uploader(): BelonsTo{
-        return $this->belonsTo(User::class, 'uploaded_by');
+    public function uploader(): BelongsTo{
+        return $this->belongsTo(User::class, 'uploaded_by');
     }
     public function histories(): HasMany{
         return $this->hasMany(DocumentHistory::class);
@@ -31,5 +31,16 @@ class Document extends Model{
     //dokumen yang belum dihapus (dipakai di daftar dan pencarian)
     public function scopeAktif(Builder $query): Builder{
         return $query->where('status', '!=', self::STATUS_DIHAPUS);
+    }
+    // Siapa yang boleh melihat dokumen privat
+    public static function bisaLihatPrivat(User $user): bool{
+        return $user->hasPermission('dokumen.create')
+            || $user->hasPermission('dokumen.report');
+    }
+    // Batasi daftar sesuai hak pengguna
+    public function scopeDapatDilihatOleh(Builder $query, User $user): Builder{
+        return self::bisaLihatPrivat($user)
+            ? $query
+            : $query->where('is_public', true);
     }
 }

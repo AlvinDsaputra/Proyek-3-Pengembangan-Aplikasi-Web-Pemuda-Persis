@@ -5,6 +5,8 @@ namespace Modules\DokumenAset\Http\Controllers;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Modules\DokumenAset\Http\Requests\DocumentRequest;
 use Modules\DokumenAset\Models\Document;
 use Modules\DokumenAset\Models\DocumentCategory;
@@ -23,8 +25,33 @@ class DocumentController extends Controller{
             $request->file('file'),
             $request->user()
         );
-        return redirect()
-            ->route('dokumen-aset.dokumen.create')
+        return redirect()->route('dokumen-aset.dokumen.index')
             ->with('success', 'Dokumen berhasil diunggah.');
+    }
+    public function index(Request $request){
+        $documents = Document::aktif()
+            ->dapatDilihatOleh($request->user())
+            ->with(['category', 'uploader'])
+            ->when($request->filled('q'), fn ($query) =>
+                $query->where('title', 'like', '%'.$request->q.'%'))
+            ->when($request->filled('type'), fn ($query) =>
+                $query->where('type', $request->type))
+            ->when($request->filled('category'), fn ($query) =>
+                $query->where('document_category_id', $request->category))
+            ->latest()
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('dokumen-aset.dokumen.index', [
+            'documents'  => $documents,
+            'categories' => DocumentCategory::orderBy('name')->get(),
+            'types'      => Document::TYPES,
+        ]);
+    }
+    public function download(Request $request, Document $document){
+        abort_if($document->status === Document::STATUS_DIHAPUS, 404);
+        abort_if(! $document->is_public && ! Document::bisaLihatPrivat($request->user()), 403);
+        abort_unless(Storage::disk('local')->exists($document->file_path), 404);
+        return Storage::disk('local')->download($document->file_path, $document->original_name);
     }
 }

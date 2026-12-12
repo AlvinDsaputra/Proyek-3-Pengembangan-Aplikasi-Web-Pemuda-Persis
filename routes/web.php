@@ -146,5 +146,11 @@ Route::middleware(['auth', 'permission:dokumen.create'])
             ->parameters(['dokumen' => 'document'])
             ->only(['create', 'store']);
     });
-    
+
+Route::middleware(['auth', 'permission:dokumen.view'])
+    ->prefix('dokumen-aset')->name('dokumen-aset.')
+    ->group(function (){
+        Route::get('dokumen', [DocumentController::class, 'index'])->name('dokumen.index');
+        Route::get('dokumen/{document}/unduh', [DocumentController::class, 'download'])->name('dokumen.download');
+    });
 require __DIR__.'/auth.php';
