@@ -11,7 +11,26 @@ class LetterTemplateRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        $template = $this->route('template');
+        if (($this->isMethod('PUT') || $this->isMethod('PATCH')) && $template) {
+            return $this->user()?->can('update', $template) ?? false;
+        }
+
         return $this->user()?->can('create', LetterTemplate::class) ?? false;
+    }
+
+    /** Nilai pilihan "Template Umum" pada dropdown jenis surat. */
+    public const GENERAL = 'umum';
+
+    public function isGeneral(): bool
+    {
+        return $this->input('letter_type_id') === self::GENERAL;
+    }
+
+    /** Jenis surat yang disimpan: null untuk template umum. */
+    public function letterTypeId(): ?int
+    {
+        return $this->isGeneral() ? null : (int) $this->validated('letter_type_id');
     }
 
     public function rules(): array
@@ -19,7 +38,7 @@ class LetterTemplateRequest extends FormRequest
         $isUpdate = $this->isMethod('PUT') || $this->isMethod('PATCH');
 
         return [
-            'letter_type_id'  => ['required', 'exists:letter_types,id'],
+            'letter_type_id'  => $this->isGeneral() ? ['exclude'] : ['required', 'exists:letter_types,id'],
             'name'            => ['required', 'string', 'max:150'],
             'default_subject' => ['nullable', 'string', 'max:255'],
             'template_file'   => [
@@ -41,6 +60,15 @@ class LetterTemplateRequest extends FormRequest
                     return;
                 }
 
+                if (! LetterTemplate::isValidDocx($file->getRealPath())) {
+                    $validator->errors()->add(
+                        'template_file',
+                        'File .docx tidak valid atau rusak. Pastikan file disimpan dengan format Microsoft Word (.docx).'
+                    );
+
+                    return;
+                }
+
                 $placeholders = LetterTemplate::extractPlaceholdersFromDocx($file->getRealPath());
                 $unknown = array_diff($placeholders, LetterVariable::pluck('key')->all());
 
@@ -59,7 +87,7 @@ class LetterTemplateRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'letter_type_id.required'  => 'Jenis surat wajib dipilih.',
+            'letter_type_id.required'  => 'Pilih jenis surat, atau pilih "Template Umum".',
             'letter_type_id.exists'    => 'Jenis surat yang dipilih tidak valid.',
             'name.required'            => 'Nama template wajib diisi.',
             'template_file.required'   => 'File template (.docx) wajib diunggah.',

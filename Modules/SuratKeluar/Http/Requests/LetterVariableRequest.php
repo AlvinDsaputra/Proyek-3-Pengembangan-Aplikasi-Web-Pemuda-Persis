@@ -10,6 +10,11 @@ class LetterVariableRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        $variable = $this->route('variable');
+        if (($this->isMethod('PUT') || $this->isMethod('PATCH')) && $variable) {
+            return $this->user()?->can('update', $variable) ?? false;
+        }
+
         return $this->user()?->can('create', LetterVariable::class) ?? false;
     }
 
