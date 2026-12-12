@@ -11,6 +11,11 @@ class LetterTemplateRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        $template = $this->route('template');
+        if (($this->isMethod('PUT') || $this->isMethod('PATCH')) && $template) {
+            return $this->user()?->can('update', $template) ?? false;
+        }
+
         return $this->user()?->can('create', LetterTemplate::class) ?? false;
     }
 
@@ -52,6 +57,15 @@ class LetterTemplateRequest extends FormRequest
             function (Validator $validator) {
                 $file = $this->file('template_file');
                 if (! $file || $validator->errors()->has('template_file')) {
+                    return;
+                }
+
+                if (! LetterTemplate::isValidDocx($file->getRealPath())) {
+                    $validator->errors()->add(
+                        'template_file',
+                        'File .docx tidak valid atau rusak. Pastikan file disimpan dengan format Microsoft Word (.docx).'
+                    );
+
                     return;
                 }
 

@@ -20,6 +20,11 @@
                     {{ session('success') }}
                 </div>
             @endif
+            @if (session('error'))
+                <div class="mb-4 p-4 bg-red-100 text-red-800 text-sm rounded-xl">
+                    {{ session('error') }}
+                </div>
+            @endif
 
             <form method="GET" action="{{ route('surat-keluar.master.templates.index') }}" class="mb-4 flex flex-wrap gap-2">
                 <select name="letter_type_id" class="rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">

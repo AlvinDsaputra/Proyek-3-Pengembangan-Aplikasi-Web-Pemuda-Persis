@@ -24,7 +24,7 @@ class LetterVariableController extends Controller
                 $q->where(fn ($q) => $q->where('key', 'like', "%{$request->search}%")
                     ->orWhere('label', 'like', "%{$request->search}%"));
             })
-            ->orderByRaw("FIELD(`group`, 'pembuka', 'isi', 'penutup')")
+            ->orderByRaw("CASE `group` WHEN 'pembuka' THEN 1 WHEN 'isi' THEN 2 WHEN 'penutup' THEN 3 ELSE 4 END")
             ->orderBy('id')
             ->paginate(30)
             ->withQueryString();

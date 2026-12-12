@@ -3,78 +3,166 @@
 namespace Tests\Feature\SuratKeluar;
 
 use App\Models\User;
+use Database\Seeders\LetterTypeSeeder;
 use Database\Seeders\LetterVariableSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Modules\SharedCore\Models\OrganizationalPeriod;
 use Modules\SuratKeluar\Models\LetterDestinationCode;
 use Modules\SuratKeluar\Models\LetterTemplate;
 use Modules\SuratKeluar\Models\LetterType;
-use Tests\Feature\SuratKeluar\Concerns\MakesDocxTemplates;
+use Modules\SuratKeluar\Models\LetterVariable;
+use Modules\SuratKeluar\Models\OutgoingLetter;
 use Tests\TestCase;
 
 class LetterMasterTest extends TestCase
 {
-    use MakesDocxTemplates;
     use RefreshDatabase;
 
-    private function createUserWithRole(string $slug, string $name): User
+    private function createRole(string $slug, string $name): int
     {
-        $roleId = DB::table('roles')->insertGetId([
+        return DB::table('roles')->insertGetId([
             'name' => $name,
             'slug' => $slug,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+    }
 
+    private function createUserWithRoles(array $roles): User
+    {
         $user = User::factory()->create();
-        $user->roles()->attach($roleId, [
-            'assigned_by' => $user->id,
-            'assigned_at' => now(),
-        ]);
+
+        foreach ($roles as $slug => $name) {
+            $existingId = DB::table('roles')->where('slug', $slug)->value('id');
+            $roleId = $existingId ?? $this->createRole($slug, $name);
+
+            $user->roles()->attach($roleId, [
+                'assigned_by' => $user->id,
+                'assigned_at' => now(),
+            ]);
+        }
 
         return $user;
     }
 
-    public function test_bidang_administrasi_dan_super_admin_dapat_mengakses_master_surat(): void
+    private function makeDocxUpload(string $filename, string $bodyText, ?string $headerText = null): UploadedFile
     {
-        $admin = $this->createUserWithRole('bidang-administrasi', 'Bidang Administrasi');
-        $superAdmin = $this->createUserWithRole('super_admin', 'Super Admin');
+        $tmpPath = tempnam(sys_get_temp_dir(), 'docx_');
+        $zip = new \ZipArchive();
+        $zip->open($tmpPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
 
-        $this->actingAs($admin)
-            ->get(route('surat-keluar.master.letter-types.index'))
-            ->assertOk();
+        $headerOverride = $headerText !== null
+            ? '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>'
+            : '';
 
-        $this->actingAs($superAdmin)
-            ->get(route('surat-keluar.master.destination-codes.index'))
-            ->assertOk();
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            .'<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            .'<Default Extension="xml" ContentType="application/xml"/>'
+            .'<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+            .$headerOverride
+            .'</Types>');
 
-        $this->actingAs($superAdmin)
-            ->get(route('surat-keluar.master.templates.index'))
-            ->assertOk();
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            .'<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+            .'</Relationships>');
+
+        $escapedBody = htmlspecialchars($bodyText, ENT_XML1);
+        $zip->addFromString('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            .'<w:body><w:p><w:r><w:t>'.$escapedBody.'</w:t></w:r></w:p></w:body>'
+            .'</w:document>');
+
+        if ($headerText !== null) {
+            $escapedHeader = htmlspecialchars($headerText, ENT_XML1);
+            $zip->addFromString('word/header1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                .'<w:hdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+                .'<w:p><w:r><w:t>'.$escapedHeader.'</w:t></w:r></w:p>'
+                .'</w:hdr>');
+        }
+
+        $zip->close();
+
+        return new UploadedFile(
+            $tmpPath,
+            $filename,
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            null,
+            true
+        );
+    }
+
+    public function test_bidang_administrasi_dan_akun_multi_role_dapat_mengakses_master_surat(): void
+    {
+        $adminBidang = $this->createUserWithRoles(['bidang_administrasi' => 'Bidang Administrasi']);
+        $multiRole = $this->createUserWithRoles([
+            'sekretaris' => 'Sekretaris',
+            'bidang_administrasi' => 'Bidang Administrasi',
+        ]);
+
+        foreach ([$adminBidang, $multiRole] as $user) {
+            $this->actingAs($user)
+                ->get(route('surat-keluar.master.letter-types.index'))
+                ->assertOk();
+
+            $this->actingAs($user)
+                ->get(route('surat-keluar.master.destination-codes.index'))
+                ->assertOk();
+
+            $this->actingAs($user)
+                ->get(route('surat-keluar.master.templates.index'))
+                ->assertOk();
+
+            $this->actingAs($user)
+                ->get(route('surat-keluar.master.variables.index'))
+                ->assertOk();
+        }
     }
 
     public function test_role_selain_bidang_administrasi_ditolak_403(): void
     {
-        $sekretaris = $this->createUserWithRole('sekretaris', 'Sekretaris');
+        $sekretaris = $this->createUserWithRoles(['sekretaris' => 'Sekretaris']);
+        $superAdmin = $this->createUserWithRoles(['superadmin' => 'Super Admin']);
+        $ketua = $this->createUserWithRoles(['ketua' => 'Ketua']);
 
-        $this->actingAs($sekretaris)
-            ->get(route('surat-keluar.master.letter-types.index'))
-            ->assertForbidden();
+        foreach ([$sekretaris, $superAdmin, $ketua] as $user) {
+            $this->actingAs($user)
+                ->get(route('surat-keluar.master.letter-types.index'))
+                ->assertForbidden();
 
-        $this->actingAs($sekretaris)
-            ->post(route('surat-keluar.master.letter-types.store'), [
-                'code' => 'C.99',
-                'name' => 'Surat Ilegal',
-            ])
-            ->assertForbidden();
+            $this->actingAs($user)
+                ->get(route('surat-keluar.master.variables.index'))
+                ->assertForbidden();
+
+            $this->actingAs($user)
+                ->post(route('surat-keluar.master.letter-types.store'), [
+                    'code' => 'C.99',
+                    'name' => 'Surat Ilegal',
+                ])
+                ->assertForbidden();
+        }
+    }
+
+    public function test_seeder_jenis_surat_dan_variabel_berjalan_tanpa_error(): void
+    {
+        $this->seed(LetterTypeSeeder::class);
+        $this->seed(LetterVariableSeeder::class);
+
+        $this->assertDatabaseHas('letter_types', ['code' => 'C.6']);
+        $this->assertDatabaseHas('letter_variables', ['key' => 'nomor_surat', 'source' => 'system']);
+        $this->assertDatabaseHas('letter_variables', ['key' => 'ttd_ketua', 'source' => 'system']);
+        $this->assertDatabaseHas('letter_variables', ['key' => 'cap_organisasi', 'source' => 'system']);
     }
 
     public function test_crud_jenis_surat_dan_kode_tujuan_berjalan_normal(): void
     {
-        $admin = $this->createUserWithRole('bidang-administrasi', 'Bidang Administrasi');
+        $admin = $this->createUserWithRoles(['bidang_administrasi' => 'Bidang Administrasi']);
 
-        // Create Jenis Surat
+        // Create Jenis Surat aktif
         $this->actingAs($admin)
             ->post(route('surat-keluar.master.letter-types.store'), [
                 'code' => 'c.11',
@@ -88,6 +176,19 @@ class LetterMasterTest extends TestCase
             'code' => 'C.11',
             'name' => 'Surat Rekomendasi',
             'is_active' => true,
+        ]);
+
+        // Create Jenis Surat dengan checkbox is_active tidak dicentang
+        $this->actingAs($admin)
+            ->post(route('surat-keluar.master.letter-types.store'), [
+                'code' => 'C.12',
+                'name' => 'Surat Nonaktif Awal',
+            ])
+            ->assertRedirect(route('surat-keluar.master.letter-types.index'));
+
+        $this->assertDatabaseHas('letter_types', [
+            'code' => 'C.12',
+            'is_active' => false,
         ]);
 
         $letterType = LetterType::where('code', 'C.11')->firstOrFail();
@@ -118,55 +219,217 @@ class LetterMasterTest extends TestCase
 
         $this->assertDatabaseHas('letter_destination_codes', [
             'code' => 'J.999',
+            'is_active' => true,
         ]);
     }
 
-    public function test_crud_template_dan_endpoint_json_fetch_api(): void
+    public function test_upload_template_docx_validasi_placeholder_dan_endpoint_fetch_api(): void
     {
-        $admin = $this->createUserWithRole('bidang-administrasi', 'Bidang Administrasi');
-        $sekretaris = $this->createUserWithRole('sekretaris', 'Sekretaris');
+        Storage::fake('local');
+        $this->seed(LetterVariableSeeder::class);
 
-        $type = LetterType::create([
+        $admin = $this->createUserWithRoles(['bidang_administrasi' => 'Bidang Administrasi']);
+        $sekretaris = $this->createUserWithRoles(['sekretaris' => 'Sekretaris']);
+        $anggota = $this->createUserWithRoles(['anggota' => 'Anggota']);
+
+        $typeUndangan = LetterType::create([
             'code' => 'C.6',
             'name' => 'Surat Undangan',
             'is_active' => true,
         ]);
+        $typeEdaran = LetterType::create([
+            'code' => 'C.3',
+            'name' => 'Surat Edaran',
+            'is_active' => true,
+        ]);
 
-        Storage::fake('local');
-        $this->seed(LetterVariableSeeder::class);
-
-        // Simpan template aktif & nonaktif
+        // Tolak jika placeholder belum terdaftar di Master Variabel
+        $invalidDocx = $this->makeDocxUpload('invalid.docx', 'Halo {{variabel_tidak_terdaftar}}');
         $this->actingAs($admin)
             ->post(route('surat-keluar.master.templates.store'), [
-                'letter_type_id' => $type->id,
-                'name' => 'Template Undangan Musyawarah',
-                'default_subject' => 'Undangan Musyawarah Kerja',
-                'template_file' => $this->docxWithPlaceholders(['nomor_surat', 'nama_kegiatan']),
+                'letter_type_id' => $typeUndangan->id,
+                'name' => 'Template Salah Tag',
+                'template_file' => $invalidDocx,
                 'is_active' => '1',
             ])
-            ->assertSessionHasNoErrors()
-            ->assertRedirect(route('surat-keluar.master.templates.index'));
+            ->assertSessionHasErrors('template_file');
 
-        $this->assertSame(
-            ['nomor_surat', 'nama_kegiatan'],
-            LetterTemplate::where('name', 'Template Undangan Musyawarah')->value('variables')
+        // Simpan template valid (.docx dengan tag di header dan body, termasuk spasi di dalam {{ ... }})
+        $validDocx = $this->makeDocxUpload(
+            'undangan.docx',
+            'Undangan kegiatan {{ nama_kegiatan }} pada {{hari_tanggal_kegiatan}}',
+            'Nomor: {{nomor_surat}}'
         );
 
+        $this->actingAs($admin)
+            ->post(route('surat-keluar.master.templates.store'), [
+                'letter_type_id' => $typeUndangan->id,
+                'name' => 'Template Undangan Musyawarah',
+                'default_subject' => 'Undangan Musyawarah Kerja',
+                'template_file' => $validDocx,
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('surat-keluar.master.templates.index'));
+
+        $template = LetterTemplate::where('name', 'Template Undangan Musyawarah')->firstOrFail();
+        $this->assertEqualsCanonicalizing(
+            ['nomor_surat', 'nama_kegiatan', 'hari_tanggal_kegiatan'],
+            $template->variables
+        );
+        Storage::disk('local')->assertExists($template->file_path);
+
+        // Template nonaktif tidak muncul di Fetch API
         LetterTemplate::create([
-            'letter_type_id' => $type->id,
+            'letter_type_id' => $typeUndangan->id,
             'name' => 'Template Arsip Lama',
             'default_subject' => 'Lama',
             'file_path' => 'letter-templates/lama.docx',
             'original_filename' => 'lama.docx',
+            'variables' => ['nama_kegiatan'],
             'is_active' => false,
         ]);
 
-        // Sekretaris memanggil Fetch API JSON: hanya template aktif yang muncul
+        // Filter jenis surat + search tidak membocorkan jenis surat lain
+        LetterTemplate::create([
+            'letter_type_id' => $typeEdaran->id,
+            'name' => 'Template Edaran Khusus',
+            'default_subject' => 'Undangan Musyawarah Kerja',
+            'file_path' => 'letter-templates/edaran.docx',
+            'original_filename' => 'edaran.docx',
+            'variables' => ['isi_surat'],
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('surat-keluar.master.templates.index', [
+                'letter_type_id' => $typeUndangan->id,
+                'search' => 'Musyawarah',
+            ]))
+            ->assertOk()
+            ->assertSee('Template Undangan Musyawarah')
+            ->assertDontSee('Template Edaran Khusus');
+
+        // Download template berhasil untuk Bidang Administrasi
+        $this->actingAs($admin)
+            ->get(route('surat-keluar.master.templates.download', $template))
+            ->assertOk();
+
+        // Anggota ditolak mengakses Fetch API template
+        $this->actingAs($anggota)
+            ->getJson(route('surat-keluar.api.templates.by-type', $typeUndangan))
+            ->assertForbidden();
+
+        // Sekretaris memanggil Fetch API JSON: hanya template aktif & hanya variabel input
         $this->actingAs($sekretaris)
-            ->getJson(route('surat-keluar.api.templates.by-type', $type))
+            ->getJson(route('surat-keluar.api.templates.by-type', $typeUndangan))
             ->assertOk()
             ->assertJsonPath('letter_type.code', 'C.6')
             ->assertJsonCount(1, 'templates')
-            ->assertJsonPath('templates.0.name', 'Template Undangan Musyawarah');
+            ->assertJsonPath('templates.0.name', 'Template Undangan Musyawarah')
+            ->assertJsonCount(2, 'templates.0.fields')
+            ->assertJsonPath('templates.0.fields.0.key', 'nama_kegiatan');
+
+        // Proteksi hapus template yang sudah dipakai surat keluar
+        $period = OrganizationalPeriod::create([
+            'name' => '2026-2029',
+            'start_date' => '2026-01-01',
+            'end_date' => '2029-12-31',
+            'is_active' => true,
+        ]);
+
+        OutgoingLetter::create([
+            'organizational_period_id' => $period->id,
+            'letter_type_id' => $typeUndangan->id,
+            'letter_template_id' => $template->id,
+            'created_by' => $sekretaris->id,
+            'letter_date' => '2026-12-11',
+            'subject' => 'Undangan Musyawarah Kerja',
+            'recipient_name' => 'Ketua PC',
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('surat-keluar.master.templates.destroy', $template))
+            ->assertRedirect(route('surat-keluar.master.templates.index'))
+            ->assertSessionHas('error');
+
+        $this->assertDatabaseHas('letter_templates', ['id' => $template->id]);
+        Storage::disk('local')->assertExists($template->file_path);
+    }
+
+    public function test_crud_master_variabel_dan_proteksi_hapus(): void
+    {
+        $this->seed(LetterVariableSeeder::class);
+        $admin = $this->createUserWithRoles(['bidang_administrasi' => 'Bidang Administrasi']);
+
+        // Tambah variabel baru
+        $this->actingAs($admin)
+            ->post(route('surat-keluar.master.variables.store'), [
+                'key' => 'nama_narasumber',
+                'label' => 'Nama Narasumber',
+                'group' => 'isi',
+                'input_type' => 'text',
+                'placeholder' => 'Contoh: Ust. Fulan',
+                'max_length' => 120,
+                'is_required' => '1',
+            ])
+            ->assertRedirect(route('surat-keluar.master.variables.index'));
+
+        $variable = LetterVariable::where('key', 'nama_narasumber')->firstOrFail();
+
+        // Update label variabel
+        $this->actingAs($admin)
+            ->put(route('surat-keluar.master.variables.update', $variable), [
+                'label' => 'Nama Pemateri',
+                'group' => 'isi',
+                'input_type' => 'text',
+                'max_length' => 150,
+            ])
+            ->assertRedirect(route('surat-keluar.master.variables.index'));
+
+        $this->assertDatabaseHas('letter_variables', [
+            'id' => $variable->id,
+            'label' => 'Nama Pemateri',
+            'is_required' => false,
+        ]);
+
+        // Variabel sistem tidak dapat dihapus
+        $systemVar = LetterVariable::where('key', 'nomor_surat')->firstOrFail();
+        $this->actingAs($admin)
+            ->delete(route('surat-keluar.master.variables.destroy', $systemVar))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('letter_variables', ['id' => $systemVar->id]);
+
+        // Variabel input yang dipakai template tidak dapat dihapus
+        $type = LetterType::create(['code' => 'C.6', 'name' => 'Undangan', 'is_active' => true]);
+        LetterTemplate::create([
+            'letter_type_id' => $type->id,
+            'name' => 'Template Pakai Variabel',
+            'file_path' => 'letter-templates/test.docx',
+            'original_filename' => 'test.docx',
+            'variables' => ['nama_narasumber'],
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('surat-keluar.master.variables.destroy', $variable))
+            ->assertSessionHas('error');
+        $this->assertDatabaseHas('letter_variables', ['id' => $variable->id]);
+
+        // Variabel input yang tidak dipakai bisa dihapus
+        $unused = LetterVariable::create([
+            'key' => 'catatan_khusus',
+            'label' => 'Catatan Khusus',
+            'group' => 'penutup',
+            'source' => LetterVariable::SOURCE_INPUT,
+            'input_type' => 'text',
+            'is_required' => false,
+        ]);
+
+        $this->actingAs($admin)
+            ->delete(route('surat-keluar.master.variables.destroy', $unused))
+            ->assertRedirect(route('surat-keluar.master.variables.index'))
+            ->assertSessionHas('success');
+        $this->assertDatabaseMissing('letter_variables', ['id' => $unused->id]);
     }
 }
