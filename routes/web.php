@@ -19,6 +19,8 @@ use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
+use Modules\DokumenAset\Http\Controllers\DocumentCategoryController;
+use Modules\DokumenAset\Http\Controllers\DocumentController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
 
 Route::get('/', function () {
@@ -148,4 +150,26 @@ Route::middleware(['auth', 'permission:shared.signature.upload'])
         Route::delete('/', [SignatureController::class, 'destroy'])->name('destroy');
     });
 
+Route::middleware(['auth', 'permission:dokumen.kategori.manage'])
+    ->prefix('dokumen-aset')->name('dokumen-aset.')
+    ->group(function () {
+        Route::resource('kategori', DocumentCategoryController::class)
+            ->parameters(['kategori' => 'category'])
+            ->except(['show']);
+    });
+
+Route::middleware(['auth', 'permission:dokumen.create'])
+    ->prefix('dokumen-aset')->name('dokumen-aset.')
+    ->group(function () {
+        Route::resource('dokumen', DocumentController::class)
+            ->parameters(['dokumen' => 'document'])
+            ->only(['create', 'store']);
+    });
+
+Route::middleware(['auth', 'permission:dokumen.view'])
+    ->prefix('dokumen-aset')->name('dokumen-aset.')
+    ->group(function (){
+        Route::get('dokumen', [DocumentController::class, 'index'])->name('dokumen.index');
+        Route::get('dokumen/{document}/unduh', [DocumentController::class, 'download'])->name('dokumen.download');
+    });
 require __DIR__.'/auth.php';
