@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\DokumenAset\Http\Controllers\AsetController;
+use Modules\DokumenAset\Http\Controllers\ReportAsetController;
 
 $asetPath = '/{aset}';
 
@@ -15,6 +16,7 @@ Route::middleware('auth')
         });
 
         Route::middleware('permission:aset.view')->group(function () use ($asetPath) {
+            Route::get('/rekap', [ReportAsetController::class, 'index'])->name('rekap');
             Route::get('/', [AsetController::class, 'index'])->name('index');
             Route::get($asetPath, [AsetController::class, 'show'])
                 ->whereNumber('aset')

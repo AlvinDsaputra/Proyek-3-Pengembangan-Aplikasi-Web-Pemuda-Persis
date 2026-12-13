@@ -5,12 +5,18 @@
         <div class="max-w-6xl mx-auto">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 class="text-lg font-semibold text-ink">Daftar Aset</h2>
-                @can('create', \Modules\DokumenAset\Models\Aset::class)
-                    <a href="{{ route('dokumen-aset.aset.create') }}"
-                       class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">
-                        + Catat Aset
+                <div class="flex flex-wrap items-center gap-2">
+                    <a href="{{ route('dokumen-aset.aset.rekap') }}"
+                       class="px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors">
+                        Rekap Aset
                     </a>
-                @endcan
+                    @can('create', \Modules\DokumenAset\Models\Aset::class)
+                        <a href="{{ route('dokumen-aset.aset.create') }}"
+                           class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">
+                            + Catat Aset
+                        </a>
+                    @endcan
+                </div>
             </div>
 
             @if (session('success'))
