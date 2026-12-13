@@ -8,7 +8,7 @@
                     @csrf
                     @method('PUT')
 
-                    @include('dokumen-aset.aset_form')
+                    @include('dokumen-aset.aset._form')
 
                     <div class="flex justify-end gap-2 pt-2">
                         <a href="{{ route('dokumen-aset.aset.show', $aset) }}"

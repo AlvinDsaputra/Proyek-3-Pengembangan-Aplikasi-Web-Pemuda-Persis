@@ -7,7 +7,7 @@
                 <form method="POST" action="{{ route('dokumen-aset.aset.store') }}" class="space-y-4">
                     @csrf
 
-                    @include('dokumen-aset.aset_form', ['aset' => null])
+                    @include('dokumen-aset.aset._form', ['aset' => null])
 
                     <div class="flex justify-end gap-2 pt-2">
                         <a href="{{ route('dokumen-aset.aset.index') }}"

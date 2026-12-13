@@ -60,7 +60,7 @@
             </form>
 
             <div id="aset-table-wrapper">
-                @include('dokumen-aset.aset_table')
+                @include('dokumen-aset.aset._table')
             </div>
         </div>
     </div>
