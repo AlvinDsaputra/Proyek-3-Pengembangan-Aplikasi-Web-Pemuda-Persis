@@ -82,7 +82,26 @@
                 </div>
             </div>
 
-            {{-- Riwayat perubahan ditambahkan di step 8 --}}
+            <div class="bg-white shadow-sm border border-stone-line/80 rounded-xl p-6">
+                <h3 class="text-base font-bold text-ink">Riwayat Perubahan</h3>
+
+                <ol class="mt-4 space-y-4">
+                    @forelse ($aset->histories as $riwayat)
+                        <li class="border-l-2 border-stone-line pl-4 text-sm">
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span class="font-semibold text-ink">{{ ucfirst($riwayat->action) }}</span>
+                                <span class="text-ink-muted">oleh {{ $riwayat->actor?->name ?? 'Sistem' }}</span>
+                                <span class="text-xs text-ink-muted">{{ $riwayat->created_at->format('d/m/Y H:i') }}</span>
+                            </div>
+                            @if ($riwayat->description)
+                                <p class="mt-1 text-ink-muted">{{ $riwayat->description }}</p>
+                            @endif
+                        </li>
+                    @empty
+                        <li class="text-sm text-ink-muted">Belum ada riwayat perubahan.</li>
+                    @endforelse
+                </ol>
+            </div>
         </div>
     </div>
 </x-app-layout>

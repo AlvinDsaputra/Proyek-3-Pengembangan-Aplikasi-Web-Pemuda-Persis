@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Modules\DokumenAset\Observers\AsetObserver;
 
+#[ObservedBy([AsetObserver::class])]
 class Aset extends Model
 {
     public const STATUS_TERCATAT = 'Tercatat';

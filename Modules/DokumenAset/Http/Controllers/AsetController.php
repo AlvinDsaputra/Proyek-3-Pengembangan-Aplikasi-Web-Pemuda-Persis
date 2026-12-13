@@ -28,14 +28,14 @@ class AsetController extends Controller
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
-        return view('aset.index', ['asets' => $asets] + $this->masterData());
+        return view('dokumen-aset.aset.index', ['asets' => $asets] + $this->masterData());
     }
 
     public function create(): View
     {
         $this->authorize('create', Aset::class);
 
-        return view('aset.create', $this->masterData());
+        return view('dokumen-aset.aset.create', $this->masterData());
     }
 
     public function store(StoreAsetRequest $request): RedirectResponse
@@ -54,16 +54,21 @@ class AsetController extends Controller
     {
         $this->authorize('view', $aset);
 
-        $aset->load(['type', 'condition', 'creator']);
+        $aset->load([
+            'type',
+            'condition',
+            'creator',
+            'histories' => fn ($query) => $query->with('actor')->latest('id'),
+        ]);
 
-        return view('aset.show', compact('aset'));
+        return view('dokumen-aset.aset.show', compact('aset'));
     }
 
     public function edit(Aset $aset): View
     {
         $this->authorize('update', $aset);
 
-        return view('aset.edit', ['aset' => $aset] + $this->masterData());
+        return view('dokumen-aset.aset.edit', ['aset' => $aset] + $this->masterData());
     }
 
     public function update(UpdateAsetRequest $request, Aset $aset): RedirectResponse

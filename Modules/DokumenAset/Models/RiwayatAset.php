@@ -8,6 +8,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class RiwayatAset extends Model
 {
+    public const ACTION_DICATAT = 'dicatat';
+    public const ACTION_DIPERBARUI = 'diperbarui';
+    public const ACTION_DIHAPUS = 'dihapus';
+
     // Tabel hanya punya created_at, tidak ada updated_at
     public const UPDATED_AT = null;
 
