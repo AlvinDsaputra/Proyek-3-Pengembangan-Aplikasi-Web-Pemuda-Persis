@@ -28,6 +28,10 @@ class AsetController extends Controller
             ->paginate(self::PER_PAGE)
             ->withQueryString();
 
+        if ($request->ajax()) {
+            return view('dokumen-aset.aset._table', ['asets' => $asets]);
+        }
+        
         return view('dokumen-aset.aset.index', ['asets' => $asets] + $this->masterData());
     }
 
