@@ -24,6 +24,7 @@ class Aset extends Model
         'asset_condition_id',
         'acquired_at',
         'quantity',
+        'description',
         'status',
     ];
 
