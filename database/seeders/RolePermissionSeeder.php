@@ -38,7 +38,7 @@ class RolePermissionSeeder extends Seeder
             ['name' => 'Kelola Template Surat',   'slug' => 'surat.template.manage',      'module' => 'SuratKeluar'],
             // SuratKeluar — alur surat
 
-            // DokumenAset — Surat Masuk (hanya Sekretaris; terpisah dari dokumen umum)
+            // DokumenAset — Surat Masuk (dicatat hanya oleh Sekretaris; terpisah dari dokumen umum)
             ['name' => 'Catat Surat Masuk',       'slug' => 'surat-masuk.create',         'module' => 'DokumenAset'],
             ['name' => 'Lihat Surat',             'slug' => 'surat.view',                 'module' => 'SuratKeluar'],
             ['name' => 'Buat Draft Surat',        'slug' => 'surat.draft.create',         'module' => 'SuratKeluar'],
@@ -64,6 +64,10 @@ class RolePermissionSeeder extends Seeder
             ['name' => 'Kelola Kategori Dokumen',   'slug' => 'dokumen.kategori.manage',   'module' => 'DokumenAset'],
             ['name' => 'Laporan Dokumen',            'slug' => 'dokumen.report',            'module' => 'DokumenAset'],
             ['name' => 'Cetak Label QR Aset',       'slug' => 'aset.label',                'module' => 'DokumenAset'],
+            // DokumenAset — tambahan surat masuk (permintaan Tim 7, 2026-12-13)
+            ['name' => 'Lihat Surat Masuk',         'slug' => 'surat-masuk.view',          'module' => 'DokumenAset'],
+            ['name' => 'Laporan Surat Masuk',       'slug' => 'surat-masuk.report',        'module' => 'DokumenAset'],
+            ['name' => 'Hapus Surat Masuk',         'slug' => 'surat-masuk.delete',        'module' => 'DokumenAset'],
 
             // Kegiatan
             ['name' => 'Lihat Kegiatan',          'slug' => 'kegiatan.view',              'module' => 'Kegiatan'],
@@ -115,6 +119,7 @@ class RolePermissionSeeder extends Seeder
                 'shared.org-profile.view',
                 'shared.signature.upload',
                 'surat.view', 'surat.approval.approve',
+                'surat-masuk.view', 'surat-masuk.report',
                 'dokumen.view', 'dokumen.report',
                 'aset.view',
                 'kegiatan.view', 'kegiatan.report.view',
@@ -132,7 +137,8 @@ class RolePermissionSeeder extends Seeder
                 'shared.signature.upload',
                 'surat.view', 'surat.draft.create', 'surat.draft.edit',
                 'surat.draft.delete', 'surat.draft.submit',
-                'surat-masuk.create', 'surat-masuk.status.update',
+                'surat-masuk.view', 'surat-masuk.create', 'surat-masuk.status.update',
+                'surat-masuk.delete', 'surat-masuk.report',
                 'dokumen.view', 'dokumen.create', 'dokumen.edit', 'dokumen.delete',
                 'dokumen.set-visibility', 'dokumen.kategori.manage', 'dokumen.report',
                 'aset.view', 'aset.edit', 'aset.delete',
@@ -152,6 +158,7 @@ class RolePermissionSeeder extends Seeder
                 'shared.cap.upload',
                 'surat.jenis.manage', 'surat.kode.manage', 'surat.template.manage',
                 'surat.view',
+                'surat-masuk.view',
                 'dokumen.view', 'dokumen.create', 'dokumen.kategori.manage', 'dokumen.report',
                 'aset.view', 'aset.create', 'aset.edit', 'aset.label',
                 'kegiatan.view',
