@@ -514,4 +514,56 @@ class AssetManagementTest extends TestCase
             ]))
             ->assertSessionHasErrors('tanggal_sampai');
     }
+
+        // ---------- Label QR ----------
+
+    public function test_bidang_administrasi_dapat_membuka_label_qr_aset(): void
+    {
+        $bidang = $this->userWithRole(self::ROLE_BIDANG);
+        $aset = $this->buatAset($bidang);
+
+        $this->actingAs($bidang)
+            ->get(route('dokumen-aset.aset.label', $aset))
+            ->assertOk()
+            ->assertSee('INV-001')
+            ->assertSee('Proyektor Epson')
+            ->assertSee('id="label-qr"', false)
+            ->assertViewHas('qrSvg', fn ($qr) => str_contains((string) $qr, '<svg'));
+    }
+
+    public function test_label_qr_ditolak_untuk_role_lain_dan_aset_yang_sudah_dihapus(): void
+    {
+        $bidang = $this->userWithRole(self::ROLE_BIDANG);
+        $aset = $this->buatAset($bidang);
+        $dihapus = $this->buatAset($bidang, [
+            'inventory_number' => 'INV-DEL',
+            'status' => Aset::STATUS_DIHAPUS,
+        ]);
+
+        foreach ([self::ROLE_SEKRETARIS, self::ROLE_KETUA, self::ROLE_ANGGOTA] as $slug) {
+            $this->actingAs($this->userWithRole($slug))
+                ->get(route('dokumen-aset.aset.label', $aset))
+                ->assertForbidden();
+        }
+
+        $this->actingAs($bidang)
+            ->get(route('dokumen-aset.aset.label', $dihapus))
+            ->assertForbidden();
+    }
+
+    public function test_tombol_cetak_label_hanya_muncul_untuk_yang_berhak(): void
+    {
+        $bidang = $this->userWithRole(self::ROLE_BIDANG);
+        $ketua = $this->userWithRole(self::ROLE_KETUA);
+        $aset = $this->buatAset($bidang);
+
+        $this->actingAs($bidang)
+            ->get(route('dokumen-aset.aset.show', $aset))
+            ->assertSee('Cetak Label');
+
+        $this->actingAs($ketua)
+            ->get(route('dokumen-aset.aset.show', $aset))
+            ->assertDontSee('Cetak Label');
+    }
+
 }
