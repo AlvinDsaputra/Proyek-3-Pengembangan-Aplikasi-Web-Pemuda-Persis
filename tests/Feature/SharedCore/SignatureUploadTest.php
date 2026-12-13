@@ -368,8 +368,7 @@ class SignatureUploadTest extends TestCase
 
         $this->actingAs($superadmin)
             ->delete(route('shared.signature.destroy'))
-            ->assertRedirect(route('shared.signature.edit'))
-            ->assertSessionHas('error');
+            ->assertForbidden();
 
         $this->assertTrue($signature->fresh()->is_active);
     }

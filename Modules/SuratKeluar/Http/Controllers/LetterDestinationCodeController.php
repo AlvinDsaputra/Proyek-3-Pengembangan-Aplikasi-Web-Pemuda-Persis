@@ -21,8 +21,8 @@ class LetterDestinationCodeController extends Controller
         $destinationCodes = LetterDestinationCode::query()
             ->when($request->filled('search'), function ($q) use ($request) {
                 $search = $request->search;
-                $q->where('code', 'like', "%{$search}%")
-                  ->orWhere('name', 'like', "%{$search}%");
+                $q->where(fn ($q) => $q->where('code', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%"));
             })
             ->orderBy('id')
             ->paginate(20)
@@ -44,7 +44,7 @@ class LetterDestinationCodeController extends Controller
 
         $data = $request->validated();
         $data['code'] = strtoupper(trim($data['code']));
-        $data['is_active'] = $request->boolean('is_active', true);
+        $data['is_active'] = $request->boolean('is_active');
 
         LetterDestinationCode::create($data);
 

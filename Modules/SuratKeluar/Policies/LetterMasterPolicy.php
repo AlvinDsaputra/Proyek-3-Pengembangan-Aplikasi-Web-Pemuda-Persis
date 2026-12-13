@@ -12,8 +12,6 @@ class LetterMasterPolicy
             ->whereIn('slug', [
                 'bidang-administrasi',
                 'bidang_administrasi',
-                'superadmin',
-                'super_admin',
             ])
             ->exists();
     }

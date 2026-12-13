@@ -1,6 +1,10 @@
 @php
     $user = Auth::user();
-    $userRole = $user?->roles()->first();
+    $rolePriority = ['superadmin', 'ketua', 'sekretaris', 'bidang_administrasi', 'anggota'];
+    $userRoles = $user ? $user->roles()->get()->keyBy('slug') : collect();
+    $userRole = collect($rolePriority)
+        ->map(fn (string $roleSlug) => $userRoles->get($roleSlug))
+        ->first(fn ($role) => $role !== null) ?? $userRoles->first();
     $slug = $userRole?->slug ?? '';
     $activePeriod = \Modules\SharedCore\Models\OrganizationalPeriod::active();
 
@@ -96,8 +100,8 @@
         $viewData['totalBranches'] = \Illuminate\Support\Facades\DB::table('provincial_branches')->count();
     } elseif ($slug === 'anggota') {
         $viewData['memberNpa'] = $user->npa;
-        $viewData['memberBranchName'] = $user->asal_pc_id
-            ? \Illuminate\Support\Facades\DB::table('provincial_branches')->where('id', $user->asal_pc_id)->value('name')
+        $viewData['memberBranchName'] = $user->asal_pc_code
+            ? \Illuminate\Support\Facades\DB::table('provincial_branches')->where('code', $user->asal_pc_code)->value('name')
             : null;
     }
     \Illuminate\Support\Facades\View::share('userRole', $userRole);

@@ -24,9 +24,9 @@
             'items' => [
                 [
                     'label' => 'Surat Keluar',
-                    'permissions' => ['surat.view'],
-                    'route' => 'surat-keluar.index',
-                    'active' => request()->routeIs('surat-keluar.*') && ! request()->routeIs('surat-keluar.master.*', 'surat-keluar.approval-logs.*'),
+                    'permissions' => ['surat.draft.create', 'surat.view'],
+                    'route' => 'surat-keluar.draf.index',
+                    'active' => request()->routeIs('surat-keluar.draf.*'),
                     'icon' => 'M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z',
                 ],
                 [
@@ -37,8 +37,17 @@
                     'icon' => 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
                 ],
                 [
+                    'label' => 'Rekap Surat',
+                    'permissions' => [],
+                    'ability' => 'surat-recap',
+                    'route' => 'surat-keluar.rekap.index',
+                    'active' => request()->routeIs('surat-keluar.rekap.*'),
+                    'icon' => 'M9 17v-6m3 6V7m3 10v-4M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z',
+                ],
+                [
                     'label' => 'Log Persetujuan',
-                    'permissions' => ['surat.approval-log.view'],
+                    'permissions' => [],
+                    'ability' => 'surat-approval-log',
                     'route' => 'surat-keluar.approval-logs.index',
                     'active' => request()->routeIs('surat-keluar.approval-logs.*'),
                     'icon' => 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4',
@@ -57,7 +66,7 @@
             'items' => [
                 [
                     'label' => 'Surat Masuk',
-                    'permissions' => ['surat-masuk.create'],
+                    'permissions' => ['surat-masuk.view', 'surat-masuk.create'],
                     'route' => 'dokumen-aset.surat-masuk.index',
                     'active' => request()->routeIs('dokumen-aset.surat-masuk.*'),
                     'icon' => 'M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4',
@@ -78,15 +87,39 @@
                 ],
             ],
         ],
-        [
+       [
             'heading' => 'Kegiatan',
             'items' => [
                 [
                     'label' => 'Kegiatan',
                     'permissions' => ['kegiatan.view'],
                     'route' => 'kegiatan.index',
-                    'active' => request()->routeIs('kegiatan.*'),
+                    'active' => request()->routeIs('kegiatan.*') && ! request()->routeIs('kegiatan.reports.*') && ! request()->routeIs('kegiatan.evaluations.*') && ! request()->routeIs('kegiatan.management.*'),
                     'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+                ],
+                [
+                    'label' => 'Kelola Kegiatan',
+                    'permissions' => [],
+                    'ability' => 'kegiatan-manage',
+                    'route' => 'kegiatan.management.index',
+                    'active' => request()->routeIs('kegiatan.management.*'),
+                    'icon' => 'M12 6v12m6-6H6m14 0a8 8 0 11-16 0 8 8 0 0116 0z',
+                ],
+                [
+                    'label' => 'Evaluasi Kegiatan',
+                    'permissions' => [],
+                    'ability' => 'kegiatan-evaluate',
+                    'route' => 'kegiatan.evaluations.index',
+                    'active' => request()->routeIs('kegiatan.evaluations.*'),
+                    'icon' => 'M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z',
+                ],
+                [
+                    'label' => 'Laporan Kegiatan',
+                    'permissions' => [],
+                    'ability' => 'kegiatan-report',
+                    'route' => 'kegiatan.reports.index',
+                    'active' => request()->routeIs('kegiatan.reports.*'),
+                    'icon' => 'M9 17v-6m3 6V7m3 10v-4M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z',
                 ],
             ],
         ],
@@ -202,6 +235,9 @@
         @foreach ($menuGroups as $group)
             @php
                 $visibleItems = collect($group['items'])->filter(function (array $item) use ($userPermissionMap): bool {
+                    if (isset($item['ability'])) {
+                        return \Illuminate\Support\Facades\Gate::allows($item['ability']);
+                    }
                     foreach ($item['permissions'] as $permission) {
                         if (isset($userPermissionMap[$permission])) {
                             return true;

@@ -36,6 +36,11 @@
                     'active' => Route::has('surat-keluar.index'),
                 ],
                 [
+                    'label' => 'Rekap & Ringkasan Surat Keluar',
+                    'href' => Route::has('surat-keluar.rekap.index') ? route('surat-keluar.rekap.index') : null,
+                    'active' => Route::has('surat-keluar.rekap.index'),
+                ],
+                [
                     'label' => 'Log Persetujuan',
                     'href' => Route::has('surat-keluar.approval-logs.index') ? route('surat-keluar.approval-logs.index') : null,
                     'active' => Route::has('surat-keluar.approval-logs.index'),

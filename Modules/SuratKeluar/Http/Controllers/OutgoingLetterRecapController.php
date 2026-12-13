@@ -1,0 +1,58 @@
+<?php
+
+namespace Modules\SuratKeluar\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\View\View;
+use Modules\SharedCore\Models\OrganizationalPeriod;
+use Modules\SuratKeluar\Http\Requests\OutgoingLetterRecapRequest;
+use Modules\SuratKeluar\Models\LetterType;
+use Modules\SuratKeluar\Models\OutgoingLetter;
+use Modules\SuratKeluar\Services\OutgoingLetterRecapService;
+use Symfony\Component\HttpFoundation\Response;
+
+class OutgoingLetterRecapController extends Controller
+{
+    public function __construct(
+        private readonly OutgoingLetterRecapService $recapService,
+    ) {}
+
+    public function index(OutgoingLetterRecapRequest $request): View
+    {
+        $data = $this->recapService->buildRecapData($request->validated(), false);
+
+        $availableYears = OutgoingLetter::query()
+            ->select('letter_date')
+            ->whereNotNull('letter_date')
+            ->get()
+            ->toBase()
+            ->map(fn (OutgoingLetter $l) => $l->letter_date?->year)
+            ->push(now()->year)
+            ->filter()
+            ->unique()
+            ->sortDesc()
+            ->values();
+
+        return view('surat-keluar.rekap.index', $data + [
+            'periods'        => OrganizationalPeriod::orderByDesc('is_active')->orderByDesc('start_date')->get(),
+            'letterTypes'    => LetterType::orderBy('id')->get(['id', 'code', 'name']),
+            'statusLabels'   => OutgoingLetterRecapService::STATUS_LABELS,
+            'monthLabels'    => OutgoingLetterRecapService::MONTH_LABELS,
+            'availableYears' => $availableYears,
+        ]);
+    }
+
+    public function exportPdf(OutgoingLetterRecapRequest $request): Response
+    {
+        $data = $this->recapService->buildRecapData($request->validated(), true);
+        $filename = 'rekap-surat-keluar-'.$data['generatedAt']->format('Ymd-His').'.pdf';
+
+        return Pdf::loadView('surat-keluar.rekap.pdf', $data)
+            ->setPaper('a4', 'landscape')
+            ->setOption('isRemoteEnabled', false)
+            ->setOption('isPhpEnabled', false)
+            ->download($filename)
+            ->header('Cache-Control', 'private, no-store, max-age=0');
+    }
+}

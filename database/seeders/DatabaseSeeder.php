@@ -22,6 +22,8 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             LetterTypeSeeder::class,
             LetterDestinationCodeSeeder::class,
+            LetterVariableSeeder::class,
+            HijriMonthSeeder::class,
         ]);
     }
 }

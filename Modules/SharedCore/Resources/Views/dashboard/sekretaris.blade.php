@@ -1,14 +1,20 @@
 @php
     $signatureReady = ! empty($hasSignature);
     $stampReady = ! empty($hasOrganizationStamp);
-    $suratActive = Route::has('surat-keluar.index');
+    $suratActive = Route::has('surat-keluar.draf.index');
 
     $persuratanItems = [
         [
             'label' => 'Draf & Arsip Surat Keluar',
             'note' => 'Susun draf surat, ajukan persetujuan Ketua PD, dan unduh PDF final.',
-            'href' => $suratActive ? route('surat-keluar.index') : null,
+            'href' => $suratActive ? route('surat-keluar.draf.index') : null,
             'active' => $suratActive,
+        ],
+        [
+            'label' => 'Rekap & Ringkasan Surat Keluar',
+            'note' => 'Filter surat per periode atau jenis, lihat ringkasan, dan ekspor rekap PDF.',
+            'href' => Route::has('surat-keluar.rekap.index') ? route('surat-keluar.rekap.index') : null,
+            'active' => Route::has('surat-keluar.rekap.index'),
         ],
         [
             'label' => 'Surat Masuk',

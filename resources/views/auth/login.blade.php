@@ -44,4 +44,14 @@
             </x-primary-button>
         </div>
     </form>
+
+    @if (Route::has('register-peserta.create'))
+        <div class="mt-6 border-t border-gray-200 pt-4 text-center text-sm text-gray-600">
+            Belum punya akun peserta?
+            <a href="{{ route('register-peserta.create') }}" class="font-semibold text-indigo-600 underline hover:text-indigo-900">
+                Daftar sebagai Peserta
+            </a>
+        </div>
+    @endif
+    
 </x-guest-layout>

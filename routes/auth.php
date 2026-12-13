@@ -1,5 +1,6 @@
 <?php
 
+use Modules\SharedCore\Http\Controllers\ParticipantRegistrationController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\ConfirmablePasswordController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
@@ -27,6 +28,12 @@ Route::middleware('guest')->group(function () {
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->name('password.store');
+        
+    Route::get('register-peserta', [ParticipantRegistrationController::class, 'create'])
+        ->name('register-peserta.create');
+
+    Route::post('register-peserta', [ParticipantRegistrationController::class, 'store'])
+        ->name('register-peserta.store');
 });
 
 Route::middleware('auth')->group(function () {

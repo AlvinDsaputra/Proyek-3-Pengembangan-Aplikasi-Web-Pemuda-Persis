@@ -6,7 +6,8 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Modules\Kegiatan\Models\Department;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Activity extends Model
 {
@@ -30,8 +31,8 @@ class Activity extends Model
 
     protected $casts = [
         'start_datetime' => 'datetime',
-        'end_datetime'   => 'datetime',
-        'quota'          => 'integer',
+        'end_datetime' => 'datetime',
+        'quota' => 'integer',
     ];
 
     public function department(): BelongsTo
@@ -49,15 +50,41 @@ class Activity extends Model
         return $query->where('status', 'published');
     }
 
+    public function registrations(): HasMany
+    {
+        return $this->hasMany(ActivityRegistration::class);
+    }
+
+    public function activeRegistrations(): HasMany
+    {
+        return $this->registrations()->where('status', 'registered');
+    }
+
+    public function evaluation(): HasOne
+    {
+        return $this->hasOne(ActivityEvaluation::class);
+    }
+
+    public function remainingQuota(): ?int
+    {
+        if ($this->quota === 0) {
+            return null;
+        }
+
+        $count = $this->active_registrations_count ?? $this->activeRegistrations()->count();
+
+        return max(0, $this->quota - $count);
+    }
+
     public function statusLabel(): string
     {
         return match ($this->status) {
-            'draft'     => 'Draf',
+            'draft' => 'Draf',
             'published' => 'Dibuka',
-            'closed'    => 'Ditutup',
+            'closed' => 'Ditutup',
             'completed' => 'Selesai',
             'cancelled' => 'Dibatalkan',
-            default     => ucfirst($this->status),
+            default => ucfirst($this->status),
         };
     }
 }
