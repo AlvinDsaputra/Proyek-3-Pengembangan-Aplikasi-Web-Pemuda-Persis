@@ -3,6 +3,7 @@
 namespace Modules\Kegiatan\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use Modules\Kegiatan\Models\Activity;
@@ -37,6 +38,17 @@ class PublicActivityController extends Controller
             ->get();
 
         return view('kegiatan.index', compact('activities', 'departments'));
+    }
+
+    public function registrationLogin(Request $request, Activity $activity): RedirectResponse
+    {
+        abort_unless($activity->status === 'published', 404);
+
+        if ($request->user()) {
+            return to_route('kegiatan.show', $activity->id);
+        }
+
+        return redirect()->guest(route('login'));
     }
 
     public function show(Request $request, int $id): View

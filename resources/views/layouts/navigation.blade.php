@@ -94,8 +94,16 @@
                     'label' => 'Kegiatan',
                     'permissions' => ['kegiatan.view'],
                     'route' => 'kegiatan.index',
-                    'active' => request()->routeIs('kegiatan.*') && ! request()->routeIs('kegiatan.reports.*') && ! request()->routeIs('kegiatan.evaluations.*'),
+                    'active' => request()->routeIs('kegiatan.*') && ! request()->routeIs('kegiatan.reports.*') && ! request()->routeIs('kegiatan.evaluations.*') && ! request()->routeIs('kegiatan.management.*'),
                     'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+                ],
+                [
+                    'label' => 'Kelola Kegiatan',
+                    'permissions' => [],
+                    'ability' => 'kegiatan-manage',
+                    'route' => 'kegiatan.management.index',
+                    'active' => request()->routeIs('kegiatan.management.*'),
+                    'icon' => 'M12 6v12m6-6H6m14 0a8 8 0 11-16 0 8 8 0 0116 0z',
                 ],
                 [
                     'label' => 'Evaluasi Kegiatan',
