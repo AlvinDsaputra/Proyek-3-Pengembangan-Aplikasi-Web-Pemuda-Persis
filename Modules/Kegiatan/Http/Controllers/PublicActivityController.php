@@ -15,7 +15,7 @@ class PublicActivityController extends Controller
     {
         $activities = Activity::query()
             ->published()
-            ->with('department')
+            ->with(['department', 'sessions'])
             ->withCount('activeRegistrations')
             ->when($request->filled('search'), function ($query) use ($request) {
                 $search = trim($request->string('search'));
@@ -55,12 +55,12 @@ class PublicActivityController extends Controller
     {
         $activity = Activity::query()
             ->where('status', '!=', 'draft')
-            ->with('department')
+            ->with(['department', 'sessions'])
             ->withCount('activeRegistrations')
             ->findOrFail($id);
 
         $registration = $request->user()
-            ? $activity->registrations()->where('user_id', $request->user()->id)->first()
+            ? $activity->registrations()->with('attendances')->where('user_id', $request->user()->id)->first()
             : null;
 
         return view('kegiatan.show', compact('activity', 'registration'));

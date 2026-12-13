@@ -3,8 +3,10 @@
         @if (session('success'))
             <div role="status" class="rounded-xl bg-brand-soft p-4 text-brand-ink">{{ session('success') }}</div>
         @endif
-        @if ($errors->has('registration'))
-            <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">{{ $errors->first('registration') }}</div>
+        @if ($errors->any())
+            <div role="alert" class="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">
+                <ul>@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
         @endif
         {{-- Breadcrumb --}}
         <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm text-ink-muted">
@@ -53,13 +55,41 @@
                         <div role="status" class="rounded-xl bg-brand-soft p-4 text-brand-ink">
                             <p class="font-semibold">Status pendaftaran: {{ $registration->statusLabel() }}</p>
                             <p class="mt-1 text-sm">{{ $registration->name }} · NPA {{ $registration->npa }}</p>
-                            @if ($registration->status === 'registered')
-                                <p class="mt-1 text-sm">Kehadiran: {{ $registration->attendanceLabel() }}</p>
-                            @endif
                             @if ($registration->cancellation_reason)
                                 <p class="mt-1 text-sm">Alasan pembatalan: {{ $registration->cancellation_reason }}</p>
                             @endif
                         </div>
+                    @endif
+                    <section class="space-y-3" aria-label="Sesi kegiatan">
+                        <h2 class="text-base font-bold text-ink">Sesi kegiatan</h2>
+                        @forelse ($activity->sessions as $session)
+                            <div class="rounded-xl border border-stone-line p-4">
+                                <h3 class="font-semibold text-ink">{{ $session->name }} · {{ $session->modeLabel() }}</h3>
+                                <p class="mt-1 text-sm text-ink-muted">{{ $session->start_datetime->format('d/m/Y H:i') }}@if ($session->end_datetime) – {{ $session->end_datetime->format('d/m/Y H:i') }}@endif WIB</p>
+                                @if ($session->mode === 'offline')
+                                    <p class="mt-1 text-sm">{{ $session->location }}</p>
+                                @elseif ($registration?->status === 'registered' && $activity->status !== 'cancelled' && preg_match('/^https?:\\/\\//i', $session->meeting_url ?? ''))
+                                    <a href="{{ $session->meeting_url }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-block text-brand underline">Buka tautan meeting</a>
+                                    <p class="mt-1 text-xs text-ink-muted">Kehadiran dicatat oleh Bidang Administrasi berdasarkan laporan platform meeting.</p>
+                                @endif
+                                @if ($registration?->status === 'registered')
+                                    <p class="mt-2 text-sm font-semibold">Kehadiran: {{ $registration->attendances->firstWhere('activity_session_id', $session->id)?->statusLabel() ?? 'Belum diputuskan' }}</p>
+                                @endif
+                            </div>
+                        @empty
+                            <p class="text-sm text-ink-muted">Jadwal sesi belum tersedia. Pendaftaran belum dibuka.</p>
+                        @endforelse
+                    </section>
+                    @if ($registration && in_array($registration->status, ['registered', 'waitlisted'], true) && $activity->cancellationIsOpen())
+                        @can('kegiatan-register')
+                            <form method="POST" action="{{ route('kegiatan.registrations.cancel', $activity) }}" class="space-y-3 rounded-xl border border-stone-line p-4">
+                                @csrf
+                                <label for="cancellation_reason" class="block text-sm font-semibold">Alasan pembatalan</label>
+                                <textarea id="cancellation_reason" name="cancellation_reason" required maxlength="2000" rows="2" class="w-full rounded-xl border-stone-line">{{ old('cancellation_reason') }}</textarea>
+                                <button class="rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-800">Batalkan pendaftaran saya</button>
+                                <p class="text-xs text-ink-muted">Pembatalan langsung berlaku. Kursi yang kosong diberikan kepada peserta berikutnya di daftar tunggu.</p>
+                            </form>
+                        @endcan
                     @endif
                 </div>
 
@@ -98,18 +128,19 @@
                         <div class="border-t border-stone-line pt-4">
                             <dt class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Kuota Tersedia</dt>
                             <dd class="mt-1 text-xl font-bold text-pine">
-                                {{ $activity->remainingQuota() === null ? 'Terbuka / Tanpa Batas' : $activity->remainingQuota() . ' dari ' . $activity->quota . ' Peserta' }}
+                                {{ $activity->remainingQuota() . ' dari ' . $activity->quota . ' Peserta' }}
                             </dd>
                             <dd class="mt-1 text-sm text-ink-muted">{{ $activity->active_registrations_count }} pendaftar aktif</dd>
                         </div>
                     </dl>
 
-                    @if ($activity->status !== 'published')
+                    @if ($activity->registrationDeadline())
+                        <p class="text-sm text-ink-muted">Batas daftar dan batal: {{ $activity->registrationDeadline()->subSecond()->format('d/m/Y H:i') }} WIB.</p>
+                    @endif
+                    @if (! $activity->registrationIsOpen())
                         <button disabled class="w-full rounded-xl bg-stone-soft px-4 py-3 text-sm text-ink-muted">Pendaftaran tidak dibuka</button>
-                    @elseif ($registration)
+                    @elseif ($registration && $registration->status !== 'cancelled')
                         <button disabled class="w-full rounded-xl bg-stone-soft px-4 py-3 text-sm text-ink-muted">{{ $registration->statusLabel() }}</button>
-                    @elseif ($activity->remainingQuota() === 0)
-                        <button disabled class="w-full rounded-xl bg-stone-soft px-4 py-3 text-sm text-ink-muted">Kuota penuh</button>
                     @else
                        @guest
                             <a href="{{ route('kegiatan.registration.login', $activity) }}" class="block rounded-xl bg-brand px-4 py-3 text-center text-sm font-semibold text-white hover:bg-brand-hover">Masuk untuk Daftar Kegiatan (1-Klik)</a>
@@ -119,13 +150,17 @@
                                 <form method="POST" action="{{ route('kegiatan.registrations.store', $activity) }}" x-data="{ submitting: false }" @submit="submitting = true">
                                     @csrf
                                     <button type="submit" :disabled="submitting" class="min-h-[44px] w-full rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
-                                        <span x-text="submitting ? 'Mendaftarkan...' : 'Daftar Kegiatan (1-Klik)'">Daftar Kegiatan (1-Klik)</span>
+                                        <span x-show="! submitting">{{ $activity->remainingQuota() === 0 ? 'Masuk Daftar Tunggu (1-Klik)' : 'Daftar Kegiatan (1-Klik)' }}</span>
+                                        <span x-show="submitting" x-cloak>Mendaftarkan...</span>
                                     </button>
                                 </form>
                             @else
                                 <p class="rounded-xl bg-stone-soft p-3 text-sm text-ink-muted">Pendaftaran hanya tersedia untuk akun peserta aktif.</p>
                             @endcan
                         @endguest
+                    @endif
+                    @if ($activity->registrationIsOpen() && $activity->remainingQuota() === 0)
+                        <p class="text-sm text-ink-muted">Kuota penuh. Pendaftaran tetap tersedia melalui daftar tunggu.</p>
                     @endif
 
                     <p class="text-center text-xs text-ink-muted">

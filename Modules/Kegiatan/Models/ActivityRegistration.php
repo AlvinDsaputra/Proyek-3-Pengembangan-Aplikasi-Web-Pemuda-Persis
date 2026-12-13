@@ -6,21 +6,21 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Modules\SharedCore\Models\ProvincialBranch;
 
 class ActivityRegistration extends Model
 {
     protected $fillable = [
         'activity_id', 'user_id', 'name', 'npa', 'asal_pc_code',
-        'registration_source', 'status', 'attendance_status', 'registered_at',
-        'cancellation_reason', 'cancellation_requested_at', 'cancelled_at', 'confirmed_by',
+        'status', 'registered_at', 'waitlisted_at', 'waitlist_sequence', 'cancellation_reason', 'cancelled_at',
     ];
 
     protected function casts(): array
     {
         return [
             'registered_at' => 'datetime',
-            'cancellation_requested_at' => 'datetime',
+            'waitlisted_at' => 'datetime',
             'cancelled_at' => 'datetime',
         ];
     }
@@ -45,21 +45,17 @@ class ActivityRegistration extends Model
         return $query->where('status', 'registered');
     }
 
-    public function statusLabel(): string
+    public function attendances(): HasMany
     {
-        if ($this->status === 'cancelled') {
-            return 'Dibatalkan';
-        }
-
-        return $this->cancellation_requested_at ? 'Menunggu konfirmasi pembatalan' : 'Terdaftar';
+        return $this->hasMany(ActivitySessionAttendance::class);
     }
 
-    public function attendanceLabel(): string
+    public function statusLabel(): string
     {
-        return match ($this->attendance_status) {
-            'present' => 'Hadir',
-            'absent' => 'Tidak Hadir',
-            default => 'Belum diselaraskan',
+        return match ($this->status) {
+            'cancelled' => 'Dibatalkan',
+            'waitlisted' => 'Daftar tunggu',
+            default => 'Terdaftar',
         };
     }
 }

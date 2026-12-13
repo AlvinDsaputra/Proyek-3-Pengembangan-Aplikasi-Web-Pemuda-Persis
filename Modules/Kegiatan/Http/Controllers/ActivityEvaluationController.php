@@ -18,10 +18,7 @@ class ActivityEvaluationController extends Controller
         $activities = Activity::query()
             ->whereIn('status', ['published', 'closed', 'completed'])
             ->with(['department', 'evaluation.evaluator'])
-            ->withCount([
-                'activeRegistrations',
-                'activeRegistrations as present_registrations_count' => fn ($q) => $q->where('attendance_status', 'present'),
-            ])
+            ->withCount('activeRegistrations')
             ->orderByDesc('start_datetime')
             ->orderByDesc('id')
             ->paginate(15);
@@ -38,10 +35,7 @@ class ActivityEvaluationController extends Controller
         }
 
         $activity->load(['department', 'evaluation.evaluator'])
-            ->loadCount([
-                'activeRegistrations',
-                'activeRegistrations as present_registrations_count' => fn ($q) => $q->where('attendance_status', 'present'),
-            ]);
+            ->loadCount('activeRegistrations');
 
         return view('kegiatan.evaluations.edit', compact('activity'));
     }
@@ -62,7 +56,6 @@ class ActivityEvaluationController extends Controller
                 [
                     'highlights'              => trim($validated['highlights']),
                     'organization_evaluation' => trim($validated['organization_evaluation']),
-                    'participant_evaluation'  => trim($validated['participant_evaluation']),
                     'evaluated_by'            => $request->user()->id,
                 ]
             );

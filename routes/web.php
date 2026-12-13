@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use Modules\Kegiatan\Http\Controllers\ActivityAttendanceController;
 use Modules\Kegiatan\Http\Controllers\ActivityEvaluationController;
 use Modules\Kegiatan\Http\Controllers\ActivityManagementController;
 use Modules\Kegiatan\Http\Controllers\ActivityRegistrationController;
@@ -50,6 +51,13 @@ Route::middleware(['auth', 'can:kegiatan-manage'])
             ->whereNumber('activity')->name('cancel');
     });
 Route::middleware('auth')->prefix('kegiatan')->name('kegiatan.')->group(function () {
+    Route::post('/{activity}/batalkan-pendaftaran', [ActivityRegistrationController::class, 'cancel'])
+        ->whereNumber('activity')->name('registrations.cancel');
+    Route::middleware('can:kegiatan-attendance')->prefix('presensi')->name('attendance.')->group(function () {
+        Route::get('/', [ActivityAttendanceController::class, 'index'])->name('index');
+        Route::get('/{session}', [ActivityAttendanceController::class, 'edit'])->whereNumber('session')->name('edit');
+        Route::put('/{session}', [ActivityAttendanceController::class, 'update'])->whereNumber('session')->name('update');
+    });
     Route::post('/{activity}/daftar', [ActivityRegistrationController::class, 'store'])
         ->whereNumber('activity')->name('registrations.store');
     Route::get('/laporan', [ActivityReportController::class, 'index'])->name('reports.index');

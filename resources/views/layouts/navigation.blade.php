@@ -94,7 +94,7 @@
                     'label' => 'Kegiatan',
                     'permissions' => ['kegiatan.view'],
                     'route' => 'kegiatan.index',
-                    'active' => request()->routeIs('kegiatan.*') && ! request()->routeIs('kegiatan.reports.*') && ! request()->routeIs('kegiatan.evaluations.*') && ! request()->routeIs('kegiatan.management.*'),
+                    'active' => request()->routeIs('kegiatan.*') && ! request()->routeIs('kegiatan.reports.*') && ! request()->routeIs('kegiatan.evaluations.*') && ! request()->routeIs('kegiatan.management.*') && ! request()->routeIs('kegiatan.attendance.*'),
                     'icon' => 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
                 ],
                 [
@@ -104,6 +104,14 @@
                     'route' => 'kegiatan.management.index',
                     'active' => request()->routeIs('kegiatan.management.*'),
                     'icon' => 'M12 6v12m6-6H6m14 0a8 8 0 11-16 0 8 8 0 0116 0z',
+                ],
+                [
+                    'label' => 'Presensi Kegiatan',
+                    'permissions' => [],
+                    'ability' => 'kegiatan-attendance',
+                    'route' => 'kegiatan.attendance.index',
+                    'active' => request()->routeIs('kegiatan.attendance.*'),
+                    'icon' => 'M9 11l3 3L22 4M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11',
                 ],
                 [
                     'label' => 'Evaluasi Kegiatan',
