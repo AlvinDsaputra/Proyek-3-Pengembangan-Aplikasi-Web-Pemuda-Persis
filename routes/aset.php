@@ -1,10 +1,35 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\DokumenAset\Http\Controllers\AsetController;
+
+$asetPath = '/{aset}';
 
 Route::middleware('auth')
     ->prefix('aset')
     ->name('dokumen-aset.aset.')
-    ->group(function () {
-        // Rute aset ditambahkan bertahap di step berikutnya
+    ->group(function () use ($asetPath) {
+        Route::middleware('permission:aset.create')->group(function () {
+            Route::get('/create', [AsetController::class, 'create'])->name('create');
+            Route::post('/', [AsetController::class, 'store'])->name('store');
+        });
+
+        Route::middleware('permission:aset.view')->group(function () use ($asetPath) {
+            Route::get('/', [AsetController::class, 'index'])->name('index');
+            Route::get($asetPath, [AsetController::class, 'show'])
+                ->whereNumber('aset')
+                ->name('show');
+        });
+
+        // Ubah dan hapus dijaga AsetPolicy (hanya Bidang Administrasi pencatatnya),
+        // bukan permission, karena seeder memberi aset.edit dan aset.delete ke Sekretaris
+        Route::get("{$asetPath}/edit", [AsetController::class, 'edit'])
+            ->whereNumber('aset')
+            ->name('edit');
+        Route::put($asetPath, [AsetController::class, 'update'])
+            ->whereNumber('aset')
+            ->name('update');
+        Route::delete($asetPath, [AsetController::class, 'destroy'])
+            ->whereNumber('aset')
+            ->name('destroy');
     });
