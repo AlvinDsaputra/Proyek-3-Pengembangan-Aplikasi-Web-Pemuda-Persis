@@ -22,6 +22,7 @@ use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
 use Modules\DokumenAset\Http\Controllers\DocumentCategoryController;
 use Modules\DokumenAset\Http\Controllers\DocumentController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
+use Modules\DokumenAset\Http\Controllers\IncomingLetterController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -172,4 +173,19 @@ Route::middleware(['auth', 'permission:dokumen.view'])
         Route::get('dokumen', [DocumentController::class, 'index'])->name('dokumen.index');
         Route::get('dokumen/{document}/unduh', [DocumentController::class, 'download'])->name('dokumen.download');
     });
+
+Route::middleware('auth')
+    ->prefix('dokumen-aset/surat-masuk')->name('dokumen-aset.surat-masuk.')
+    ->group(function () {
+        Route::get('/', [IncomingLetterController::class, 'index'])->name('index');
+        Route::get('/create', [IncomingLetterController::class, 'create'])->name('create');
+        Route::post('/', [IncomingLetterController::class, 'store'])->name('store');
+        Route::get('/{incomingLetter}', [IncomingLetterController::class, 'show'])
+            ->whereNumber('incomingLetter')->name('show');
+        Route::get('/{incomingLetter}/file', [IncomingLetterController::class, 'download'])
+            ->whereNumber('incomingLetter')->name('download');
+        Route::patch('/{incomingLetter}/status', [IncomingLetterController::class, 'updateStatus'])
+            ->whereNumber('incomingLetter')->name('update-status');
+    });
+    
 require __DIR__.'/auth.php';
