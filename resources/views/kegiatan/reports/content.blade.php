@@ -7,20 +7,17 @@
             Semua data
         @endforelse
     </p>
-    <p><strong>Total hasil: {{ $totalRecords }}</strong>
-        @if ($report === 'rpt-01') · Pendaftar aktif sesuai filter: <strong>{{ $activeCount }}</strong>@endif
-    </p>
+    <p><strong>Total hasil: {{ $totalRecords }}</strong></p>
 
     @if ($report === 'rpt-01')
-        <p class="report-meta">Pengajuan pembatalan tetap dihitung aktif sampai dikonfirmasi Bidang Administrasi.</p>
+        <p>Terdaftar: {{ $statusCounts->get('registered', 0) }} · Daftar tunggu: {{ $statusCounts->get('waitlisted', 0) }} · Dibatalkan: {{ $statusCounts->get('cancelled', 0) }} (sesuai filter)</p>
         <table>
             <thead><tr><th>No.</th><th>Kegiatan</th><th>Nama lengkap</th><th>NPA</th><th>Asal PC</th><th>Status pendaftaran</th><th>Alasan pembatalan</th></tr></thead>
             <tbody>
                 @forelse ($records as $registration)
                     <tr>
                         <td>{{ ($records instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $records->firstItem() : 1) + $loop->index }}</td>
-                        <td>{{ $registration->activity->name }}</td>
-                        <td>{{ $registration->name }}</td><td>{{ $registration->npa }}</td>
+                        <td>{{ $registration->activity->name }}</td><td>{{ $registration->name }}</td><td>{{ $registration->npa }}</td>
                         <td>{{ $registration->branch?->name ?? $registration->asal_pc_code }}</td>
                         <td>{{ $registration->statusLabel() }}</td><td>{{ $registration->cancellation_reason ?: '—' }}</td>
                     </tr>
@@ -30,50 +27,48 @@
             </tbody>
         </table>
     @elseif ($report === 'rpt-02')
-        <p class="report-meta">Pendaftar online dihitung dari pendaftaran aktif. Hadir aktual mencakup peserta online dan peserta di lokasi; status belum diselaraskan tidak dihitung sebagai Tidak Hadir. Evaluasi berlaku untuk keseluruhan kegiatan.</p>
-        @forelse ($records as $activity)
-            @php($summary = $summaries->get($activity->id, collect()))
+        <p class="report-meta">Rekap per sesi dan PC hanya menghitung peserta terdaftar. Daftar tunggu dan pembatalan tidak dihitung. Belum diputuskan tidak dihitung sebagai Tidak Hadir. Evaluasi berlaku untuk keseluruhan kegiatan.</p>
+        @forelse ($records as $session)
+            @php($activity = $session->activity)
+            @php($summary = $summaries->get($session->id, collect()))
             <section class="report-section">
-                <h2>{{ $activity->name }}</h2>
-                <p class="report-meta">{{ $activity->department?->name }} · {{ $activity->start_datetime->format('d/m/Y H:i') }} WIB · {{ $activity->statusLabel() }}</p>
+                <h2>{{ $activity->name }} — {{ $session->name }}</h2>
+                <p class="report-meta">{{ $activity->department?->name }} · {{ $session->start_datetime->format('d/m/Y H:i') }} WIB · {{ $session->modeLabel() }}</p>
                 <table>
-                    <thead><tr><th>Asal PC</th><th>Pendaftar online aktif</th><th>Hadir aktual</th><th>Tidak Hadir</th><th>Belum diselaraskan</th></tr></thead>
+                    <thead><tr><th>Asal PC</th><th>Terdaftar</th><th>Hadir</th><th>Tidak Hadir</th><th>Belum diputuskan</th></tr></thead>
                     <tbody>
                         @forelse ($summary as $row)
-                            <tr><td>{{ $row->branch?->name ?? $row->asal_pc_code }}</td><td>{{ $row->online_count }}</td><td>{{ $row->present_count }}</td><td>{{ $row->absent_count }}</td><td>{{ $row->pending_count }}</td></tr>
+                            <tr><td>{{ $row->branch_name ?? $row->asal_pc_code }}</td><td>{{ $row->registered_count }}</td><td>{{ $row->present_count }}</td><td>{{ $row->absent_count }}</td><td>{{ $row->pending_count }}</td></tr>
                         @empty
-                            <tr><td colspan="5">Belum ada peserta aktif yang sesuai filter.</td></tr>
+                            <tr><td colspan="5">Belum ada peserta terdaftar yang sesuai filter.</td></tr>
                         @endforelse
                     </tbody>
-                    <tfoot><tr><td>Total sesuai filter PC</td><td>{{ $summary->sum('online_count') }}</td><td>{{ $summary->sum('present_count') }}</td><td>{{ $summary->sum('absent_count') }}</td><td>{{ $summary->sum('pending_count') }}</td></tr></tfoot>
+                    <tfoot><tr><td>Total sesuai filter PC</td><td>{{ $summary->sum('registered_count') }}</td><td>{{ $summary->sum('present_count') }}</td><td>{{ $summary->sum('absent_count') }}</td><td>{{ $summary->sum('pending_count') }}</td></tr></tfoot>
                 </table>
                 <h3>Poin penting kegiatan</h3>
                 <p class="report-narrative">{{ $activity->evaluation?->highlights ?: 'Belum ada catatan poin penting.' }}</p>
                 <h3>Evaluasi penyelenggaraan</h3>
                 <p class="report-narrative">{{ $activity->evaluation?->organization_evaluation ?: 'Evaluasi penyelenggaraan belum diisi.' }}</p>
-                <h3>Evaluasi kepesertaan</h3>
-                <p class="report-narrative">{{ $activity->evaluation?->participant_evaluation ?: 'Evaluasi kepesertaan belum diisi.' }}</p>
             </section>
         @empty
-            <p>Tidak ada kegiatan yang sesuai filter.</p>
+            <p>Tidak ada sesi kegiatan yang sesuai filter.</p>
         @endforelse
     @else
-        <p class="report-meta">Histori hanya memuat keikutsertaan dengan status akhir Hadir.</p>
+        <p class="report-meta">Histori memuat presensi setiap sesi untuk peserta terdaftar, termasuk yang belum diputuskan.</p>
         <table>
-            <thead><tr><th>No.</th><th>Nama anggota / NPA</th><th>Asal PC</th><th>Kegiatan</th><th>Tanggal pelaksanaan</th><th>Bidang penyelenggara</th><th>Kehadiran akhir</th></tr></thead>
+            <thead><tr><th>No.</th><th>Nama anggota / NPA</th><th>Asal PC</th><th>Kegiatan</th><th>Sesi</th><th>Tanggal sesi (WIB)</th><th>Mode</th><th>Kehadiran</th></tr></thead>
             <tbody>
-                @forelse ($records as $registration)
+                @forelse ($records as $row)
                     <tr>
                         <td>{{ ($records instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $records->firstItem() : 1) + $loop->index }}</td>
-                        <td>{{ $registration->name }}<br>{{ $registration->npa }}</td>
-                        <td>{{ $registration->branch?->name ?? $registration->asal_pc_code }}</td>
-                        <td>{{ $registration->activity->name }}</td>
-                        <td>{{ $registration->activity->start_datetime->format('d/m/Y') }}</td>
-                        <td>{{ $registration->activity->department?->name }}</td>
-                        <td>{{ $registration->attendanceLabel() }}</td>
+                        <td>{{ $row->name }}<br>{{ $row->npa }}</td><td>{{ $row->branch_name ?? $row->asal_pc_code }}</td>
+                        <td>{{ $row->activity_name }}</td><td>{{ $row->session_name }}</td>
+                        <td>{{ \Carbon\Carbon::parse($row->start_datetime)->format('d/m/Y H:i') }}</td>
+                        <td>{{ $row->mode === 'online' ? 'Online' : 'Offline' }}</td>
+                        <td>{{ \Modules\Kegiatan\Models\ActivitySessionAttendance::labelFor($row->attendance_status) }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="7">Tidak ada riwayat kehadiran yang sesuai filter.</td></tr>
+                    <tr><td colspan="8">Tidak ada riwayat kehadiran yang sesuai filter.</td></tr>
                 @endforelse
             </tbody>
         </table>

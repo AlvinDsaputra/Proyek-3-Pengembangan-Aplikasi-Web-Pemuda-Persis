@@ -54,6 +54,7 @@
                         <select id="status" name="status" class="mt-1 w-full rounded-xl border-stone-line">
                             <option value="">Semua status</option>
                             <option value="registered" @selected(($filters['status'] ?? '') === 'registered')>Terdaftar</option>
+                            <option value="waitlisted" @selected(($filters['status'] ?? '') === 'waitlisted')>Daftar tunggu</option>
                             <option value="cancelled" @selected(($filters['status'] ?? '') === 'cancelled')>Dibatalkan</option>
                         </select>
                     </div>
@@ -70,11 +71,11 @@
                         </div>
                     @endif
                     <div>
-                        <label for="date_from" class="block text-sm font-semibold text-ink">Tanggal kegiatan mulai</label>
+                        <label for="date_from" class="block text-sm font-semibold text-ink">Tanggal sesi mulai</label>
                         <input type="date" id="date_from" name="date_from" value="{{ $filters['date_from'] ?? '' }}" class="mt-1 w-full rounded-xl border-stone-line">
                     </div>
                     <div>
-                        <label for="date_to" class="block text-sm font-semibold text-ink">Tanggal kegiatan sampai</label>
+                        <label for="date_to" class="block text-sm font-semibold text-ink">Tanggal sesi sampai</label>
                         <input type="date" id="date_to" name="date_to" value="{{ $filters['date_to'] ?? '' }}" class="mt-1 w-full rounded-xl border-stone-line">
                     </div>
                 @endif

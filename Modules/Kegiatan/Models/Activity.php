@@ -3,6 +3,7 @@
 namespace Modules\Kegiatan\Models;
 
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -65,11 +66,37 @@ class Activity extends Model
         return $this->hasOne(ActivityEvaluation::class);
     }
 
-    public function remainingQuota(): ?int
+    public function sessions(): HasMany
     {
-        if ($this->quota === 0) {
-            return null;
-        }
+        return $this->hasMany(ActivitySession::class)->orderBy('start_datetime')->orderBy('id');
+    }
+
+    public function registrationDeadline(): ?CarbonImmutable
+    {
+        $firstSession = $this->relationLoaded('sessions') ? $this->sessions->sortBy('start_datetime')->first() : $this->sessions()->first();
+
+        return $firstSession?->startsAt()->startOfDay();
+    }
+
+    public function beforeRegistrationDeadline(): bool
+    {
+        $deadline = $this->registrationDeadline();
+
+        return $deadline !== null && now('Asia/Jakarta')->lt($deadline);
+    }
+
+    public function registrationIsOpen(): bool
+    {
+        return $this->status === 'published' && $this->beforeRegistrationDeadline();
+    }
+
+    public function cancellationIsOpen(): bool
+    {
+        return in_array($this->status, ['published', 'closed'], true) && $this->beforeRegistrationDeadline();
+    }
+
+    public function remainingQuota(): int
+    {
 
         $count = $this->active_registrations_count ?? $this->activeRegistrations()->count();
 

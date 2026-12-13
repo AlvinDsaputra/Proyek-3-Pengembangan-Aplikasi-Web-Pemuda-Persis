@@ -144,7 +144,7 @@
                             <div>
                                 <p class="text-[11px] font-medium uppercase tracking-wider text-ink-muted">Kuota Tersedia</p>
                                 <p class="text-sm font-bold text-ink">
-                                    {{ $activity->remainingQuota() === null ? 'Tidak Terbatas' : $activity->remainingQuota() . ' Peserta' }}
+                                    {{ $activity->remainingQuota() . ' Peserta' }}
                                 </p>
                             </div>
 

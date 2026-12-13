@@ -58,7 +58,6 @@
                                     {{ $activity->start_datetime->locale('id')->translatedFormat('d M Y, H:i') }} WIB
                                 </td>
                                 <td class="px-4 py-3.5 whitespace-nowrap text-gray-700">
-                                    <span class="font-semibold text-gray-900">{{ $activity->present_registrations_count }}</span> hadir /
                                     <span>{{ $activity->active_registrations_count }}</span> terdaftar
                                 </td>
                                 <td class="px-4 py-3.5 whitespace-nowrap">

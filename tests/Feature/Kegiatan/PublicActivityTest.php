@@ -23,7 +23,7 @@ class PublicActivityTest extends TestCase
 
     private function createActivity(Department $department, array $overrides = []): Activity
     {
-        return Activity::create(array_merge([
+        $activity = Activity::create(array_merge([
             'department_id'  => $department->id,
             'name'           => 'Kajian Pemuda Persis',
             'slug'           => 'kajian-pemuda-persis-' . uniqid(),
@@ -36,6 +36,13 @@ class PublicActivityTest extends TestCase
             'status'         => 'published',
             'description'    => 'Deskripsi kegiatan uji coba.',
         ], $overrides));
+
+        $activity->sessions()->create([
+            'name' => 'Sesi utama', 'mode' => 'offline', 'location' => $activity->location,
+            'start_datetime' => $activity->start_datetime, 'end_datetime' => $activity->end_datetime,
+        ]);
+
+        return $activity;
     }
 
     public function test_katalog_hanya_menampilkan_kegiatan_berstatus_published(): void

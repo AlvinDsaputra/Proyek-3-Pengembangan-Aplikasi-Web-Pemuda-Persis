@@ -7,6 +7,8 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use Modules\DokumenAset\Models\Aset;
 use Modules\DokumenAset\Policies\AsetPolicy;
+use Modules\DokumenAset\Models\IncomingLetter;
+use Modules\DokumenAset\Policies\IncomingLetterPolicy;
 
 class DokumenAsetServiceProvider extends ServiceProvider
 {
@@ -18,5 +20,6 @@ class DokumenAsetServiceProvider extends ServiceProvider
         Route::middleware('web')->group(base_path('routes/aset.php'));
 
         Gate::policy(Aset::class, AsetPolicy::class);
+        Gate::policy(IncomingLetter::class, IncomingLetterPolicy::class);
     }
 }

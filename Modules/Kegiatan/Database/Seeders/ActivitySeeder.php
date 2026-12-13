@@ -74,10 +74,16 @@ class ActivitySeeder extends Seeder
         ];
 
         foreach ($activities as $data) {
-            Activity::updateOrCreate(
+            $activity = Activity::updateOrCreate(
                 ['slug' => $data['slug']],
                 $data
             );
+            if (! $activity->sessions()->exists()) {
+                $activity->sessions()->create([
+                    'name' => 'Sesi utama', 'mode' => 'offline', 'location' => $activity->location,
+                    'start_datetime' => $activity->start_datetime, 'end_datetime' => $activity->end_datetime,
+                ]);
+            }
         }
     }
 }

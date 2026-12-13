@@ -42,11 +42,18 @@ abstract class KegiatanTestCase extends TestCase
     {
         $department = Department::firstOrCreate(['slug' => 'dakwah'], ['name' => 'Bidang Dakwah', 'is_active' => true]);
 
-        return Activity::create(array_merge([
+        $activity = Activity::create(array_merge([
             'department_id' => $department->id, 'name' => 'Kajian Soreang',
             'slug' => fake()->unique()->uuid(), 'location' => 'Aula Soreang',
             'start_datetime' => now()->addDays(10), 'quota' => 2, 'status' => 'published',
         ], $attributes));
+
+        $activity->sessions()->create([
+            'name' => 'Sesi utama', 'mode' => 'offline', 'location' => $activity->location,
+            'start_datetime' => $activity->start_datetime, 'end_datetime' => $activity->end_datetime,
+        ]);
+
+        return $activity;
     }
 
     protected function registration(Activity $activity, ?User $user = null, array $attributes = []): ActivityRegistration
@@ -56,7 +63,7 @@ abstract class KegiatanTestCase extends TestCase
         return $activity->registrations()->create(array_merge([
             'user_id' => $user->id, 'name' => $user->name, 'npa' => $user->npa,
             'asal_pc_code' => $user->asal_pc_code, 'status' => 'registered',
-            'attendance_status' => 'pending', 'registration_source' => 'online', 'registered_at' => now(),
+            'registered_at' => now(),
         ], $attributes));
     }
 }
