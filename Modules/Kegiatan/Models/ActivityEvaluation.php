@@ -10,7 +10,7 @@ class ActivityEvaluation extends Model
 {
     protected $fillable = [
         'activity_id', 'highlights', 'organization_evaluation',
-        'participant_evaluation', 'evaluated_by',
+        'evaluated_by',
     ];
 
     public function activity(): BelongsTo

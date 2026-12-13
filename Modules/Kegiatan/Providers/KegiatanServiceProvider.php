@@ -17,7 +17,9 @@ class KegiatanServiceProvider extends ServiceProvider
 
         Gate::define('kegiatan-manage', fn (User $user): bool => $user->is_active && $user->hasRole('sekretaris'));
 
-        Gate::define('kegiatan-evaluate', fn (User $user): bool => $user->is_active && $user->hasRole('bidang_administrasi'));
+        Gate::define('kegiatan-evaluate', fn (User $user): bool => $user->is_active && $user->hasRole('sekretaris'));
+
+        Gate::define('kegiatan-attendance', fn (User $user): bool => $user->is_active && $user->hasRole('bidang_administrasi'));
 
         Gate::define('kegiatan-report', function (User $user, string $report = 'rpt-02'): bool {
             if (! $user->is_active) {
@@ -26,7 +28,7 @@ class KegiatanServiceProvider extends ServiceProvider
 
             $roles = match ($report) {
                 'rpt-01' => ['bidang_administrasi'],
-                'rpt-02', 'rpt-03' => ['bidang_administrasi', 'sekretaris', 'ketua'],
+                'rpt-02', 'rpt-03' => ['bidang_administrasi', 'sekretaris'],
                 default => [],
             };
 

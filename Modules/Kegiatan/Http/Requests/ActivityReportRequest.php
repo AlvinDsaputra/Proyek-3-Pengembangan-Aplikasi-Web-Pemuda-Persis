@@ -22,7 +22,7 @@ class ActivityReportRequest extends FormRequest
             $rules['activity_id'] = ['nullable', 'integer', Rule::exists('activities', 'id')];
         }
         if ($report === 'rpt-01') {
-            $rules['status'] = ['nullable', Rule::in(['registered', 'cancelled'])];
+            $rules['status'] = ['nullable', Rule::in(['registered', 'waitlisted', 'cancelled'])];
         } else {
             $rules['date_from'] = ['nullable', 'date_format:Y-m-d'];
             $rules['date_to'] = ['nullable', 'date_format:Y-m-d'];

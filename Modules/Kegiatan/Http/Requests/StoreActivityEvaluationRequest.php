@@ -16,7 +16,6 @@ class StoreActivityEvaluationRequest extends FormRequest
         return [
             'highlights'              => ['required', 'string', 'max:5000'],
             'organization_evaluation' => ['required', 'string', 'max:5000'],
-            'participant_evaluation'  => ['required', 'string', 'max:5000'],
         ];
     }
 
@@ -25,7 +24,6 @@ class StoreActivityEvaluationRequest extends FormRequest
         return [
             'highlights.required'              => 'Poin penting pelaksanaan kegiatan wajib diisi.',
             'organization_evaluation.required' => 'Narasi evaluasi penyelenggaraan wajib diisi.',
-            'participant_evaluation.required'  => 'Narasi evaluasi kepesertaan wajib diisi.',
         ];
     }
 }
