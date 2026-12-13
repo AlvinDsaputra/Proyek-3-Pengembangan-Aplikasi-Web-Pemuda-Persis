@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use Modules\DokumenAset\Http\Controllers\AsetController;
 use Modules\DokumenAset\Http\Controllers\ReportAsetController;
+use Modules\DokumenAset\Http\Controllers\LabelAsetController;
 
 $asetPath = '/{aset}';
 
@@ -21,6 +22,12 @@ Route::middleware('auth')
             Route::get($asetPath, [AsetController::class, 'show'])
                 ->whereNumber('aset')
                 ->name('show');
+        });
+
+        Route::middleware('permission:aset.label')->group(function () use ($asetPath) {
+            Route::get("{$asetPath}/label", [LabelAsetController::class, 'show'])
+                ->whereNumber('aset')
+                ->name('label');
         });
 
         // Ubah dan hapus dijaga AsetPolicy (hanya Bidang Administrasi pencatatnya),

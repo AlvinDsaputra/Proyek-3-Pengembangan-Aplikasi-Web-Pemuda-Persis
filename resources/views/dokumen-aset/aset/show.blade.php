@@ -62,6 +62,12 @@
                        class="px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors">
                         Kembali
                     </a>
+                    @can('label', $aset)
+                        <a href="{{ route('dokumen-aset.aset.label', $aset) }}"
+                           class="px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors">
+                            Cetak Label
+                        </a>
+                    @endcan
                     @can('update', $aset)
                         <a href="{{ route('dokumen-aset.aset.edit', $aset) }}"
                            class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">

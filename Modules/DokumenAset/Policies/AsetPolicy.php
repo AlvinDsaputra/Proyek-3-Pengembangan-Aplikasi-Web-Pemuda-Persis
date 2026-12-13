@@ -34,6 +34,11 @@ class AsetPolicy
         return $this->isPencatat($user, $aset);
     }
 
+    public function label(User $user, Aset $aset): bool
+    {
+        return $user->hasPermission('aset.label') && ! $aset->isDihapus();
+    }
+
     private function isPencatat(User $user, Aset $aset): bool
     {
         return ! $aset->isDihapus()
