@@ -3,9 +3,9 @@
 
     <div class="py-4">
         <div class="max-w-3xl mx-auto space-y-4">
-            @if (session('success'))
-                <div class="p-4 bg-green-100 text-green-800 text-sm rounded-xl">
-                    {{ session('success') }}
+            @if (session('info'))
+                <div class="p-4 bg-stone-soft text-ink text-sm rounded-xl">
+                    {{ session('info') }}
                 </div>
             @endif
 

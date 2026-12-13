@@ -75,11 +75,15 @@ class AsetController extends Controller
     {
         $aset->fill($request->validated());
 
-        // Status hanya berubah kalau memang ada data yang diubah
-        if ($aset->isDirty()) {
-            $aset->status = Aset::STATUS_DIPERBARUI;
-            $aset->save();
+        // Tidak ada data yang berubah: status dan riwayat dibiarkan
+        if (! $aset->isDirty()) {
+            return redirect()
+                ->route('dokumen-aset.aset.show', $aset)
+                ->with('info', 'Tidak ada perubahan data.');
         }
+
+        $aset->status = Aset::STATUS_DIPERBARUI;
+        $aset->save();
 
         return redirect()
             ->route('dokumen-aset.aset.show', $aset)
