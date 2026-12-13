@@ -29,7 +29,8 @@ class StoreAsetRequest extends FormRequest
             'asset_type_id' => ['required', 'integer', 'exists:asset_types,id'],
             'asset_condition_id' => ['required', 'integer', 'exists:asset_conditions,id'],
             'acquired_at' => ['required', 'date', 'before_or_equal:today'],
-            'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'quantity' => ['nullable', 'integer', 'min:0', 'max:9223372036854775807'],
+            'description' => ['nullable', 'string', 'max:1000'],
         ];
     }
 
@@ -50,9 +51,9 @@ class StoreAsetRequest extends FormRequest
             'asset_condition_id.exists' => 'Kondisi aset tidak valid.',
             'acquired_at.required' => 'Tanggal perolehan wajib diisi.',
             'acquired_at.before_or_equal' => 'Tanggal perolehan tidak boleh melebihi hari ini.',
-            'quantity.required' => 'Jumlah wajib diisi.',
             'quantity.integer' => 'Jumlah harus berupa angka bulat.',
-            'quantity.min' => 'Jumlah minimal 1.',
+            'quantity.min' => 'Jumlah tidak boleh negatif.',
+            'description.max' => 'Keterangan maksimal 1000 karakter.',
         ];
     }
 }

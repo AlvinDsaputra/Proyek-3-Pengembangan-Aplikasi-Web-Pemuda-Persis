@@ -19,7 +19,10 @@ return new class extends Migration
                 ->constrained('asset_conditions')
                 ->restrictOnDelete();
             $table->date('acquired_at');
-            $table->unsignedInteger('quantity')->default(1);
+            
+            // Opsional, boleh 0. Artinya (kg, rupiah, unit) dijelaskan di keterangan
+            $table->unsignedBigInteger('quantity')->nullable();
+            $table->text('description')->nullable();
             // Tercatat / Diperbarui / Sudah Dihapus (soft delete lewat status)
             $table->string('status', 20)->default('Tercatat');
             $table->foreignId('created_by')
