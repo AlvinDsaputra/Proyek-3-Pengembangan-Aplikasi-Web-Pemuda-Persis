@@ -41,12 +41,20 @@
                         </noscript>
                     </form>
 
-                    @can('create', \Modules\DokumenAset\Models\IncomingLetter::class)
-                        <a href="{{ route('dokumen-aset.surat-masuk.create') }}"
-                           class="inline-flex justify-center px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">
-                            Catat Surat Masuk
-                        </a>
-                    @endcan
+                    <div class="flex flex-wrap gap-2">
+                        @can('report', \Modules\DokumenAset\Models\IncomingLetter::class)
+                            <a href="{{ route('dokumen-aset.surat-masuk.rekap.index') }}"
+                               class="inline-flex justify-center px-4 py-2 text-sm font-medium text-ink rounded-xl border border-stone-line hover:bg-stone-soft transition-colors">
+                                Rekap
+                            </a>
+                        @endcan
+                        @can('create', \Modules\DokumenAset\Models\IncomingLetter::class)
+                            <a href="{{ route('dokumen-aset.surat-masuk.create') }}"
+                               class="inline-flex justify-center px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">
+                                Catat Surat Masuk
+                            </a>
+                        @endcan
+                    </div>
                 </div>
 
                 {{-- Bagian ini diganti dinamis oleh public/js/surat-masuk.js --}}

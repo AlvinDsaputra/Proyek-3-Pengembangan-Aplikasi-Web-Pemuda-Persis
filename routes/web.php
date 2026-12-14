@@ -24,6 +24,7 @@ use Modules\DokumenAset\Http\Controllers\DocumentCategoryController;
 use Modules\DokumenAset\Http\Controllers\DocumentController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
 use Modules\DokumenAset\Http\Controllers\IncomingLetterController;
+use Modules\DokumenAset\Http\Controllers\IncomingLetterRecapController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -188,6 +189,8 @@ Route::middleware('auth')
         Route::get('/', [IncomingLetterController::class, 'index'])->name('index');
         Route::get('/create', [IncomingLetterController::class, 'create'])->name('create');
         Route::post('/', [IncomingLetterController::class, 'store'])->name('store');
+        Route::get('/rekap', [IncomingLetterRecapController::class, 'index'])->name('rekap.index');
+        Route::get('/rekap/pdf', [IncomingLetterRecapController::class, 'exportPdf'])->name('rekap.pdf');
         Route::get('/{incomingLetter}', [IncomingLetterController::class, 'show'])
             ->whereNumber('incomingLetter')->name('show');
         Route::get('/{incomingLetter}/file', [IncomingLetterController::class, 'download'])
