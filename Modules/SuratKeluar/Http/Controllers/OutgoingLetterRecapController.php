@@ -11,6 +11,7 @@ use Modules\SuratKeluar\Models\LetterType;
 use Modules\SuratKeluar\Models\OutgoingLetter;
 use Modules\SuratKeluar\Services\OutgoingLetterRecapService;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OutgoingLetterRecapController extends Controller
 {
@@ -54,5 +55,31 @@ class OutgoingLetterRecapController extends Controller
             ->setOption('isPhpEnabled', false)
             ->download($filename)
             ->header('Cache-Control', 'private, no-store, max-age=0');
+    }
+
+    public function exportCsv(OutgoingLetterRecapRequest $request): StreamedResponse
+    {
+        $csv = $this->recapService->buildCsvExport($request->validated());
+
+        return response()->streamDownload(function () use ($csv): void {
+            $handle = fopen('php://output', 'w');
+            if ($handle === false) {
+                return;
+            }
+
+            // UTF-8 BOM agar Excel langsung membaca karakter Indonesia & kolom dengan rapi.
+            fwrite($handle, "\xEF\xBB\xBF");
+            fputcsv($handle, $csv['headers'], ',', '"', '');
+
+            foreach ($csv['rows'] as $row) {
+                fputcsv($handle, $row, ',', '"', '');
+            }
+
+            fclose($handle);
+        }, $csv['filename'], [
+            'Content-Type'           => 'text/csv; charset=UTF-8',
+            'Cache-Control'          => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }

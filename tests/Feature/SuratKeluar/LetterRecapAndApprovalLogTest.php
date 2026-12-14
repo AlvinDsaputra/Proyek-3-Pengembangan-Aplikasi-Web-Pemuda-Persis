@@ -116,6 +116,15 @@ class LetterRecapAndApprovalLogTest extends TestCase
 
         $pdf->assertOk();
         $pdf->assertHeader('Content-Type', 'application/pdf');
+
+        $csv = $this->actingAs($sekretaris)
+            ->get(route('surat-keluar.rekap.csv'));
+
+        $csv->assertOk();
+        $csv->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+        $content = $csv->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $content);
+        $this->assertStringContainsString('"Nomor Surat"', $content);
     }
 
     public function test_sekretaris_and_ketua_can_view_and_filter_recap_and_summary(): void
@@ -162,6 +171,33 @@ class LetterRecapAndApprovalLogTest extends TestCase
         $ketuaResponse->assertHeader('Content-Type', 'application/pdf');
     }
 
+    public function test_sekretaris_and_ketua_can_export_filtered_csv_with_safe_formatting(): void
+    {
+        $sekretaris = $this->createUserWithRole('sekretaris');
+        $ketua = $this->createUserWithRole('ketua');
+        $data = $this->seedSampleLetters($sekretaris, $ketua);
+
+        // Uji sanitasi formula CSV/Excel agar karakter awal = tidak dieksekusi di spreadsheet.
+        $data['letterApproved']->update(['subject' => '=SUM(A1:A2) Undangan Rapat']);
+
+        $response = $this->actingAs($sekretaris)
+            ->get(route('surat-keluar.rekap.csv', ['letter_type_id' => $data['undangan']->id]));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+
+        $body = $response->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $body);
+        $this->assertStringContainsString('001/I.2/JJ-C.6/XI/2026', $body);
+        $this->assertStringContainsString("'=SUM(A1:A2) Undangan Rapat", $body);
+        $this->assertStringNotContainsString('Surat Tugas Delegasi Musda', $body);
+
+        $this->actingAs($ketua)
+            ->get(route('surat-keluar.rekap.csv'))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+    }
+
     public function test_authorization_matrix_for_recap_pdf_and_approval_logs_ac18(): void
     {
         $admin = $this->createUserWithRole('superadmin');
@@ -174,12 +210,14 @@ class LetterRecapAndApprovalLogTest extends TestCase
         foreach ([$bidangAdmin, $anggota] as $blocked) {
             $this->actingAs($blocked)->get(route('surat-keluar.rekap.index'))->assertForbidden();
             $this->actingAs($blocked)->get(route('surat-keluar.rekap.pdf'))->assertForbidden();
+            $this->actingAs($blocked)->get(route('surat-keluar.rekap.csv'))->assertForbidden();
             $this->actingAs($blocked)->get(route('surat-keluar.approval-logs.index'))->assertForbidden();
         }
 
-        // Admin tidak boleh akses rekap maupun ekspor PDF, tetapi boleh melihat log persetujuan (AC-18 & RPT-03).
+        // Admin tidak boleh akses rekap maupun ekspor PDF/CSV, tetapi boleh melihat log persetujuan (AC-18 & RPT-03).
         $this->actingAs($admin)->get(route('surat-keluar.rekap.index'))->assertForbidden();
         $this->actingAs($admin)->get(route('surat-keluar.rekap.pdf'))->assertForbidden();
+        $this->actingAs($admin)->get(route('surat-keluar.rekap.csv'))->assertForbidden();
         $this->actingAs($admin)->get(route('surat-keluar.approval-logs.index'))->assertOk();
 
         // Sekretaris & Ketua PD boleh mengakses log persetujuan.

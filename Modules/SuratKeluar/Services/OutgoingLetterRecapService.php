@@ -56,6 +56,65 @@ class OutgoingLetterRecapService
         ];
     }
 
+    /**
+     * Menyusun struktur kolom & baris CSV yang rapi untuk dibuka di Excel/Spreadsheet.
+     *
+     * @return array{filename: string, headers: string[], rows: array<int, array<int, string|int>>}
+     */
+    public function buildCsvExport(array $filters): array
+    {
+        $data = $this->buildRecapData($filters, true);
+        $headers = [
+            'No',
+            'Nomor Surat',
+            'Periode',
+            'Kode Tujuan',
+            'Jenis Surat',
+            'Perihal',
+            'Pihak Tujuan',
+            'Tanggal Surat',
+            'Tanggal Disetujui',
+            'Status',
+        ];
+
+        $rows = [];
+        foreach ($data['letters'] as $index => $letter) {
+            $typeLabel = $letter->letterType
+                ? "{$letter->letterType->code} - {$letter->letterType->name}"
+                : '-';
+
+            $rows[] = [
+                $index + 1,
+                $this->sanitizeCsvCell($letter->letter_number ?: 'Belum bernomor'),
+                $this->sanitizeCsvCell($letter->organizationalPeriod?->name ?? '-'),
+                $this->sanitizeCsvCell($letter->letterDestinationCode?->code ?? '-'),
+                $this->sanitizeCsvCell($typeLabel),
+                $this->sanitizeCsvCell((string) $letter->subject),
+                $this->sanitizeCsvCell((string) $letter->recipient_name),
+                $letter->letter_date?->format('d/m/Y') ?? '-',
+                $letter->approved_at?->format('d/m/Y H:i') ?? '-',
+                self::STATUS_LABELS[$letter->status] ?? $letter->status_label,
+            ];
+        }
+
+        return [
+            'filename' => 'rekap-surat-keluar-'.$data['generatedAt']->format('Ymd-His').'.csv',
+            'headers'  => $headers,
+            'rows'     => $rows,
+        ];
+    }
+
+    private function sanitizeCsvCell(string $value): string
+    {
+        $cleaned = preg_replace('/[\r\n]+/', ' ', trim($value)) ?? '';
+
+        if ($cleaned !== '' && $cleaned !== '-' && in_array($cleaned[0], ['=', '+', '-', '@', "\t"], true)) {
+            return "'".$cleaned;
+        }
+
+        return $cleaned;
+    }
+
     public function summaryByLetterType(?int $periodId): Collection
     {
         $counts = OutgoingLetter::query()
