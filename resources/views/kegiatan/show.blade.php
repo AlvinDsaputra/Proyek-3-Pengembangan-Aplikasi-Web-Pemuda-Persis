@@ -39,7 +39,7 @@
                     </span>
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-ink">
                         <span class="h-1.5 w-1.5 rounded-full bg-brand"></span>
-                        Status: {{ $activity->statusLabel() }}
+                        Status: {{ $activity->registrationStatusLabel() }}
                     </span>
                 </div>
 

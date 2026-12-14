@@ -99,6 +99,15 @@ class Activity extends Model
         return $this->status === 'published' && $this->beforeRegistrationDeadline();
     }
 
+    public function registrationStatusLabel(): string
+    {
+        if ($this->status === 'published') {
+            return $this->beforeRegistrationDeadline() ? 'Dibuka' : 'Ditutup';
+        }
+
+        return $this->statusLabel();
+    }
+
     public function cancellationIsOpen(): bool
     {
         return in_array($this->status, ['published', 'closed'], true) && $this->beforeRegistrationDeadline();

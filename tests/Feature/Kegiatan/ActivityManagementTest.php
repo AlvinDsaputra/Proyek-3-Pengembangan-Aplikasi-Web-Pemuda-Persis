@@ -151,6 +151,40 @@ class ActivityManagementTest extends KegiatanTestCase
         ]);
     }
 
+    public function test_session_end_time_must_be_after_start_time(): void
+    {
+        $secretary = $this->member('sekretaris');
+        $department = Department::query()->create([
+            'name' => 'Bidang Dakwah',
+            'slug' => 'bidang-dakwah',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($secretary)
+            ->from(route('kegiatan.management.create'))
+            ->post(route('kegiatan.management.store'), [
+                'department_id' => $department->id,
+                'name' => 'Kajian dengan Waktu Selesai Sama',
+                'quota' => 40,
+                'sessions' => [
+                    [
+                        'name' => 'Sesi utama',
+                        'start_datetime' => '2026-12-20 05:00:00',
+                        'end_datetime' => '2026-12-20 05:00:00',
+                        'mode' => 'offline',
+                        'location' => 'Masjid Al-Munawwaroh',
+                    ],
+                ],
+            ])
+            ->assertSessionHasErrors([
+                'sessions.0.end_datetime' => 'Waktu selesai sesi harus setelah waktu mulai.',
+            ]);
+
+        $this->assertDatabaseMissing('activities', [
+            'name' => 'Kajian dengan Waktu Selesai Sama',
+        ]);
+    }
+
     public function test_activity_requires_at_least_one_session(): void
     {
         $secretary = $this->member('sekretaris');
@@ -461,6 +495,99 @@ class ActivityManagementTest extends KegiatanTestCase
             ->assertSee('from-pine to-pine-deep', false);
     }
 
+    public function test_secretary_can_close_and_reopen_registration(): void
+    {
+        $activity = $this->activity(['status' => 'published']);
+        $secretary = $this->member('sekretaris');
+
+        $this->actingAs($this->member('anggota'))
+            ->post(route('kegiatan.management.close', $activity))
+            ->assertForbidden();
+
+        $this->actingAs($secretary)
+            ->post(route('kegiatan.management.close', $activity))
+            ->assertRedirect(route('kegiatan.management.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('activities', [
+            'id' => $activity->id,
+            'status' => 'closed',
+        ]);
+        $this->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertSee($activity->name)
+            ->assertSee('Ditutup');
+        $this->get(route('kegiatan.show', $activity->id))
+            ->assertOk()
+            ->assertSee('Pendaftaran tidak dibuka');
+
+        $this->actingAs($secretary)
+            ->post(route('kegiatan.management.reopen', $activity))
+            ->assertRedirect(route('kegiatan.management.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('activities', [
+            'id' => $activity->id,
+            'status' => 'published',
+        ]);
+        $this->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertSee($activity->name)
+            ->assertSee('Dibuka');
+    }
+
+    public function test_closed_registration_cannot_be_reopened_after_first_session_passed(): void
+    {
+        $activity = $this->activity([
+            'status' => 'closed',
+            'start_datetime' => '2026-12-01 09:00:00',
+        ]);
+
+        $this->actingAs($this->member('sekretaris'))
+            ->post(route('kegiatan.management.reopen', $activity))
+            ->assertRedirect(route('kegiatan.management.index'))
+            ->assertSessionHasErrors('activity');
+
+        $this->assertDatabaseHas('activities', [
+            'id' => $activity->id,
+            'status' => 'closed',
+        ]);
+    }
+
+    public function test_closed_activity_after_deadline_shows_disabled_reopen_action(): void
+    {
+        $this->activity([
+            'status' => 'closed',
+            'start_datetime' => '2026-12-01 09:00:00',
+        ]);
+
+        $this->actingAs($this->member('sekretaris'))
+            ->get(route('kegiatan.management.index'))
+            ->assertOk()
+            ->assertSee('Buka Pendaftaran')
+            ->assertSee('Sesi pertama sudah lewat')
+            ->assertSee('Pendaftaran sudah lewat');
+    }
+
+    public function test_catalog_marks_published_activity_as_closed_after_registration_deadline(): void
+    {
+        $activity = $this->activity([
+            'status' => 'published',
+            'start_datetime' => '2026-12-01 09:00:00',
+        ]);
+
+        $this->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertSee($activity->name)
+            ->assertSee('Ditutup')
+            ->assertSee('Agenda Publik');
+
+        $this->get(route('kegiatan.show', $activity->id))
+            ->assertOk()
+            ->assertSee('Status: Ditutup')
+            ->assertSee('Pendaftaran tidak dibuka');
+    }
+
     public function test_secretary_can_cancel_an_activity_and_dispatch_a_notification_trigger(): void
     {
         $activity = $this->activity(['status' => 'published']);
@@ -494,7 +621,8 @@ class ActivityManagementTest extends KegiatanTestCase
 
         $this->get(route('kegiatan.management.index'))
             ->assertOk()
-            ->assertSee('Kelola Kegiatan');
+            ->assertSee('Kelola Kegiatan')
+            ->assertSee('Tutup Pendaftaran');
         $this->get(route('kegiatan.management.create'))
             ->assertOk()
             ->assertSee('Simpan sebagai Draf')

@@ -15,7 +15,12 @@
                 <p class="mt-2 text-sm text-gray-600">Alasan pembatalan akan ditampilkan pada detail kegiatan dan diteruskan melalui trigger pemberitahuan peserta.</p>
             </div>
 
-            <form method="POST" action="{{ route('kegiatan.management.cancel', $activity) }}" class="space-y-5">
+            <form
+                method="POST"
+                action="{{ route('kegiatan.management.cancel', $activity) }}"
+                class="space-y-5"
+                onsubmit="return confirm('Apakah Anda yakin ingin membatalkan kegiatan ini? Peserta akan menerima pemberitahuan pembatalan.')"
+            >
                 @csrf
 
                 <div>

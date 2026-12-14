@@ -176,6 +176,37 @@ class ActivityManagementController extends Controller
             ->with('success', 'Kegiatan berhasil dipublikasikan.');
     }
 
+    public function close(Activity $activity): RedirectResponse
+    {
+        if ($activity->status !== 'published') {
+            return to_route('kegiatan.management.index')
+                ->withErrors(['activity' => 'Hanya kegiatan yang sedang dibuka yang dapat ditutup pendaftarannya.']);
+        }
+
+        $activity->update(['status' => 'closed']);
+
+        return to_route('kegiatan.management.index')
+            ->with('success', 'Pendaftaran kegiatan berhasil ditutup.');
+    }
+
+    public function reopen(Activity $activity): RedirectResponse
+    {
+        if ($activity->status !== 'closed') {
+            return to_route('kegiatan.management.index')
+                ->withErrors(['activity' => 'Hanya kegiatan yang ditutup yang dapat dibuka kembali pendaftarannya.']);
+        }
+
+        if (! $activity->beforeRegistrationDeadline()) {
+            return to_route('kegiatan.management.index')
+                ->withErrors(['activity' => 'Pendaftaran tidak dapat dibuka kembali karena tanggal sesi pertama sudah lewat.']);
+        }
+
+        $activity->update(['status' => 'published']);
+
+        return to_route('kegiatan.management.index')
+            ->with('success', 'Pendaftaran kegiatan berhasil dibuka kembali.');
+    }
+
     public function cancel(Activity $activity): View|RedirectResponse
     {
         if (in_array($activity->status, ['completed', 'cancelled'], true)) {
