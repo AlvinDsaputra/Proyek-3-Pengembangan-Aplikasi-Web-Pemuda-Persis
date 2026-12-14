@@ -97,10 +97,31 @@ class OutgoingLetterRecapService
             ];
         }
 
+        $filterSummary = empty($data['filterLabels'])
+            ? 'Semua data'
+            : collect($data['filterLabels'])
+                ->map(fn (string $value, string $label) => "{$label}: {$value}")
+                ->implode(' | ');
+
+        $metaRows = [
+            ['REKAPITULASI SURAT KELUAR - PD PEMUDA PERSIS KAB. BANDUNG'],
+            ['Periode', $this->sanitizeCsvCell($data['selectedPeriod']?->name ?? 'Semua Periode')],
+            ['Filter Aktif', $this->sanitizeCsvCell($filterSummary)],
+            ['Tanggal Ekspor', $data['generatedAt']->format('d/m/Y H:i')],
+            ['Total Surat', count($rows)],
+            [],
+        ];
+
+        if (empty($rows)) {
+            $rows[] = ['', 'Belum ada data surat keluar yang cocok dengan filter ini.'];
+        }
+
         return [
-            'filename' => 'rekap-surat-keluar-'.$data['generatedAt']->format('Ymd-His').'.csv',
-            'headers'  => $headers,
-            'rows'     => $rows,
+            'filename'  => 'rekap-surat-keluar-'.$data['generatedAt']->format('Ymd-His').'.csv',
+            'delimiter' => ';',
+            'metaRows'  => $metaRows,
+            'headers'   => $headers,
+            'rows'      => $rows,
         ];
     }
 

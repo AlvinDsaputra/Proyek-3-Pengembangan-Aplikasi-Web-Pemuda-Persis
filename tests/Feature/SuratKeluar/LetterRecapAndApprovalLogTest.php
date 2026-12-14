@@ -188,6 +188,8 @@ class LetterRecapAndApprovalLogTest extends TestCase
 
         $body = $response->streamedContent();
         $this->assertStringStartsWith("\xEF\xBB\xBF", $body);
+        $this->assertStringContainsString('REKAPITULASI SURAT KELUAR - PD PEMUDA PERSIS KAB. BANDUNG', $body);
+        $this->assertStringContainsString('No;"Nomor Surat";Periode;"Kode Tujuan";"Jenis Surat";Perihal;"Pihak Tujuan";"Tanggal Surat";"Tanggal Disetujui";Status', $body);
         $this->assertStringContainsString('001/I.2/JJ-C.6/XI/2026', $body);
         $this->assertStringContainsString("'=SUM(A1:A2) Undangan Rapat", $body);
         $this->assertStringNotContainsString('Surat Tugas Delegasi Musda', $body);

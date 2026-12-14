@@ -67,12 +67,19 @@ class OutgoingLetterRecapController extends Controller
                 return;
             }
 
-            // UTF-8 BOM agar Excel langsung membaca karakter Indonesia & kolom dengan rapi.
+            $delimiter = $csv['delimiter'] ?? ';';
+
+            // UTF-8 BOM + delimiter titik koma (;) agar Excel lokal Indonesia memisahkan kolom otomatis dengan rapi.
             fwrite($handle, "\xEF\xBB\xBF");
-            fputcsv($handle, $csv['headers'], ',', '"', '');
+
+            foreach ($csv['metaRows'] ?? [] as $metaRow) {
+                fputcsv($handle, $metaRow, $delimiter, '"', '', "\r\n");
+            }
+
+            fputcsv($handle, $csv['headers'], $delimiter, '"', '', "\r\n");
 
             foreach ($csv['rows'] as $row) {
-                fputcsv($handle, $row, ',', '"', '');
+                fputcsv($handle, $row, $delimiter, '"', '', "\r\n");
             }
 
             fclose($handle);
