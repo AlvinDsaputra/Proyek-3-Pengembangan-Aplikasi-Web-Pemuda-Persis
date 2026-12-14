@@ -46,4 +46,20 @@ class OutgoingLetterPolicy
             && $letter->created_by === $user->id
             && $letter->isEditable();
     }
+
+    public function viewApprovalQueue(User $user): bool
+    {
+        return $user->is_active !== false
+            && $user->hasPermission('surat.approval.approve');
+    }
+
+    public function approve(User $user, OutgoingLetter $letter): bool
+    {
+        return $this->viewApprovalQueue($user) && $letter->isPendingApproval();
+    }
+
+    public function requestRevision(User $user, OutgoingLetter $letter): bool
+    {
+        return $this->viewApprovalQueue($user) && $letter->isPendingApproval();
+    }
 }
