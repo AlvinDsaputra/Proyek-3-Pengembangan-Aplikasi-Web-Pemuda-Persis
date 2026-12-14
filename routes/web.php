@@ -2,6 +2,10 @@
 
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use Modules\DokumenAset\Http\Controllers\DocumentCategoryController;
+use Modules\DokumenAset\Http\Controllers\DocumentController;
+use Modules\DokumenAset\Http\Controllers\IncomingLetterController;
+use Modules\DokumenAset\Http\Controllers\IncomingLetterRecapController;
 use Modules\Kegiatan\Http\Controllers\ActivityAttendanceController;
 use Modules\Kegiatan\Http\Controllers\ActivityEvaluationController;
 use Modules\Kegiatan\Http\Controllers\ActivityManagementController;
@@ -20,11 +24,7 @@ use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
-use Modules\DokumenAset\Http\Controllers\DocumentCategoryController;
-use Modules\DokumenAset\Http\Controllers\DocumentController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
-use Modules\DokumenAset\Http\Controllers\IncomingLetterController;
-use Modules\DokumenAset\Http\Controllers\IncomingLetterRecapController;
 
 Route::get('/', function () {
     return view('welcome');
@@ -46,6 +46,10 @@ Route::middleware(['auth', 'can:kegiatan-manage'])
             ->whereNumber('activity')->name('update');
         Route::post('/{activity}/publish', [ActivityManagementController::class, 'publish'])
             ->whereNumber('activity')->name('publish');
+        Route::post('/{activity}/tutup', [ActivityManagementController::class, 'close'])
+            ->whereNumber('activity')->name('close');
+        Route::post('/{activity}/buka', [ActivityManagementController::class, 'reopen'])
+            ->whereNumber('activity')->name('reopen');
         Route::get('/{activity}/cancel', [ActivityManagementController::class, 'cancel'])
             ->whereNumber('activity')->name('cancel.form');
         Route::post('/{activity}/cancel', [ActivityManagementController::class, 'storeCancellation'])
@@ -178,7 +182,7 @@ Route::middleware(['auth', 'permission:dokumen.create'])
 
 Route::middleware(['auth', 'permission:dokumen.view'])
     ->prefix('dokumen-aset')->name('dokumen-aset.')
-    ->group(function (){
+    ->group(function () {
         Route::get('dokumen', [DocumentController::class, 'index'])->name('dokumen.index');
         Route::get('dokumen/{document}/unduh', [DocumentController::class, 'download'])->name('dokumen.download');
     });
@@ -198,5 +202,5 @@ Route::middleware('auth')
         Route::patch('/{incomingLetter}/status', [IncomingLetterController::class, 'updateStatus'])
             ->whereNumber('incomingLetter')->name('update-status');
     });
-    
+
 require __DIR__.'/auth.php';

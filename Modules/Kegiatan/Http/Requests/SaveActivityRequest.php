@@ -66,4 +66,24 @@ class SaveActivityRequest extends FormRequest
             }
         });
     }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'sessions.required' => 'Minimal satu sesi kegiatan wajib diisi.',
+            'sessions.min' => 'Minimal satu sesi kegiatan wajib diisi.',
+            'sessions.*.name.required' => 'Nama sesi wajib diisi.',
+            'sessions.*.start_datetime.required' => 'Waktu mulai sesi wajib diisi.',
+            'sessions.*.start_datetime.date' => 'Waktu mulai sesi tidak valid.',
+            'sessions.*.end_datetime.date' => 'Waktu selesai sesi tidak valid.',
+            'sessions.*.end_datetime.after' => 'Waktu selesai sesi harus setelah waktu mulai.',
+            'sessions.*.mode.required' => 'Mode pelaksanaan sesi wajib dipilih.',
+            'sessions.*.location.required_if' => 'Lokasi wajib diisi untuk sesi offline.',
+            'sessions.*.meeting_url.required_if' => 'Tautan meeting wajib diisi untuk sesi online.',
+            'sessions.*.meeting_url.url' => 'Tautan meeting harus berupa URL http atau https yang valid.',
+        ];
+    }
 }

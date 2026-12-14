@@ -255,8 +255,10 @@
                                         :name="`sessions[${index}][end_datetime]`"
                                         type="datetime-local"
                                         x-model="session.end_datetime"
+                                        :min="session.start_datetime"
                                         class="mt-1.5 w-full rounded-xl border-gray-300 text-sm text-gray-900 shadow-sm focus:border-pine focus:ring-pine"
                                     >
+                                    <p class="mt-1 text-xs text-gray-500">Kosongkan jika belum ditentukan. Jika diisi, harus setelah waktu mulai.</p>
                                 </div>
                             </div>
 

@@ -15,8 +15,8 @@ class PublicActivityTest extends TestCase
     private function createDepartment(string $name, string $slug): Department
     {
         return Department::create([
-            'name'      => $name,
-            'slug'      => $slug,
+            'name' => $name,
+            'slug' => $slug,
             'is_active' => true,
         ]);
     }
@@ -24,17 +24,17 @@ class PublicActivityTest extends TestCase
     private function createActivity(Department $department, array $overrides = []): Activity
     {
         $activity = Activity::create(array_merge([
-            'department_id'  => $department->id,
-            'name'           => 'Kajian Pemuda Persis',
-            'slug'           => 'kajian-pemuda-persis-' . uniqid(),
-            'speaker_name'   => 'Ust. Ahmad Fauzan',
-            'location'       => 'Aula PD Pemuda Persis, Soreang',
+            'department_id' => $department->id,
+            'name' => 'Kajian Pemuda Persis',
+            'slug' => 'kajian-pemuda-persis-'.uniqid(),
+            'speaker_name' => 'Ust. Ahmad Fauzan',
+            'location' => 'Aula PD Pemuda Persis, Soreang',
             'contact_person' => '0812-0000-1111',
             'start_datetime' => now()->addDays(5),
-            'end_datetime'   => now()->addDays(5)->addHours(3),
-            'quota'          => 100,
-            'status'         => 'published',
-            'description'    => 'Deskripsi kegiatan uji coba.',
+            'end_datetime' => now()->addDays(5)->addHours(3),
+            'quota' => 100,
+            'status' => 'published',
+            'description' => 'Deskripsi kegiatan uji coba.',
         ], $overrides));
 
         $activity->sessions()->create([
@@ -45,17 +45,17 @@ class PublicActivityTest extends TestCase
         return $activity;
     }
 
-    public function test_katalog_hanya_menampilkan_kegiatan_berstatus_published(): void
+    public function test_katalog_menampilkan_kegiatan_publik_dan_menyembunyikan_draf(): void
     {
         $dept = $this->createDepartment('Bidang Dakwah', 'bidang-dakwah');
 
         $published = $this->createActivity($dept, [
-            'name'   => 'Kajian Akbar Terbuka',
+            'name' => 'Kajian Akbar Terbuka',
             'status' => 'published',
         ]);
 
         $draft = $this->createActivity($dept, [
-            'name'   => 'Rapat Internal Rahasia',
+            'name' => 'Rapat Internal Rahasia',
             'status' => 'draft',
         ]);
 
@@ -91,14 +91,14 @@ class PublicActivityTest extends TestCase
         $dept = $this->createDepartment('Bidang Administrasi', 'bidang-administrasi');
 
         $published = $this->createActivity($dept, [
-            'name'           => 'Bimtek Persuratan Digital',
-            'speaker_name'   => 'Habibillah',
+            'name' => 'Bimtek Persuratan Digital',
+            'speaker_name' => 'Habibillah',
             'contact_person' => '0813-2233-4455',
-            'status'         => 'published',
+            'status' => 'published',
         ]);
 
         $draft = $this->createActivity($dept, [
-            'name'   => 'Kegiatan Masih Draf',
+            'name' => 'Kegiatan Masih Draf',
             'status' => 'draft',
         ]);
 

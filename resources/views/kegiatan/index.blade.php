@@ -12,12 +12,12 @@
                         Katalog Kegiatan PD Pemuda Persis
                     </h1>
                     <p class="max-w-2xl text-sm text-ink-muted">
-                        Daftar agenda resmi yang sedang dibuka oleh bidang kepengurusan PD Pemuda Persis Kabupaten Bandung. Pilih kegiatan untuk melihat rincian pemateri, lokasi, dan kuota.
+                        Daftar agenda resmi yang dipublikasikan oleh bidang kepengurusan PD Pemuda Persis Kabupaten Bandung. Pilih kegiatan untuk melihat rincian pemateri, lokasi, kuota, dan status pendaftarannya.
                     </p>
                 </div>
 
                 <div class="shrink-0 rounded-2xl border border-stone-line bg-alabaster px-5 py-3.5 text-left md:text-right">
-                    <p class="text-xs font-medium uppercase tracking-wider text-ink-muted">Kegiatan Dibuka</p>
+                    <p class="text-xs font-medium uppercase tracking-wider text-ink-muted">Agenda Publik</p>
                     <p class="mt-0.5 text-2xl font-bold text-pine">{{ $activities->total() }} Agenda</p>
                 </div>
             </div>
@@ -101,7 +101,7 @@
                                 </span>
                                 <span class="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink">
                                     <span class="h-1.5 w-1.5 rounded-full bg-brand"></span>
-                                    {{ $activity->statusLabel() }}
+                                    {{ $activity->registrationStatusLabel() }}
                                 </span>
                             </div>
 

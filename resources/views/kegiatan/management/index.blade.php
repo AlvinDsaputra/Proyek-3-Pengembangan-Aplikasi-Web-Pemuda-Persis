@@ -71,6 +71,9 @@
                                     <span class="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700">
                                         {{ $activity->statusLabel() }}
                                     </span>
+                                    @if (in_array($activity->status, ['published', 'closed'], true) && ! $activity->beforeRegistrationDeadline())
+                                        <div class="mt-1 text-xs font-medium text-amber-700">Pendaftaran sudah lewat</div>
+                                    @endif
                                 </td>
                                 <td class="px-4 py-3.5">
                                     <div class="flex flex-wrap justify-end gap-2">
@@ -90,6 +93,44 @@
                                                     Publikasikan
                                                 </button>
                                             </form>
+                                        @endif
+
+                                        @if ($activity->status === 'published')
+                                            <form
+                                                method="POST"
+                                                action="{{ route('kegiatan.management.close', $activity) }}"
+                                                onsubmit="return confirm('Apakah Anda yakin ingin menutup pendaftaran kegiatan ini? Peserta tidak dapat mendaftar lagi selama pendaftaran ditutup.')"
+                                            >
+                                                @csrf
+                                                <button type="submit" class="inline-flex min-h-[36px] items-center rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100">
+                                                    Tutup Pendaftaran
+                                                </button>
+                                            </form>
+                                        @elseif ($activity->status === 'closed')
+                                            @if ($activity->beforeRegistrationDeadline())
+                                                <form
+                                                    method="POST"
+                                                    action="{{ route('kegiatan.management.reopen', $activity) }}"
+                                                    onsubmit="return confirm('Apakah Anda yakin ingin membuka kembali pendaftaran kegiatan ini?')"
+                                                >
+                                                    @csrf
+                                                    <button type="submit" class="inline-flex min-h-[36px] items-center rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">
+                                                        Buka Pendaftaran
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <div class="inline-flex flex-col items-end gap-1">
+                                                    <button
+                                                        type="button"
+                                                        disabled
+                                                        title="Pendaftaran tidak dapat dibuka kembali karena sesi pertama sudah lewat. Ubah jadwal sesi terlebih dahulu jika kegiatan diundur."
+                                                        class="inline-flex min-h-[36px] cursor-not-allowed items-center rounded-lg border border-gray-200 bg-gray-100 px-3 py-1.5 text-xs font-semibold text-gray-400"
+                                                    >
+                                                        Buka Pendaftaran
+                                                    </button>
+                                                    <span class="text-[11px] text-gray-500">Sesi pertama sudah lewat</span>
+                                                </div>
+                                            @endif
                                         @endif
 
                                         @if (! in_array($activity->status, ['completed', 'cancelled'], true))

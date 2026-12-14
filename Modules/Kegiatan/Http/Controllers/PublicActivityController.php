@@ -14,7 +14,7 @@ class PublicActivityController extends Controller
     public function index(Request $request): View
     {
         $activities = Activity::query()
-            ->published()
+            ->whereIn('status', ['published', 'closed'])
             ->with(['department', 'sessions'])
             ->withCount('activeRegistrations')
             ->when($request->filled('search'), function ($query) use ($request) {
