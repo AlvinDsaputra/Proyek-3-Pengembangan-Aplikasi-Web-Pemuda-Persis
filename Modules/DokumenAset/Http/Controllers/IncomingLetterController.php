@@ -118,6 +118,6 @@ class IncomingLetterController extends Controller
 
     private function categories()
     {
-        return IncomingLetter::active()->distinct()->orderBy('category')->pluck('category');
+        return IncomingLetter::categoryOptions();
     }
 }

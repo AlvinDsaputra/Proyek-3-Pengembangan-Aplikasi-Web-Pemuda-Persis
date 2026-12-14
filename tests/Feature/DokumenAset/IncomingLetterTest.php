@@ -92,6 +92,81 @@ class IncomingLetterTest extends TestCase
         $this->assertFalse($gate('anggota')->allows('report', IncomingLetter::class));
     }
 
+    // ------------------------------------------------------------ rekap (RPT-01)
+
+    public function test_rekap_hanya_dapat_dibuka_sekretaris_dan_ketua(): void
+    {
+        foreach (['sekretaris', 'ketua'] as $slug) {
+            $this->actingAs($this->userWithRole($slug))
+                ->get(route('dokumen-aset.surat-masuk.rekap.index'))
+                ->assertOk();
+        }
+
+        // AC-15: Bid. Administrasi ditolak
+        foreach (['bidang_administrasi', 'anggota'] as $slug) {
+            $this->actingAs($this->userWithRole($slug))
+                ->get(route('dokumen-aset.surat-masuk.rekap.index'))
+                ->assertForbidden();
+        }
+    }
+
+    public function test_rekap_mengikuti_filter_dan_tidak_memuat_surat_dihapus(): void
+    {
+        $sekretaris = $this->userWithRole('sekretaris');
+        $this->makeLetter($sekretaris, [
+            'letter_number' => 'AAA-001', 'category' => 'Undangan',
+            'status' => IncomingLetter::STATUS_TERCATAT, 'received_date' => '2026-01-10',
+        ]);
+        $this->makeLetter($sekretaris, [
+            'letter_number' => 'BBB-002', 'category' => 'Permohonan',
+            'status' => IncomingLetter::STATUS_DIARSIPKAN, 'received_date' => '2026-02-10',
+        ]);
+        $this->makeLetter($sekretaris, [
+            'letter_number' => 'CCC-003', 'category' => 'Undangan',
+            'status' => IncomingLetter::STATUS_DIHAPUS, 'received_date' => '2026-02-11',
+        ]);
+
+        $rekap = fn (array $query = []) => $this->actingAs($sekretaris)
+            ->get(route('dokumen-aset.surat-masuk.rekap.index', $query));
+
+        // tanpa filter: Sudah Dihapus tidak ikut (BR-04)
+        $rekap()->assertSee('AAA-001')->assertSee('BBB-002')->assertDontSee('CCC-003');
+
+        $rekap(['status' => 'Diarsipkan'])->assertSee('BBB-002')->assertDontSee('AAA-001');
+        $rekap(['category' => 'Undangan'])->assertSee('AAA-001')->assertDontSee('BBB-002');
+        $rekap(['date_from' => '2026-02-01', 'date_to' => '2026-02-28'])
+            ->assertSee('BBB-002')->assertDontSee('AAA-001');
+    }
+
+    public function test_rekap_menolak_rentang_tanggal_terbalik(): void
+    {
+        $this->actingAs($this->userWithRole('sekretaris'))
+            ->get(route('dokumen-aset.surat-masuk.rekap.index', [
+                'date_from' => '2026-03-01', 'date_to' => '2026-01-01',
+            ]))
+            ->assertSessionHasErrors('date_to');
+    }
+
+    public function test_ekspor_pdf_rekap(): void
+    {
+        if (! class_exists(\Barryvdh\DomPDF\Facade\Pdf::class)) {
+            $this->markTestSkipped('barryvdh/laravel-dompdf belum terpasang.');
+        }
+
+        $sekretaris = $this->userWithRole('sekretaris');
+        $this->makeLetter($sekretaris);
+
+        $response = $this->actingAs($sekretaris)
+            ->get(route('dokumen-aset.surat-masuk.rekap.pdf', ['status' => 'Tercatat']));
+
+        $response->assertOk();
+        $this->assertStringContainsString('application/pdf', $response->headers->get('Content-Type'));
+
+        $this->actingAs($this->userWithRole('bidang_administrasi'))
+            ->get(route('dokumen-aset.surat-masuk.rekap.pdf'))
+            ->assertForbidden();
+    }
+
     // ------------------------------------------------------------ catat surat
 
     public function test_sekretaris_dapat_mencatat_surat_masuk(): void
