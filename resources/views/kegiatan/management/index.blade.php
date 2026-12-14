@@ -41,6 +41,7 @@
                     </thead>
                     <tbody class="divide-y divide-gray-100 bg-white">
                         @forelse ($activities as $activity)
+                            @php($primarySession = $activity->sessions->first())
                             <tr class="align-top hover:bg-gray-50/70">
                                 <td class="px-4 py-3.5">
                                     <div class="font-semibold text-gray-900">{{ $activity->name }}</div>
@@ -49,7 +50,19 @@
                                     </div>
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5 text-gray-700">
-                                    {{ $activity->start_datetime->locale('id')->translatedFormat('d M Y, H:i') }} WIB
+                                    @if ($primarySession)
+                                        {{ $primarySession->start_datetime->locale('id')->translatedFormat('d M Y, H:i') }} WIB
+                                        <div class="mt-0.5 text-xs text-gray-500">
+                                            {{ $primarySession->modeLabel() }}
+                                            @if ($activity->sessions->count() > 1)
+                                                · {{ $activity->sessions->count() }} sesi
+                                            @else
+                                                · 1 sesi
+                                            @endif
+                                        </div>
+                                    @else
+                                        <span class="text-xs font-medium text-red-600">Belum ada sesi</span>
+                                    @endif
                                 </td>
                                 <td class="whitespace-nowrap px-4 py-3.5 text-gray-700">
                                     {{ $activity->active_registrations_count }} terdaftar

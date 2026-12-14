@@ -1,4 +1,4 @@
-<x-kegiatan-shell :title="strtoupper($report) . ' — ' . $title">
+<x-kegiatan-shell :title="$title">
     <div class="mx-auto max-w-7xl space-y-6">
         <header class="surface-card p-6">
             <p class="text-sm font-semibold text-brand">Laporan Kegiatan</p>
@@ -9,7 +9,7 @@
                     @can('kegiatan-report', $code)
                         <a href="{{ route('kegiatan.reports.show', $code) }}" @if ($report === $code) aria-current="page" @endif
                             class="rounded-xl border border-stone-line px-4 py-2 text-sm font-semibold {{ $report === $code ? 'bg-pine text-white' : 'bg-white text-ink hover:bg-stone-soft' }}">
-                            {{ strtoupper($code) }} · {{ $label }}
+                            {{ $label }}
                         </a>
                     @endcan
                 @endforeach
