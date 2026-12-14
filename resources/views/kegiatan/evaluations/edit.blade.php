@@ -89,7 +89,7 @@
 
 
                 <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900">
-                    <strong>Catatan Otomatisasi:</strong> Dengan menyimpan evaluasi ini, status kegiatan akan otomatis ditetapkan menjadi <strong>Selesai</strong> dan narasi di atas langsung muncul pada dokumen <strong>Laporan RPT-02</strong>.
+                    <strong>Catatan Otomatisasi:</strong> Dengan menyimpan evaluasi ini, status kegiatan akan otomatis ditetapkan menjadi <strong>Selesai</strong> dan narasi di atas langsung muncul pada dokumen <strong>Laporan Rekapitulasi Kehadiran dan Evaluasi Kegiatan</strong>.
                 </div>
 
                 <div class="flex flex-col-reverse items-center justify-end gap-3 border-t border-gray-100 pt-5 sm:flex-row">

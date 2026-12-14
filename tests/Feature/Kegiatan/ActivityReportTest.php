@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Kegiatan;
 
-use Modules\Kegiatan\Models\Department;
 use Modules\Kegiatan\Services\ActivityReportService;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -56,7 +55,10 @@ class ActivityReportTest extends KegiatanTestCase
     {
         $this->actingAs($this->member('sekretaris'));
         $this->get(route('kegiatan.reports.index'))->assertRedirect(route('kegiatan.reports.show', 'rpt-02'));
-        $this->get(route('kegiatan.reports.show', 'rpt-02'))->assertOk()->assertDontSee('RPT-01')->assertSee('RPT-03');
+        $this->get(route('kegiatan.reports.show', 'rpt-02'))->assertOk()
+            ->assertDontSee('RPT-')
+            ->assertDontSee('Rekapitulasi Pendaftar Sementara')
+            ->assertSee('Histori Keikutsertaan Anggota');
         $this->actingAs($this->member('anggota'));
         $this->get(route('kegiatan.index'))->assertOk()->assertDontSee('Laporan Kegiatan');
         $this->actingAs($this->member('ketua'));
@@ -151,6 +153,7 @@ class ActivityReportTest extends KegiatanTestCase
             $this->assertCount(20, $screen['records']);
             $this->assertCount(23, $export['records']);
             $html = view('kegiatan.reports.pdf', $export)->render();
+            $this->assertStringNotContainsString('RPT-', $html);
             $this->assertStringContainsString('Peserta 23', $html);
             $this->assertStringNotContainsString('Di luar filter', $html);
         }

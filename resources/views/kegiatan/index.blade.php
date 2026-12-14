@@ -91,6 +91,7 @@
         @else
             <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                 @foreach ($activities as $activity)
+                    @php($primarySession = $activity->sessions->first())
                     <article class="surface-card flex flex-col justify-between p-5 transition-transform duration-200 hover:-translate-y-0.5">
                         <div class="space-y-3.5">
                             {{-- Badge Bidang & Status --}}
@@ -117,7 +118,15 @@
                                     <svg class="mt-0.5 h-4 w-4 shrink-0 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                     </svg>
-                                    <dd>{{ $activity->start_datetime->locale('id')->translatedFormat('d M Y • H:i') }} WIB</dd>
+                                    <dd>
+                                        {{ ($primarySession?->start_datetime ?? $activity->start_datetime)->locale('id')->translatedFormat('d M Y • H:i') }} WIB
+                                        <span class="block text-xs text-ink-muted">
+                                            {{ $primarySession?->modeLabel() ?? 'Jadwal belum tersedia' }}
+                                            @if ($activity->sessions->count() > 1)
+                                                · {{ $activity->sessions->count() }} sesi
+                                            @endif
+                                        </span>
+                                    </dd>
                                 </div>
 
                                 <div class="flex items-start gap-2.5">
@@ -125,7 +134,9 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                     </svg>
-                                    <dd class="line-clamp-2">{{ $activity->location }}</dd>
+                                    <dd class="line-clamp-2">
+                                        {{ $primarySession?->location ?: ($primarySession?->mode === 'online' ? 'Daring (online)' : $activity->location) }}
+                                    </dd>
                                 </div>
 
                                 @if ($activity->speaker_name)
