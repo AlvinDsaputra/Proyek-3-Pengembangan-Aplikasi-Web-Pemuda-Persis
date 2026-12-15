@@ -11,6 +11,7 @@ use Illuminate\View\View;
 use Modules\SuratKeluar\Http\Requests\RequestRevisionRequest;
 use Modules\SuratKeluar\Models\LetterVariable;
 use Modules\SuratKeluar\Models\OutgoingLetter;
+use Modules\SuratKeluar\Services\LetterPreviewService;
 use Modules\SuratKeluar\Services\OutgoingLetterApprovalService;
 
 class OutgoingLetterApprovalController extends Controller
@@ -19,6 +20,7 @@ class OutgoingLetterApprovalController extends Controller
 
     public function __construct(
         private readonly OutgoingLetterApprovalService $approvalService,
+        private readonly LetterPreviewService $letterPreviewService,
     ) {}
 
     public function index(Request $request): View
@@ -85,8 +87,9 @@ class OutgoingLetterApprovalController extends Controller
         ]);
 
         $variableDefs = LetterVariable::all()->keyBy('key');
+        $previewHtml = $this->letterPreviewService->renderForLetter($letter);
 
-        return view('surat-keluar.persetujuan.show', compact('letter', 'variableDefs'));
+        return view('surat-keluar.persetujuan.show', compact('letter', 'variableDefs', 'previewHtml'));
     }
 
     public function approve(Request $request, OutgoingLetter $letter): RedirectResponse

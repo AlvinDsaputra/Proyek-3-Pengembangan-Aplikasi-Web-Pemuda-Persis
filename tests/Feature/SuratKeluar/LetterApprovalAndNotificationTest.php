@@ -123,11 +123,27 @@ class LetterApprovalAndNotificationTest extends TestCase
         $originalSequence = $letter->sequence_number;
 
         $this->actingAs($ketua)
+            ->get(route('surat-keluar.persetujuan.show', $letter))
+            ->assertOk()
+            ->assertSee('Pratinjau Surat');
+
+        $this->actingAs($ketua)
             ->patch(route('surat-keluar.persetujuan.approve', $letter), [
                 'approval_note' => 'Disetujui sesuai keputusan rapat.',
             ])
             ->assertRedirect(route('surat-keluar.persetujuan.show', $letter))
             ->assertSessionHas('success');
+
+        $this->actingAs($ketua)
+            ->get(route('surat-keluar.persetujuan.show', $letter))
+            ->assertOk()
+            ->assertSee('Unduh PDF Resmi')
+            ->assertSee(route('surat-keluar.draf.pdf', $letter));
+
+        $pdfResponse = $this->actingAs($ketua)
+            ->get(route('surat-keluar.draf.pdf', $letter));
+        $pdfResponse->assertOk();
+        $pdfResponse->assertHeader('Content-Type', 'application/pdf');
 
         $letter->refresh();
         $this->assertSame('approved', $letter->status);

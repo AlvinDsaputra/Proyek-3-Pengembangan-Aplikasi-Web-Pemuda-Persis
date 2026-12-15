@@ -168,6 +168,12 @@
                     </section>
                 @endif
 
+                @if ($previewHtml ?? null)
+                    <section aria-label="Pratinjau surat resmi" class="min-w-0">
+                        @include('surat-keluar.draf._preview-panel', ['live' => false, 'initialHtml' => $previewHtml])
+                    </section>
+                @endif
+
                 <section class="surface-card px-6 py-5">
                     <h2 class="text-sm font-semibold text-ink">Riwayat Persetujuan</h2>
 
@@ -296,6 +302,25 @@
                                     pada {{ $letter->approved_at->translatedFormat('d M Y, H:i') }}.
                                 @endif
                             </p>
+
+                            @can('downloadPdf', $letter)
+                                <div class="mt-4 flex flex-wrap gap-2.5">
+                                    <a
+                                        href="{{ route('surat-keluar.draf.pdf', $letter) }}"
+                                        class="inline-flex min-h-[44px] flex-1 items-center justify-center rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                                    >
+                                        Unduh PDF Resmi
+                                    </a>
+                                    @if ($letter->letter_template_id)
+                                        <a
+                                            href="{{ route('surat-keluar.draf.docx', $letter) }}"
+                                            class="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-pine bg-white px-4 text-sm font-semibold text-pine transition-colors duration-150 hover:bg-pine/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine"
+                                        >
+                                            Unduh DOCX
+                                        </a>
+                                    @endif
+                                </div>
+                            @endcan
                         @elseif ($letter->status === 'revision_needed')
                             <p class="mt-2 text-sm leading-relaxed text-ink-muted">
                                 Permintaan revisi telah dikirim ke Sekretaris. Surat akan kembali masuk antrean setelah diperbaiki dan diajukan ulang dengan nomor surat yang sama.
