@@ -93,6 +93,16 @@
                                     <td class="px-6 py-4 text-right space-x-3 whitespace-nowrap">
                                         <a href="{{ route('surat-keluar.draf.show', $letter) }}"
                                            class="text-sm font-medium text-pine hover:underline">Lihat</a>
+                                        @can('downloadPdf', $letter)
+                                            @if ($letter->isApprovedOrFinal())
+                                                @if ($letter->letter_template_id)
+                                                    <a href="{{ route('surat-keluar.draf.docx', $letter) }}"
+                                                       class="text-sm font-medium text-ink hover:underline">DOCX</a>
+                                                @endif
+                                                <a href="{{ route('surat-keluar.draf.pdf', $letter) }}"
+                                                   class="text-sm font-semibold text-pine-deep hover:underline">PDF</a>
+                                            @endif
+                                        @endcan
                                         @can('update', $letter)
                                             <a href="{{ route('surat-keluar.draf.edit', $letter) }}"
                                                class="text-sm font-medium text-pine hover:underline">Edit</a>

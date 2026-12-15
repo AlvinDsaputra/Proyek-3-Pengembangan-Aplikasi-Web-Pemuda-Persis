@@ -94,6 +94,11 @@ class OutgoingLetter extends Model
         return in_array($this->status, ['draft', 'revision_needed']);
     }
 
+    public function isApprovedOrFinal(): bool
+    {
+        return in_array($this->status, ['approved', 'final'], true);
+    }
+
     public function scopeDraft(Builder $query): Builder
     {
         return $query->where('status', 'draft');

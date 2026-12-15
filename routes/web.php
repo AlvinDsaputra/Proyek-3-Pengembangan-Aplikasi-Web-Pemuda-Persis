@@ -20,6 +20,8 @@ use Modules\SuratKeluar\Http\Controllers\HijriMonthController;
 use Modules\SuratKeluar\Http\Controllers\LetterApprovalLogController;
 use Modules\SuratKeluar\Http\Controllers\LetterDatePreviewController;
 use Modules\SuratKeluar\Http\Controllers\LetterDestinationCodeController;
+use Modules\SuratKeluar\Http\Controllers\LetterPdfController;
+use Modules\SuratKeluar\Http\Controllers\LetterPreviewController;
 use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
@@ -93,6 +95,20 @@ Route::middleware('auth')->group(function () {
         Route::get('/api/letter-types/{letter_type}/templates', [LetterTemplateController::class, 'getByLetterType'])
             ->name('api.templates.by-type');
         Route::get('/api/tanggal-surat', LetterDatePreviewController::class)->name('api.letter-date');
+
+        // Pratinjau Surat Real-time & Surat Tersimpan (Sekretaris & Ketua PD — DEV-09)
+        Route::post('draf/pratinjau', [LetterPreviewController::class, 'live'])->name('draf.preview-live');
+        Route::get('draf/{draf}/pratinjau', [LetterPreviewController::class, 'show'])
+            ->whereNumber('draf')
+            ->name('draf.preview');
+
+        // Unduh & Arsipkan Surat Final: PDF & DOCX (Sekretaris & Ketua PD — DEV-07)
+        Route::get('draf/{draf}/pdf', [LetterPdfController::class, 'download'])
+            ->whereNumber('draf')
+            ->name('draf.pdf');
+        Route::get('draf/{draf}/docx', [LetterPdfController::class, 'downloadDocx'])
+            ->whereNumber('draf')
+            ->name('draf.docx');
 
         // Draf Surat Keluar (Sekretaris)
         Route::resource('draf', OutgoingLetterController::class);
