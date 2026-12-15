@@ -1,0 +1,125 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\User;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Auth;
+use Modules\DokumenAset\Models\Aset;
+use Modules\DokumenAset\Models\AssetCondition;
+use Modules\DokumenAset\Models\AssetType;
+
+class AsetDummySeeder extends Seeder
+{
+    private const TETAP = 'Aset Tetap';
+    private const HABIS = 'Habis Pakai';
+    private const DIGITAL = 'Digital';
+
+    private const BAIK = 'Baik';
+    private const RUSAK = 'Rusak';
+    private const HILANG = 'Hilang';
+
+    /**
+     * Tambah baris baru hanya di akhir, karena nomor DMY-xxx mengikuti urutan.
+     * 'ubah' dijalankan setelah aset dicatat, supaya riwayatnya terbentuk.
+     */
+    private const DATA = [
+        ['nama' => 'Proyektor Epson', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2024-02-12', 'keterangan' => 'Dipakai untuk rapat dan kajian'],
+        ['nama' => 'Laptop Sekretariat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2023-08-03', 'keterangan' => 'Untuk administrasi surat'],
+        ['nama' => 'Printer Canon', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2024-05-20', 'keterangan' => null, 'ubah' => ['kondisi' => self::RUSAK]],
+        ['nama' => 'Meja Rapat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 2, 'perolehan' => '2022-11-15', 'keterangan' => 'Ruang sekretariat'],
+        ['nama' => 'Kursi Lipat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 40, 'perolehan' => '2022-11-15', 'keterangan' => 'Untuk kegiatan', 'ubah' => ['jumlah' => 38]],
+        ['nama' => 'Lemari Arsip', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 3, 'perolehan' => '2023-01-09', 'keterangan' => 'Penyimpanan dokumen'],
+        ['nama' => 'Sound System Portable', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2024-07-28', 'keterangan' => null],
+        ['nama' => 'Mikrofon Wireless', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 2, 'perolehan' => '2024-07-28', 'keterangan' => 'Satu set dengan receiver', 'ubah' => ['kondisi' => self::HILANG, 'jumlah' => 1]],
+        ['nama' => 'Papan Tulis', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2023-03-17', 'keterangan' => null],
+        ['nama' => 'Kamera DSLR', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2025-04-05', 'keterangan' => 'Dokumentasi kegiatan'],
+        ['nama' => 'Tenda Lipat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 2, 'perolehan' => '2026-02-14', 'keterangan' => 'Untuk kegiatan luar ruangan'],
+        ['nama' => 'Kertas HVS A4', 'jenis' => self::HABIS, 'kondisi' => self::BAIK, 'jumlah' => 20, 'perolehan' => '2026-09-01', 'keterangan' => 'Dalam rim', 'ubah' => ['jumlah' => 12]],
+        ['nama' => 'Beras Zakat Fitrah', 'jenis' => self::HABIS, 'kondisi' => self::BAIK, 'jumlah' => 250, 'perolehan' => '2026-03-20', 'keterangan' => 'Dalam kg. Diterima lalu dibagikan kepada penerima', 'ubah' => ['jumlah' => 0]],
+        ['nama' => 'Lisensi Microsoft 365', 'jenis' => self::DIGITAL, 'kondisi' => self::BAIK, 'jumlah' => null, 'perolehan' => '2025-01-10', 'keterangan' => 'Langganan tahunan sekretariat'],
+        ['nama' => 'Arsip Foto Kegiatan', 'jenis' => self::DIGITAL, 'kondisi' => self::BAIK, 'jumlah' => null, 'perolehan' => '2024-12-31', 'keterangan' => 'Disimpan di penyimpanan daring'],
+        ['nama' => 'Bendera Lama (salah input)', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 4, 'perolehan' => '2025-09-01', 'keterangan' => 'Dicatat dobel, dihapus karena kesalahan input', 'ubah' => ['hapus' => true]],
+    ];
+
+    public function run(): void
+    {
+        $jenis = AssetType::pluck('id', 'name');
+        $kondisi = AssetCondition::pluck('id', 'name');
+
+        // Dicatat atas nama Bidang Administrasi, karena yang boleh ubah hanya pencatatnya
+        $pencatat = User::whereHas('roles', fn ($q) => $q->where('slug', 'bidang_administrasi'))
+            ->orderBy('id')
+            ->first();
+
+        if ($jenis->isEmpty() || $kondisi->isEmpty() || $pencatat === null) {
+            $this->command?->error('Jenis aset, kondisi aset, atau user masih kosong. Jalankan seeder utamanya dulu (php artisan migrate:fresh --seed).');
+
+            return;
+        }
+
+        $dibuat = 0;
+
+        // Supaya riwayat mencatat pelaku yang benar, bukan "Sistem"
+        Auth::setUser($pencatat);
+
+        try {
+            foreach (self::DATA as $i => $baris) {
+                // Awalan DMY supaya tidak menimpa data asli
+                $nomor = sprintf('DMY-%03d', $i + 1);
+
+                if (Aset::where('inventory_number', $nomor)->exists()) {
+                    continue;
+                }
+
+                $aset = new Aset([
+                    'inventory_number' => $nomor,
+                    'name' => $baris['nama'],
+                    'asset_type_id' => $jenis[$baris['jenis']],
+                    'asset_condition_id' => $kondisi[$baris['kondisi']],
+                    'acquired_at' => $baris['perolehan'],
+                    'quantity' => $baris['jumlah'],
+                    'description' => $baris['keterangan'],
+                    'status' => Aset::STATUS_TERCATAT,
+                ]);
+                $aset->created_by = $pencatat->id;
+                $aset->save();
+
+                $this->terapkanPerubahan($aset, $baris['ubah'] ?? [], $kondisi);
+                $dibuat++;
+            }
+        } finally {
+            Auth::forgetUser();
+        }
+
+        $this->command?->info("{$dibuat} aset dummy baru dibuat (yang sudah ada dilewati).");
+    }
+
+    private function terapkanPerubahan(Aset $aset, array $ubah, Collection $kondisi): void
+    {
+        if ($ubah === []) {
+            return;
+        }
+
+        // Soft delete lewat status, sama seperti di controller
+        if (($ubah['hapus'] ?? false) === true) {
+            $aset->update(['status' => Aset::STATUS_DIHAPUS]);
+
+            return;
+        }
+
+        if (isset($ubah['kondisi'])) {
+            $aset->asset_condition_id = $kondisi[$ubah['kondisi']];
+        }
+
+        if (array_key_exists('jumlah', $ubah)) {
+            $aset->quantity = $ubah['jumlah'];
+        }
+
+        if ($aset->isDirty()) {
+            $aset->status = Aset::STATUS_DIPERBARUI;
+            $aset->save();
+        }
+    }
+}
