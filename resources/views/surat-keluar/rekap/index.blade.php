@@ -220,6 +220,7 @@
                                 <th class="px-5 py-3">Tgl Surat</th>
                                 <th class="px-5 py-3">Tgl Disetujui</th>
                                 <th class="px-5 py-3">Status</th>
+                                <th class="px-5 py-3 text-right">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-stone-line bg-white">
@@ -258,6 +259,20 @@
                                         <span class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $statusStyles[$letter->status] ?? 'bg-stone-soft text-ink-muted' }}">
                                             {{ $statusLabels[$letter->status] ?? $letter->status_label }}
                                         </span>
+                                    </td>
+                                    <td class="px-5 py-4 align-top whitespace-nowrap text-right space-x-3">
+                                        <a href="{{ route('surat-keluar.draf.show', $letter) }}"
+                                           class="text-xs font-semibold text-pine hover:underline">Detail</a>
+                                        @can('downloadPdf', $letter)
+                                            @if ($letter->isApprovedOrFinal())
+                                                @if ($letter->letter_template_id)
+                                                    <a href="{{ route('surat-keluar.draf.docx', $letter) }}"
+                                                       class="text-xs font-semibold text-ink hover:underline">DOCX</a>
+                                                @endif
+                                                <a href="{{ route('surat-keluar.draf.pdf', $letter) }}"
+                                                   class="text-xs font-semibold text-pine-deep hover:underline">PDF</a>
+                                            @endif
+                                        @endcan
                                     </td>
                                 </tr>
                             @endforeach

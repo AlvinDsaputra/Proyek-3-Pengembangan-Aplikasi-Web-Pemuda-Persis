@@ -2,7 +2,7 @@
     <x-slot name="header">Buat Surat Keluar</x-slot>
 
     <div class="py-4">
-        <div class="max-w-4xl mx-auto">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             <div class="bg-white shadow-sm border border-stone-line/80 rounded-xl p-6">
                 <form method="POST" action="{{ route('surat-keluar.draf.store') }}" id="form-surat" class="space-y-5">
                     @csrf
@@ -101,6 +101,7 @@
 
                     <div class="flex justify-end gap-2 pt-2">
                         <a href="{{ route('surat-keluar.draf.index') }}"
+                           data-clear-draft
                            class="px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors">
                             Batal
                         </a>
@@ -111,11 +112,16 @@
                     </div>
                 </form>
             </div>
+
+            <div style="position: sticky; top: 1rem;">
+                @include('surat-keluar.draf._preview-panel', ['live' => true])
+            </div>
         </div>
     </div>
 
     @include('surat-keluar.draf._template-fields-script', [
         'initialTemplateId' => old('letter_template_id'),
         'initialValues'     => old('variables_data', []),
+        'autosaveKey'       => 'surat_keluar_create_draft',
     ])
 </x-app-layout>

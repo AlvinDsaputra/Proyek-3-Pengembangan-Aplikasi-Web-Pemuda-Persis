@@ -21,23 +21,41 @@
         {{-- Card Detail Utama --}}
         <article class="surface-card overflow-hidden">
             {{-- Header Banner --}}
-            <div class="border-b border-stone-line bg-gradient-to-br from-pine to-pine-deep p-6 text-white sm:p-8">
-                <div class="flex flex-wrap items-center gap-2.5">
+            <div class="relative overflow-hidden border-b border-stone-line bg-gradient-to-br from-pine to-pine-deep p-6 text-white sm:p-8 {{ $activity->bannerUrl() ? 'min-h-[220px]' : '' }}">
+                @if ($activity->bannerUrl())
+                    <img
+                        src="{{ $activity->bannerUrl() }}"
+                        alt=""
+                        aria-hidden="true"
+                        data-activity-banner
+                        class="absolute inset-0 h-full w-full object-cover"
+                    >
+                    <div class="absolute inset-0 bg-gradient-to-r from-pine/95 via-pine/85 to-pine/40" aria-hidden="true"></div>
+                @endif
+
+                <div class="relative flex flex-wrap items-center gap-2.5">
                     <span class="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-pine-text">
                         {{ $activity->department?->name ?? 'Bidang Umum' }}
                     </span>
                     <span class="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1 text-xs font-semibold text-brand-ink">
                         <span class="h-1.5 w-1.5 rounded-full bg-brand"></span>
-                        Status: {{ $activity->statusLabel() }}
+                        Status: {{ $activity->registrationStatusLabel() }}
                     </span>
                 </div>
 
-                <h1 class="mt-4 text-2xl font-bold leading-snug text-white sm:text-3xl">
+                <h1 class="relative mt-4 text-2xl font-bold leading-snug text-white sm:text-3xl">
                     {{ $activity->name }}
                 </h1>
             </div>
 
             {{-- Konten Detail --}}
+            @php
+                $primarySession = $activity->sessions->first();
+                $displayStart = $primarySession?->start_datetime ?? $activity->start_datetime;
+                $displayEnd = $primarySession?->end_datetime ?? $activity->end_datetime;
+                $displayLocation = $primarySession?->location
+                    ?: ($primarySession?->mode === 'online' ? 'Daring (online)' : $activity->location);
+            @endphp
             <div class="grid grid-cols-1 gap-6 p-6 sm:p-8 lg:grid-cols-3">
                 {{-- Kolom Kiri: Deskripsi --}}
                 <div class="space-y-4 lg:col-span-2">
@@ -99,20 +117,26 @@
                         <div>
                             <dt class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Waktu Pelaksanaan</dt>
                             <dd class="mt-1 font-semibold text-ink">
-                                {{ $activity->start_datetime->locale('id')->translatedFormat('l, d F Y') }}
+                                {{ $displayStart->locale('id')->translatedFormat('l, d F Y') }}
                             </dd>
                             <dd class="text-ink-muted">
-                                Pukul {{ $activity->start_datetime->format('H:i') }}
-                                @if ($activity->end_datetime)
-                                    &ndash; {{ $activity->end_datetime->format('H:i') }}
+                                Pukul {{ $displayStart->format('H:i') }}
+                                @if ($displayEnd)
+                                    &ndash; {{ $displayEnd->format('H:i') }}
                                 @endif
                                 WIB
+                            </dd>
+                            <dd class="mt-1 text-xs text-ink-muted">
+                                {{ $primarySession?->modeLabel() ?? 'Mode belum ditetapkan' }}
+                                @if ($activity->sessions->count() > 1)
+                                    · {{ $activity->sessions->count() }} sesi
+                                @endif
                             </dd>
                         </div>
 
                         <div>
                             <dt class="text-xs font-semibold uppercase tracking-wider text-ink-muted">Lokasi</dt>
-                            <dd class="mt-1 font-medium text-ink">{{ $activity->location }}</dd>
+                            <dd class="mt-1 font-medium text-ink">{{ $displayLocation }}</dd>
                         </div>
 
                         <div>

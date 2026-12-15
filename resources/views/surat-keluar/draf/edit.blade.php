@@ -4,9 +4,9 @@
     @php $currentTemplateId = old('letter_template_id', $letter->letter_template_id); @endphp
 
     <div class="py-4">
-        <div class="max-w-4xl mx-auto">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
             <div class="bg-white shadow-sm border border-stone-line/80 rounded-xl p-6">
-                <form method="POST" action="{{ route('surat-keluar.draf.update', $letter) }}" class="space-y-5">
+                <form method="POST" action="{{ route('surat-keluar.draf.update', $letter) }}" id="form-surat" class="space-y-5">
                     @csrf
                     @method('PUT')
 
@@ -113,6 +113,10 @@
                         </button>
                     </div>
                 </form>
+            </div>
+
+            <div style="position: sticky; top: 1rem;">
+                @include('surat-keluar.draf._preview-panel', ['live' => true, 'letterId' => $letter->id])
             </div>
         </div>
     </div>
