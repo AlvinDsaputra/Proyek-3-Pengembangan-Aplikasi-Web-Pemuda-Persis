@@ -46,4 +46,35 @@ class OutgoingLetterPolicy
             && $letter->created_by === $user->id
             && $letter->isEditable();
     }
+
+    public function previewDraft(User $user): bool
+    {
+        return $user->hasPermission('surat.draft.create')
+            || $user->hasPermission('surat.draft.edit');
+    }
+
+    public function preview(User $user, OutgoingLetter $letter): bool
+    {
+        if ($user->hasPermission('surat.approval.approve')) {
+            return true;
+        }
+
+        if ($user->hasPermission('surat.draft.create') || $user->hasPermission('surat.draft.edit')) {
+            return $letter->created_by === $user->id;
+        }
+
+        return false;
+    }
+
+    /**
+     * Unduh PDF surat final (DEV-07, AC-15): hanya Sekretaris dan Ketua PD.
+     * Pengecekan status disetujui (BR-05, AC-16) dilakukan di controller/service
+     * agar pengguna menerima pesan error bisnis yang jelas.
+     */
+    public function downloadPdf(User $user, OutgoingLetter $letter): bool
+    {
+        return $user->hasPermission('surat.approval.approve')
+            || $user->hasPermission('surat.draft.create')
+            || $user->hasPermission('surat.draft.edit');
+    }
 }
