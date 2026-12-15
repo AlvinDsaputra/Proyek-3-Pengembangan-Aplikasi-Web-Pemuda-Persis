@@ -12,7 +12,6 @@ use Modules\SuratKeluar\Models\OutgoingLetter;
 use Modules\SuratKeluar\Services\OutgoingLetterRecapExcelService;
 use Modules\SuratKeluar\Services\OutgoingLetterRecapService;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OutgoingLetterRecapController extends Controller
 {
@@ -57,39 +56,6 @@ class OutgoingLetterRecapController extends Controller
             ->setOption('isPhpEnabled', false)
             ->download($filename)
             ->header('Cache-Control', 'private, no-store, max-age=0');
-    }
-
-    public function exportCsv(OutgoingLetterRecapRequest $request): StreamedResponse
-    {
-        $csv = $this->recapService->buildCsvExport($request->validated());
-
-        return response()->streamDownload(function () use ($csv): void {
-            $handle = fopen('php://output', 'w');
-            if ($handle === false) {
-                return;
-            }
-
-            $delimiter = $csv['delimiter'] ?? ';';
-
-            // UTF-8 BOM + delimiter titik koma (;) agar Excel lokal Indonesia memisahkan kolom otomatis dengan rapi.
-            fwrite($handle, "\xEF\xBB\xBF");
-
-            foreach ($csv['metaRows'] ?? [] as $metaRow) {
-                fputcsv($handle, $metaRow, $delimiter, '"', '', "\r\n");
-            }
-
-            fputcsv($handle, $csv['headers'], $delimiter, '"', '', "\r\n");
-
-            foreach ($csv['rows'] as $row) {
-                fputcsv($handle, $row, $delimiter, '"', '', "\r\n");
-            }
-
-            fclose($handle);
-        }, $csv['filename'], [
-            'Content-Type'           => 'text/csv; charset=UTF-8',
-            'Cache-Control'          => 'private, no-store, max-age=0',
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
     }
 
     public function exportExcel(OutgoingLetterRecapRequest $request): Response
