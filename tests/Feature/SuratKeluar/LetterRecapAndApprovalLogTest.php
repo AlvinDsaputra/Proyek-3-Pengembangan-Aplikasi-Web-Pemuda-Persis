@@ -116,6 +116,13 @@ class LetterRecapAndApprovalLogTest extends TestCase
 
         $pdf->assertOk();
         $pdf->assertHeader('Content-Type', 'application/pdf');
+
+        $excel = $this->actingAs($sekretaris)
+            ->get(route('surat-keluar.rekap.excel'));
+
+        $excel->assertOk();
+        $excel->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $this->assertStringStartsWith('PK', $excel->getContent());
     }
 
     public function test_sekretaris_and_ketua_can_view_and_filter_recap_and_summary(): void
@@ -162,6 +169,58 @@ class LetterRecapAndApprovalLogTest extends TestCase
         $ketuaResponse->assertHeader('Content-Type', 'application/pdf');
     }
 
+    public function test_recap_excel_export_produces_valid_styled_xlsx_with_merges_and_filters(): void
+    {
+        $sekretaris = $this->createUserWithRole('sekretaris');
+        $ketua = $this->createUserWithRole('ketua');
+        $data = $this->seedSampleLetters($sekretaris, $ketua);
+
+        $data['letterApproved']->update(['subject' => '=HYPERLINK("http://bad") Undangan Rapat']);
+
+        $response = $this->actingAs($sekretaris)
+            ->get(route('surat-keluar.rekap.excel', ['letter_type_id' => $data['undangan']->id]));
+
+        $response->assertOk();
+        $response->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $binary = $response->getContent();
+        $this->assertStringStartsWith('PK', $binary);
+
+        $tmp = tempnam(sys_get_temp_dir(), 'test_xlsx_');
+        file_put_contents($tmp, $binary);
+
+        try {
+            $zip = new \ZipArchive();
+            $this->assertTrue($zip->open($tmp) === true);
+
+            $sheet1 = $zip->getFromName('xl/worksheets/sheet1.xml');
+            $sheet2 = $zip->getFromName('xl/worksheets/sheet2.xml');
+            $styles = $zip->getFromName('xl/styles.xml');
+            $zip->close();
+
+            $this->assertIsString($sheet1);
+            $this->assertIsString($sheet2);
+            $this->assertIsString($styles);
+
+            $this->assertStringContainsString('REKAPITULASI SURAT KELUAR', $sheet1);
+            $this->assertStringContainsString('<mergeCell ref="A1:J1"/>', $sheet1);
+            $this->assertStringContainsString('<mergeCell ref="A2:J2"/>', $sheet1);
+            $this->assertStringContainsString('<mergeCell ref="A3:J3"/>', $sheet1);
+            $this->assertStringContainsString('001/I.2/JJ-C.6/XI/2026', $sheet1);
+            $this->assertStringContainsString('&apos;=HYPERLINK(', $sheet1);
+            $this->assertStringNotContainsString('Surat Tugas Delegasi Musda', $sheet1);
+            $this->assertStringContainsString('RINGKASAN SURAT KELUAR PER JENIS', $sheet2);
+            $this->assertStringContainsString('SUM(D5:D', $sheet2);
+        } finally {
+            @unlink($tmp);
+        }
+
+        $this->actingAs($ketua)
+            ->get(route('surat-keluar.rekap.excel'))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    }
+
     public function test_authorization_matrix_for_recap_pdf_and_approval_logs_ac18(): void
     {
         $admin = $this->createUserWithRole('superadmin');
@@ -174,12 +233,14 @@ class LetterRecapAndApprovalLogTest extends TestCase
         foreach ([$bidangAdmin, $anggota] as $blocked) {
             $this->actingAs($blocked)->get(route('surat-keluar.rekap.index'))->assertForbidden();
             $this->actingAs($blocked)->get(route('surat-keluar.rekap.pdf'))->assertForbidden();
+            $this->actingAs($blocked)->get(route('surat-keluar.rekap.excel'))->assertForbidden();
             $this->actingAs($blocked)->get(route('surat-keluar.approval-logs.index'))->assertForbidden();
         }
 
-        // Admin tidak boleh akses rekap maupun ekspor PDF, tetapi boleh melihat log persetujuan (AC-18 & RPT-03).
+        // Admin tidak boleh akses rekap maupun ekspor PDF/Excel, tetapi boleh melihat log persetujuan (AC-18 & RPT-03).
         $this->actingAs($admin)->get(route('surat-keluar.rekap.index'))->assertForbidden();
         $this->actingAs($admin)->get(route('surat-keluar.rekap.pdf'))->assertForbidden();
+        $this->actingAs($admin)->get(route('surat-keluar.rekap.excel'))->assertForbidden();
         $this->actingAs($admin)->get(route('surat-keluar.approval-logs.index'))->assertOk();
 
         // Sekretaris & Ketua PD boleh mengakses log persetujuan.

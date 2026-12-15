@@ -9,6 +9,7 @@ use Modules\SharedCore\Models\OrganizationalPeriod;
 use Modules\SuratKeluar\Http\Requests\OutgoingLetterRecapRequest;
 use Modules\SuratKeluar\Models\LetterType;
 use Modules\SuratKeluar\Models\OutgoingLetter;
+use Modules\SuratKeluar\Services\OutgoingLetterRecapExcelService;
 use Modules\SuratKeluar\Services\OutgoingLetterRecapService;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -16,6 +17,7 @@ class OutgoingLetterRecapController extends Controller
 {
     public function __construct(
         private readonly OutgoingLetterRecapService $recapService,
+        private readonly OutgoingLetterRecapExcelService $excelService,
     ) {}
 
     public function index(OutgoingLetterRecapRequest $request): View
@@ -54,5 +56,18 @@ class OutgoingLetterRecapController extends Controller
             ->setOption('isPhpEnabled', false)
             ->download($filename)
             ->header('Cache-Control', 'private, no-store, max-age=0');
+    }
+
+    public function exportExcel(OutgoingLetterRecapRequest $request): Response
+    {
+        $data = $this->recapService->buildRecapData($request->validated(), true);
+        $workbook = $this->excelService->build($data);
+
+        return response($workbook['content'], 200, [
+            'Content-Type'           => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition'    => 'attachment; filename="'.$workbook['filename'].'"',
+            'Cache-Control'          => 'private, no-store, max-age=0',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 }
