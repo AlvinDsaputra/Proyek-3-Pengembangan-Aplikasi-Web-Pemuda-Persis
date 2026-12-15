@@ -114,9 +114,10 @@ Route::middleware('auth')->group(function () {
         Route::resource('draf', OutgoingLetterController::class);
         Route::patch('draf/{draf}/submit', [OutgoingLetterController::class, 'submit'])->name('draf.submit');
 
-        // Rekapitulasi & Ekspor PDF/CSV Surat Keluar (Sekretaris & Ketua PD — DEV-08)
+        // Rekapitulasi & Ekspor PDF/Excel/CSV Surat Keluar (Sekretaris & Ketua PD — DEV-08)
         Route::get('rekap', [OutgoingLetterRecapController::class, 'index'])->name('rekap.index');
         Route::get('rekap/pdf', [OutgoingLetterRecapController::class, 'exportPdf'])->name('rekap.pdf');
+        Route::get('rekap/excel', [OutgoingLetterRecapController::class, 'exportExcel'])->name('rekap.excel');
         Route::get('rekap/csv', [OutgoingLetterRecapController::class, 'exportCsv'])->name('rekap.csv');
 
         // Log Persetujuan Surat (Sekretaris, Ketua PD, & Admin — DEV-08)

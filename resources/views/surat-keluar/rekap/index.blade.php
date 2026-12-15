@@ -11,6 +11,7 @@
         ];
         $exportQuery = request()->only(['period_id', 'month', 'year', 'letter_type_id', 'status', 'search']);
         $exportPdfUrl = route('surat-keluar.rekap.pdf', $exportQuery);
+        $exportExcelUrl = route('surat-keluar.rekap.excel', $exportQuery);
         $exportCsvUrl = route('surat-keluar.rekap.csv', $exportQuery);
     @endphp
 
@@ -19,17 +20,27 @@
             <div>
                 <h2 class="text-xl font-bold tracking-tight text-ink">Rekapitulasi Surat Keluar</h2>
                 <p class="mt-1 text-sm text-ink-muted">
-                    Ringkasan jumlah surat per jenis (RPT-02) serta tabel rekapitulasi yang dapat difilter dan diekspor ke PDF atau CSV (RPT-01).
+                    Ringkasan jumlah surat per jenis (RPT-02) serta tabel rekapitulasi yang dapat difilter dan diekspor ke PDF, Excel, atau CSV (RPT-01).
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
                 <a
+                    href="{{ $exportExcelUrl }}"
+                    class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-pine/30 bg-white px-4 py-2.5 text-sm font-semibold text-pine transition-[transform,border-color,background-color] duration-150 ease-spring hover:-translate-y-0.5 hover:border-brand hover:bg-brand-soft/60 hover:text-brand-ink active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                >
+                    <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span>Ekspor Excel</span>
+                </a>
+
+                <a
                     href="{{ $exportCsvUrl }}"
                     class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-stone-line bg-white px-4 py-2.5 text-sm font-semibold text-ink transition-[transform,border-color,background-color] duration-150 ease-spring hover:-translate-y-0.5 hover:border-brand/40 hover:bg-alabaster hover:text-brand-ink active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
                 >
                     <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                     </svg>
                     <span>Ekspor CSV</span>
                 </a>
