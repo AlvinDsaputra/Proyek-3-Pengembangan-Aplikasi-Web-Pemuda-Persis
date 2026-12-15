@@ -90,6 +90,47 @@
             : null;
         $viewData['signatureHistoryCount'] = $user->signatureImages()->count();
 
+        $viewData['recentNotifications'] = \Illuminate\Support\Facades\DB::table('notifications')
+            ->where('notifiable_type', \App\Models\User::class)
+            ->where('notifiable_id', $user->id)
+            ->orderByDesc('created_at')
+            ->limit(5)
+            ->get()
+            ->map(function ($row) {
+                $payload = json_decode((string) $row->data, true);
+                if (! is_array($payload)) {
+                    $payload = [];
+                }
+
+                return (object) [
+                    'id' => $row->id,
+                    'title' => (string) ($payload['title'] ?? 'Notifikasi'),
+                    'body' => (string) ($payload['message'] ?? $payload['body'] ?? ''),
+                    'url' => isset($payload['url']) && is_string($payload['url']) ? $payload['url'] : null,
+                    'read_at' => $row->read_at,
+                    'created_at' => $row->created_at ? \Illuminate\Support\Carbon::parse($row->created_at) : null,
+                ];
+            });
+
+        $viewData['unreadNotificationCount'] = \Illuminate\Support\Facades\DB::table('notifications')
+            ->where('notifiable_type', \App\Models\User::class)
+            ->where('notifiable_id', $user->id)
+            ->whereNull('read_at')
+            ->count();
+
+        if ($slug === 'ketua') {
+            $viewData['pendingApprovalCount'] = \Modules\SuratKeluar\Models\OutgoingLetter::query()
+                ->where('status', 'pending_approval')
+                ->count();
+            $viewData['pendingApprovalLetters'] = \Modules\SuratKeluar\Models\OutgoingLetter::query()
+                ->with(['letterType:id,code,name', 'createdBy:id,name'])
+                ->where('status', 'pending_approval')
+                ->orderByDesc('submitted_at')
+                ->orderByDesc('id')
+                ->limit(5)
+                ->get();
+        }
+
         if ($slug === 'sekretaris') {
             $viewData['hasOrganizationStamp'] = \Illuminate\Support\Facades\DB::table('organization_profiles')
                 ->whereNotNull('stamp_path')

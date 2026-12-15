@@ -264,7 +264,7 @@
             </div>
         </section>
 
-        <div class="min-w-0 lg:col-span-5">
+        <div class="min-w-0 space-y-6 lg:col-span-5">
             @include('shared-core::dashboard.partials.signature-status-card', [
                 'cardTitle' => 'Tanda Tangan Sekretaris',
                 'user' => $user,
@@ -274,6 +274,63 @@
                 'signatureHistoryCount' => $signatureHistoryCount,
                 'compact' => true,
             ])
+
+            @php
+                $recentNotifications = $recentNotifications ?? collect();
+                $unreadNotificationCount = (int) ($unreadNotificationCount ?? 0);
+            @endphp
+
+            <section aria-label="Notifikasi terbaru" class="surface-card overflow-hidden">
+                <div class="flex items-center justify-between gap-3 border-b border-stone-line px-5 py-3.5">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-sm font-semibold text-ink">Notifikasi Terbaru</h2>
+                        @if ($unreadNotificationCount > 0)
+                            <span class="rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-bold tabular-nums text-brand-ink">
+                                {{ $unreadNotificationCount }} baru
+                            </span>
+                        @endif
+                    </div>
+
+                    @if (Route::has('notifications.index'))
+                        <a
+                            href="{{ route('notifications.index') }}"
+                            class="inline-flex min-h-[44px] items-center text-xs font-semibold text-brand-ink hover:underline"
+                        >
+                            Semua
+                        </a>
+                    @endif
+                </div>
+
+                @if ($recentNotifications->isEmpty())
+                    <div class="px-5 py-6 text-center">
+                        <p class="text-xs font-medium text-ink-muted">Belum ada notifikasi persetujuan atau revisi surat.</p>
+                    </div>
+                @else
+                    <div class="divide-y divide-stone-line">
+                        @foreach ($recentNotifications as $notif)
+                            <form method="POST" action="{{ route('notifications.read', $notif->id) }}">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    class="flex min-h-[48px] w-full items-start gap-3 px-5 py-3.5 text-left transition-colors duration-150 hover:bg-alabaster/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand {{ is_null($notif->read_at) ? 'bg-brand-soft/30' : '' }}"
+                                >
+                                    <span
+                                        class="mt-1.5 h-2 w-2 shrink-0 rounded-full {{ is_null($notif->read_at) ? 'bg-brand' : 'bg-stone-line' }}"
+                                        aria-hidden="true"
+                                    ></span>
+                                    <span class="min-w-0 flex-1">
+                                        <span class="block text-xs font-semibold text-ink">{{ $notif->title }}</span>
+                                        <span class="mt-0.5 block line-clamp-2 text-xs text-ink-muted">{{ $notif->body }}</span>
+                                        @if ($notif->created_at)
+                                            <span class="mt-1 block text-[11px] text-ink-muted">{{ $notif->created_at->diffForHumans() }}</span>
+                                        @endif
+                                    </span>
+                                </button>
+                            </form>
+                        @endforeach
+                    </div>
+                @endif
+            </section>
         </div>
     </div>
 </div>

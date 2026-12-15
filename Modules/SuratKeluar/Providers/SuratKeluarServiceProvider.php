@@ -11,6 +11,7 @@ use Modules\SuratKeluar\Models\LetterTemplate;
 use Modules\SuratKeluar\Models\LetterType;
 use Modules\SuratKeluar\Models\LetterVariable;
 use Modules\SuratKeluar\Models\OutgoingLetter;
+use Modules\SuratKeluar\Observers\OutgoingLetterObserver;
 use Modules\SuratKeluar\Policies\LetterMasterPolicy;
 use Modules\SuratKeluar\Policies\OutgoingLetterPolicy;
 
@@ -26,6 +27,8 @@ class SuratKeluarServiceProvider extends ServiceProvider
         Gate::policy(LetterVariable::class, LetterMasterPolicy::class);
         Gate::policy(HijriMonth::class, LetterMasterPolicy::class);
         Gate::policy(OutgoingLetter::class, OutgoingLetterPolicy::class);
+
+        OutgoingLetter::observe(OutgoingLetterObserver::class);
 
         Gate::define('surat-recap', function (User $user): bool {
             if ($user->is_active === false) {

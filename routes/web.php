@@ -12,6 +12,7 @@ use Modules\Kegiatan\Http\Controllers\ActivityManagementController;
 use Modules\Kegiatan\Http\Controllers\ActivityRegistrationController;
 use Modules\Kegiatan\Http\Controllers\ActivityReportController;
 use Modules\Kegiatan\Http\Controllers\PublicActivityController;
+use Modules\SharedCore\Http\Controllers\NotificationController;
 use Modules\SharedCore\Http\Controllers\OrganizationalPeriodController;
 use Modules\SharedCore\Http\Controllers\OrganizationProfileController;
 use Modules\SharedCore\Http\Controllers\SignatureController;
@@ -25,6 +26,7 @@ use Modules\SuratKeluar\Http\Controllers\LetterPreviewController;
 use Modules\SuratKeluar\Http\Controllers\LetterTemplateController;
 use Modules\SuratKeluar\Http\Controllers\LetterTypeController;
 use Modules\SuratKeluar\Http\Controllers\LetterVariableController;
+use Modules\SuratKeluar\Http\Controllers\OutgoingLetterApprovalController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
 
@@ -89,6 +91,13 @@ Route::get('/dashboard', function () {
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+    // Notifikasi In-App (FR-04)
+    Route::prefix('notifikasi')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::post('/{notification}/baca', [NotificationController::class, 'read'])->name('read');
+        Route::patch('/baca-semua', [NotificationController::class, 'markAllRead'])->name('read-all');
+    });
     // Surat Keluar — Master Jenis Surat, Kode Tujuan, & Template (DEV-02)
     Route::prefix('surat-keluar')->name('surat-keluar.')->group(function () {
         // Endpoint JSON Fetch Template (dapat diakses oleh Sekretaris maupun Bidang Administrasi)

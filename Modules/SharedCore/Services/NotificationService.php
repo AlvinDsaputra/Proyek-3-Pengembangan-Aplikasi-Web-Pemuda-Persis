@@ -3,19 +3,13 @@
 namespace Modules\SharedCore\Services;
 
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Modules\SharedCore\Models\Role;
+use Illuminate\Support\Str;
+use Throwable;
 
 class NotificationService
 {
-    /**
-     * Kirim notifikasi ke satu pengguna.
-     *
-     * @param string      $type    Contoh: 'surat_pending', 'surat_approved', 'dokumen_uploaded'
-     * @param string      $message Teks notifikasi (bahasa Indonesia)
-     * @param string|null $url     URL relatif tujuan saat notifikasi diklik (opsional)
-     * @param array       $data    Data tambahan bebas (opsional)
-     */
     public static function send(
         User $recipient,
         string $type,
@@ -23,24 +17,41 @@ class NotificationService
         ?string $url = null,
         array $data = []
     ): void {
-        // TODO: Implementasi penuh — simpan ke tabel notifications
-        // Gunakan setelah migration 000013 (create_notifications_table) dijalankan
+        $payload = array_merge($data, [
+            'type'    => $type,
+            'message' => $message,
+            'url'     => self::sanitizeInternalUrl($url),
+        ]);
+
+        try {
+            DB::table('notifications')->insert([
+                'id'              => (string) Str::uuid(),
+                'type'            => $type,
+                'notifiable_type' => User::class,
+                'notifiable_id'   => $recipient->id,
+                'data'            => json_encode($payload, JSON_UNESCAPED_UNICODE),
+                'read_at'         => null,
+                'created_at'      => now(),
+                'updated_at'      => now(),
+            ]);
+        } catch (Throwable $exception) {
+            Log::channel('daily')->warning('[NOTIFICATION_DB_FAILED]', [
+                'recipient_id' => $recipient->id,
+                'type'         => $type,
+                'error'        => $exception->getMessage(),
+            ]);
+        }
 
         Log::channel('daily')->info('[NOTIFICATION]', [
             'recipient_id'   => $recipient->id,
             'recipient_name' => $recipient->name,
             'type'           => $type,
             'message'        => $message,
-            'url'            => $url,
+            'url'            => $payload['url'],
             'data'           => $data,
         ]);
     }
 
-    /**
-     * Kirim notifikasi ke semua pengguna dengan role tertentu.
-     *
-     * @param string $roleSlug Slug role tujuan (contoh: 'ketua', 'sekretaris')
-     */
     public static function sendToRole(
         string $roleSlug,
         string $type,
@@ -48,14 +59,35 @@ class NotificationService
         ?string $url = null,
         array $data = []
     ): void {
-        // TODO: Implementasi penuh — query user_roles, kirim ke masing-masing
+        $recipients = User::query()
+            ->where('is_active', true)
+            ->whereHas('roles', fn ($q) => $q->where('slug', $roleSlug))
+            ->get();
 
-        Log::channel('daily')->info('[NOTIFICATION_ROLE]', [
-            'role'    => $roleSlug,
-            'type'    => $type,
-            'message' => $message,
-            'url'     => $url,
-            'data'    => $data,
-        ]);
+        foreach ($recipients as $recipient) {
+            self::send($recipient, $type, $message, $url, $data);
+        }
+
+        if ($recipients->isEmpty()) {
+            Log::channel('daily')->info('[NOTIFICATION_ROLE_EMPTY]', [
+                'role'    => $roleSlug,
+                'type'    => $type,
+                'message' => $message,
+            ]);
+        }
+    }
+
+    public static function sanitizeInternalUrl(?string $url): ?string
+    {
+        if (! is_string($url)) {
+            return null;
+        }
+
+        $trimmed = trim($url);
+        if ($trimmed === '' || ! str_starts_with($trimmed, '/') || str_starts_with($trimmed, '//')) {
+            return null;
+        }
+
+        return $trimmed;
     }
 }
