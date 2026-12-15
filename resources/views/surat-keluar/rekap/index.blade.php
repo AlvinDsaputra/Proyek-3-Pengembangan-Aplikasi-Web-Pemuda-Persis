@@ -9,27 +9,41 @@
             'approved'         => 'bg-brand-soft text-brand-ink',
             'final'            => 'bg-pine/10 text-pine',
         ];
-        $exportUrl = route('surat-keluar.rekap.pdf', request()->only(['period_id', 'month', 'year', 'letter_type_id', 'status', 'search']));
+        $exportQuery = request()->only(['period_id', 'month', 'year', 'letter_type_id', 'status', 'search']);
+        $exportPdfUrl = route('surat-keluar.rekap.pdf', $exportQuery);
+        $exportExcelUrl = route('surat-keluar.rekap.excel', $exportQuery);
     @endphp
 
     <div class="mx-auto max-w-6xl space-y-6 pb-8">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
+        <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div class="min-w-0">
                 <h2 class="text-xl font-bold tracking-tight text-ink">Rekapitulasi Surat Keluar</h2>
                 <p class="mt-1 text-sm text-ink-muted">
-                    Ringkasan jumlah surat per jenis (RPT-02) serta tabel rekapitulasi yang dapat difilter dan diekspor ke PDF (RPT-01).
+                    Ringkasan jumlah surat per jenis (RPT-02) serta tabel rekapitulasi yang dapat difilter dan diekspor ke Excel atau PDF (RPT-01).
                 </p>
             </div>
 
-            <a
-                href="{{ $exportUrl }}"
-                class="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-[transform,background-color] duration-150 ease-spring hover:-translate-y-0.5 hover:bg-brand-hover active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-                <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-                <span>Ekspor PDF</span>
-            </a>
+            <div class="flex shrink-0 flex-nowrap items-center justify-end gap-2.5">
+                <a
+                    href="{{ $exportExcelUrl }}"
+                    class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-[transform,background-color] duration-150 ease-spring hover:-translate-y-0.5 hover:bg-brand-hover active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                >
+                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                    </svg>
+                    <span>Ekspor Excel</span>
+                </a>
+
+                <a
+                    href="{{ $exportPdfUrl }}"
+                    class="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-[transform,background-color] duration-150 ease-spring hover:-translate-y-0.5 hover:bg-brand-hover active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                >
+                    <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span>Ekspor PDF</span>
+                </a>
+            </div>
         </div>
 
         <section aria-label="Ringkasan surat per jenis" class="space-y-3">
