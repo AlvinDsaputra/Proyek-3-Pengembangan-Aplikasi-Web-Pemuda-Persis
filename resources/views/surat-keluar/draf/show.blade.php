@@ -10,6 +10,12 @@
                 </div>
             @endif
 
+            @if (session('error'))
+                <div class="p-4 bg-red-50 border border-red-200 text-red-700 text-sm rounded-xl">
+                    {{ session('error') }}
+                </div>
+            @endif
+
             {{-- Header card --}}
             <div class="bg-white shadow-sm border border-stone-line/80 rounded-xl p-6">
                 <div class="flex flex-wrap items-start justify-between gap-4">
@@ -93,12 +99,12 @@
                 <dl class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2 text-sm">
                     @foreach ($letter->variables_data as $key => $val)
                     @php $def = $variableDefs[$key] ?? null; @endphp
-                    <div @class(['md:col-span-2' => $def?->input_type === 'textarea'])>
+                    <div @class(['min-w-0', 'md:col-span-2' => $def?->input_type === 'textarea'])>
                         <dt class="text-xs text-gray-500">
                             {{ $def?->label ?? str_replace('_', ' ', $key) }}
                             <span class="font-mono text-gray-400">&#123;&#123;{{ $key }}&#125;&#125;</span>
                         </dt>
-                        <dd class="mt-0.5 text-ink whitespace-pre-line">{{ ($def ? $def->displayValue($val) : $val) ?: '—' }}</dd>
+                        <dd class="mt-0.5 text-ink whitespace-pre-line" style="overflow-wrap: anywhere; word-break: break-word;">{{ ($def ? $def->displayValue($val) : $val) ?: '—' }}</dd>
                     </div>
                     @endforeach
                 </dl>
@@ -113,12 +119,32 @@
             </div>
             @endif
 
+            {{-- Panel Pratinjau Surat (Sekretaris & Ketua PD — DEV-09) --}}
+            @if ($previewHtml ?? null)
+                @include('surat-keluar.draf._preview-panel', ['live' => false, 'initialHtml' => $previewHtml])
+            @endif
+
             {{-- Action buttons --}}
             <div class="flex flex-wrap gap-2 justify-end">
                 <a href="{{ route('surat-keluar.draf.index') }}"
                    class="px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors">
                     &larr; Kembali
                 </a>
+
+                @can('downloadPdf', $letter)
+                    @if ($letter->isApprovedOrFinal())
+                        @if ($letter->letter_template_id)
+                            <a href="{{ route('surat-keluar.draf.docx', $letter) }}"
+                               class="px-4 py-2 bg-white border border-pine text-pine text-sm font-medium rounded-xl hover:bg-pine/5 transition-colors">
+                                Unduh DOCX
+                            </a>
+                        @endif
+                        <a href="{{ route('surat-keluar.draf.pdf', $letter) }}"
+                           class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">
+                            Unduh PDF
+                        </a>
+                    @endif
+                @endcan
 
                 @can('update', $letter)
                     <a href="{{ route('surat-keluar.draf.edit', $letter) }}"

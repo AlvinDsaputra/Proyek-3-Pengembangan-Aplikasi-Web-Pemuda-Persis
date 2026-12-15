@@ -67,15 +67,22 @@
             clearFields();
             const tpl = templates[tplSel.value];
             setBodyVisible(!tpl);
-            if (!tpl) return;
+            if (!tpl) {
+                document.dispatchEvent(new CustomEvent('template-fields-updated'));
+                return;
+            }
 
             if (prefillSubject && tpl.default_subject && !subjectEl.value) {
                 subjectEl.value = tpl.default_subject;
             }
-            if (!tpl.fields.length) return;
+            if (!tpl.fields.length) {
+                document.dispatchEvent(new CustomEvent('template-fields-updated'));
+                return;
+            }
 
             tpl.fields.forEach(field => fieldsBox.appendChild(buildField(field)));
             section.classList.remove('hidden');
+            document.dispatchEvent(new CustomEvent('template-fields-updated'));
         }
 
         function buildField(field) {
@@ -183,6 +190,74 @@
         typeSel.addEventListener('change', () => loadTemplates(typeSel.value));
         tplSel.addEventListener('change', () => renderTemplate());
 
-        if (typeSel.value) loadTemplates(typeSel.value, @json($initialTemplateId ?? null));
+        const autosaveKey = @json($autosaveKey ?? null);
+        const formEl      = document.getElementById('form-surat');
+        let initialTplId  = @json($initialTemplateId ?? null);
+
+        if (autosaveKey && formEl) {
+            const simpleIds = [
+                'letter_type_id',
+                'letter_destination_code_id',
+                'letter_date',
+                'subject',
+                'recipient_name',
+                'attachment',
+                'body',
+            ];
+
+            const saveDraftState = () => {
+                try {
+                    const state = {
+                        letter_template_id: tplSel.value || '',
+                        variables_data:     Object.assign({}, values),
+                    };
+                    simpleIds.forEach((id) => {
+                        const el = document.getElementById(id);
+                        if (el) state[id] = el.value;
+                    });
+                    sessionStorage.setItem(autosaveKey, JSON.stringify(state));
+                } catch (e) {
+                    // abaikan bila sessionStorage tidak tersedia
+                }
+            };
+
+            const hasServerOld = Object.keys(errors).length > 0 || Boolean(typeSel.value);
+            if (!hasServerOld) {
+                try {
+                    const raw = sessionStorage.getItem(autosaveKey);
+                    if (raw) {
+                        const saved = JSON.parse(raw);
+                        simpleIds.forEach((id) => {
+                            const el = document.getElementById(id);
+                            if (el && typeof saved[id] === 'string' && saved[id] !== '') {
+                                el.value = saved[id];
+                            }
+                        });
+                        if (saved.variables_data && typeof saved.variables_data === 'object') {
+                            Object.assign(values, saved.variables_data);
+                        }
+                        if (saved.letter_template_id) {
+                            initialTplId = saved.letter_template_id;
+                        }
+                    }
+                } catch (e) {
+                    // abaikan data cache rusak
+                }
+            }
+
+            formEl.addEventListener('input', saveDraftState);
+            formEl.addEventListener('change', saveDraftState);
+            document.addEventListener('template-fields-updated', saveDraftState);
+            formEl.addEventListener('submit', () => {
+                try { sessionStorage.removeItem(autosaveKey); } catch (e) {}
+            });
+            document.querySelectorAll('[data-clear-draft]').forEach((el) => {
+                el.addEventListener('click', () => {
+                    try { sessionStorage.removeItem(autosaveKey); } catch (e) {}
+                });
+            });
+        }
+
+        if (typeSel.value) loadTemplates(typeSel.value, initialTplId);
     })();
 </script>

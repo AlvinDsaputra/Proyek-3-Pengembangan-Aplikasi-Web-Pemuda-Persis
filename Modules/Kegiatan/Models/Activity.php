@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\Storage;
 
 class Activity extends Model
 {
@@ -28,6 +29,7 @@ class Activity extends Model
         'status',
         'cancellation_reason',
         'description',
+        'banner_path',
     ];
 
     protected $casts = [
@@ -49,6 +51,13 @@ class Activity extends Model
     public function scopePublished(Builder $query): Builder
     {
         return $query->where('status', 'published');
+    }
+
+    public function bannerUrl(): ?string
+    {
+        return $this->banner_path
+            ? Storage::disk('public')->url($this->banner_path)
+            : null;
     }
 
     public function registrations(): HasMany
@@ -88,6 +97,15 @@ class Activity extends Model
     public function registrationIsOpen(): bool
     {
         return $this->status === 'published' && $this->beforeRegistrationDeadline();
+    }
+
+    public function registrationStatusLabel(): string
+    {
+        if ($this->status === 'published') {
+            return $this->beforeRegistrationDeadline() ? 'Dibuka' : 'Ditutup';
+        }
+
+        return $this->statusLabel();
     }
 
     public function cancellationIsOpen(): bool

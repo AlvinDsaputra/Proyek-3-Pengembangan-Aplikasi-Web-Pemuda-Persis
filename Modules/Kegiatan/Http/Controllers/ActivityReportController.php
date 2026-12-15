@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Modules\Kegiatan\Http\Requests\ActivityReportRequest;
 use Modules\Kegiatan\Models\Activity;
@@ -41,7 +42,7 @@ class ActivityReportController extends Controller
             ->setPaper('a4', 'landscape')
             ->setOption('isRemoteEnabled', false)
             ->setOption('isPhpEnabled', false)
-            ->download($report.'-'.$data['generatedAt']->format('Ymd-His').'.pdf')
+            ->download(Str::slug($data['title']).'-'.$data['generatedAt']->format('Ymd-His').'.pdf')
             ->header('Cache-Control', 'private, no-store');
     }
 }

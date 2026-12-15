@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>{{ strtoupper($report) }} — {{ $title }}</title>
+    <title>{{ $title }}</title>
     @include('kegiatan.reports.styles')
     <style>
         @page { margin: 30px 30px 40px; }
@@ -22,8 +22,8 @@
 </head>
 <body>
     <p>PD Pemuda Persis Kabupaten Bandung</p>
-    <h1>{{ strtoupper($report) }} — {{ $title }}</h1>
-    <footer>{{ strtoupper($report) }} · PD Pemuda Persis Kabupaten Bandung · Halaman <span class="page-number"></span></footer>
+    <h1>{{ $title }}</h1>
+    <footer>{{ $title }} · PD Pemuda Persis Kabupaten Bandung · Halaman <span class="page-number"></span></footer>
     @include('kegiatan.reports.content')
 </body>
 </html>

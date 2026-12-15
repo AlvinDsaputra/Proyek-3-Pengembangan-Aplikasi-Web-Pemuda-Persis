@@ -17,13 +17,15 @@ use Modules\SuratKeluar\Models\LetterVariable;
 use Modules\SuratKeluar\Models\OutgoingLetter;
 use Modules\SuratKeluar\Services\LetterDate;
 use Modules\SuratKeluar\Services\LetterNumberService;
+use Modules\SuratKeluar\Services\LetterPreviewService;
 
 class OutgoingLetterController extends Controller
 {
     use AuthorizesRequests;
 
     public function __construct(
-        private readonly LetterNumberService $letterNumberService
+        private readonly LetterNumberService $letterNumberService,
+        private readonly LetterPreviewService $letterPreviewService
     ) {}
 
     public function index(Request $request): View
@@ -78,7 +80,7 @@ class OutgoingLetterController extends Controller
             ->with('success', 'Draft surat berhasil disimpan.');
     }
 
-    public function show(OutgoingLetter $draf): View
+    public function show(Request $request, OutgoingLetter $draf): View
     {
         $this->authorize('view', $draf);
 
@@ -88,7 +90,15 @@ class OutgoingLetterController extends Controller
             ->get()
             ->keyBy('key');
 
-        return view('surat-keluar.draf.show', ['letter' => $draf, 'variableDefs' => $variableDefs]);
+        $previewHtml = $request->user()?->can('preview', $draf)
+            ? $this->letterPreviewService->renderForLetter($draf)
+            : null;
+
+        return view('surat-keluar.draf.show', [
+            'letter'       => $draf,
+            'variableDefs' => $variableDefs,
+            'previewHtml'  => $previewHtml,
+        ]);
     }
 
     public function edit(OutgoingLetter $draf): View
