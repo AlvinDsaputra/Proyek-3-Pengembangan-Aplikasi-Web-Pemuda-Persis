@@ -123,6 +123,14 @@ Route::middleware('auth')->group(function () {
         Route::resource('draf', OutgoingLetterController::class);
         Route::patch('draf/{draf}/submit', [OutgoingLetterController::class, 'submit'])->name('draf.submit');
 
+        // Pemeriksaan & Persetujuan Surat Keluar (Ketua PD — DEV-04)
+        Route::prefix('persetujuan')->name('persetujuan.')->group(function () {
+            Route::get('/', [OutgoingLetterApprovalController::class, 'index'])->name('index');
+            Route::get('/{letter}', [OutgoingLetterApprovalController::class, 'show'])->whereNumber('letter')->name('show');
+            Route::patch('/{letter}/setujui', [OutgoingLetterApprovalController::class, 'approve'])->whereNumber('letter')->name('approve');
+            Route::patch('/{letter}/revisi', [OutgoingLetterApprovalController::class, 'requestRevision'])->whereNumber('letter')->name('revision');
+        });
+
         // Rekapitulasi & Ekspor PDF/Excel Surat Keluar (Sekretaris & Ketua PD — DEV-08)
         Route::get('rekap', [OutgoingLetterRecapController::class, 'index'])->name('rekap.index');
         Route::get('rekap/pdf', [OutgoingLetterRecapController::class, 'exportPdf'])->name('rekap.pdf');
