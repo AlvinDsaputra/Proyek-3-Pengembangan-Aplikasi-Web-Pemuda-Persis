@@ -57,6 +57,18 @@
                                 <td class="px-4 py-3">
                                     <a href="{{ route('dokumen-aset.dokumen.download', $document) }}"
                                        class="text-pine underline">Unduh</a>
+                                    @can('update', $document)
+                                        <a href="{{ route('dokumen-aset.dokumen.edit', $document) }}" class="ml-3 text-pine underline">Edit</a>
+                                    @endcan
+                                    @can('delete', $document)
+                                        <form method="POST" action="{{ route('dokumen-aset.dokumen.destroy', $document) }}"
+                                            onsubmit="return confirm('Hapus dokumen ini? Dokumen tidak akan tampil lagi di daftar.')"
+                                            class="ml-3 inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="text-red-600 underline">Hapus</button>
+                                        </form>
+                                    @endcan
                                 </td>
                             </tr>
                         @empty

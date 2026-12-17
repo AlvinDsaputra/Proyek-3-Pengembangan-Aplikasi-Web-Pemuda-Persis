@@ -29,4 +29,11 @@ class DocumentService{
             throw $e;
         }
     }
+    public function update(Document $document, array $data): Document {
+        $document->update($data);
+        return $document;
+    }
+    public function softDelete(Document $document): void {
+        $document->update(['status' => Document::STATUS_DIHAPUS]);
+    }
 }

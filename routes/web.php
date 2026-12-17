@@ -237,4 +237,20 @@ Route::middleware('auth')
             ->whereNumber('incomingLetter')->name('update-status');
     });
 
+Route::middleware(['auth', 'permission:dokumen.edit'])
+    ->prefix('dokumen-aset')->name('dokumen-aset.')
+    ->group(function() {
+        Route::resource('dokumen', DocumentController::class)
+            ->parameters(['dokumen' => 'document'])
+            ->only(['edit', 'update']);
+    });
+
+Route::middleware(['auth', 'permission:dokumen.delete'])
+    ->prefix('dokumen-aset')->name('dokumen-aset.')
+    ->group(function () {
+        Route::resource('dokumen', DocumentController::class)
+            ->parameters(['dokumen' => 'document'])
+            ->only(['destroy']);
+    });
+    
 require __DIR__.'/auth.php';

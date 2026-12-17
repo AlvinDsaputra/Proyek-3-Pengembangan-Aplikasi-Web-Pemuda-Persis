@@ -7,6 +7,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Gate;
+use Modules\DokumenAset\Http\Requests\UpdateDocumentRequest;
 use Modules\DokumenAset\Http\Requests\DocumentRequest;
 use Modules\DokumenAset\Models\Document;
 use Modules\DokumenAset\Models\DocumentCategory;
@@ -53,5 +55,24 @@ class DocumentController extends Controller{
         abort_if(! $document->is_public && ! Document::bisaLihatPrivat($request->user()), 403);
         abort_unless(Storage::disk('local')->exists($document->file_path), 404);
         return Storage::disk('local')->download($document->file_path, $document->original_name);
+    }
+    public function edit(Document $document) {
+        Gate::authorize('update', $document);
+        return view('dokumen-aset.dokumen.edit', [
+            'document' => $document,
+            'categories' => DocumentCategory::orderBy('name')->get(),
+            'types' => Document::TYPES,
+        ]);
+    }
+    public function update(UpdateDocumentRequest $request, Document $document, DocumentService $service) {
+        $service->update($document, $request->validated());
+        return redirect()->route('dokumen-aset.dokumen.index')
+            ->with('success', 'Dokumen berhasil diperbarui.');
+    }
+    public function destroy(Document $document, DocumentService $service) {
+        Gate::authorize('delete', $document);
+        $service->softDelete($document);
+        return redirect()->route('dokumen-aset.dokumen.index')
+            ->with('success', 'Dokumen berhasil dihapus.');
     }
 }
