@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Kegiatan\Models\Activity;
 use Modules\Kegiatan\Models\Department;
+use Modules\SharedCore\Models\ProvincialBranch;
 use Tests\TestCase;
 
 class PublicActivityTest extends TestCase
@@ -112,6 +113,88 @@ class PublicActivityTest extends TestCase
 
         $this->get(route('kegiatan.show', $draft->id))
             ->assertNotFound();
+    }
+
+    public function test_katalog_hanya_menampilkan_kegiatan_yang_pendaftarannya_dibuka(): void
+    {
+        $dept = $this->createDepartment('Bidang Dakwah', 'bidang-dakwah');
+        $open = $this->createActivity($dept, ['name' => 'Kajian Masih Dibuka']);
+        $closedBySecretary = $this->createActivity($dept, [
+            'name' => 'Kajian Ditutup Sekretaris',
+            'status' => 'closed',
+        ]);
+        $expired = $this->createActivity($dept, [
+            'name' => 'Kajian Sudah Lewat',
+            'start_datetime' => now()->subDay(),
+            'end_datetime' => now()->subDay()->addHours(2),
+        ]);
+
+        $this->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertSee($open->name)
+            ->assertDontSee($closedBySecretary->name)
+            ->assertDontSee($expired->name);
+
+        $this->get(route('kegiatan.show', $closedBySecretary->id))->assertOk();
+        $this->get(route('kegiatan.show', $expired->id))->assertOk();
+    }
+
+    public function test_anggota_dapat_melihat_kegiatan_yang_diikuti_termasuk_yang_sudah_ditutup(): void
+    {
+        ProvincialBranch::create(['code' => 'PC01', 'name' => 'PC Soreang']);
+        $dept = $this->createDepartment('Bidang Kaderisasi', 'bidang-kaderisasi');
+        $user = User::factory()->create([
+            'name' => 'Anggota Uji',
+            'npa' => 'NPA-001',
+            'asal_pc_code' => 'PC01',
+        ]);
+        $closed = $this->createActivity($dept, [
+            'name' => 'Kajian Riwayat',
+            'status' => 'closed',
+        ]);
+        $openNotJoined = $this->createActivity($dept, ['name' => 'Kajian Belum Diikuti']);
+
+        $closed->registrations()->create([
+            'user_id' => $user->id,
+            'name' => $user->name,
+            'npa' => $user->npa,
+            'asal_pc_code' => 'PC01',
+            'status' => 'registered',
+            'registered_at' => now(),
+        ]);
+
+        $this->get(route('kegiatan.index', ['view' => 'mine']))
+            ->assertOk()
+            ->assertDontSee($closed->name);
+
+        $this->actingAs($user)
+            ->get(route('kegiatan.index', ['view' => 'mine']))
+            ->assertOk()
+            ->assertSee('Kegiatan Saya')
+            ->assertSee($closed->name)
+            ->assertSee('Terdaftar')
+            ->assertSee('Ditutup')
+            ->assertDontSee($openNotJoined->name);
+
+        $this->actingAs($user)
+            ->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertDontSee($closed->name);
+    }
+
+    public function test_halaman_utama_menampilkan_katalog_kegiatan(): void
+    {
+        $dept = $this->createDepartment('Bidang Dakwah', 'bidang-dakwah');
+        $activity = $this->createActivity($dept, ['name' => 'Kajian Halaman Utama']);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Katalog Kegiatan PD Pemuda Persis')
+            ->assertSee($activity->name);
+
+        $this->get('/kegiatan')
+            ->assertOk()
+            ->assertSee($activity->name);
     }
 
     public function test_user_yang_sudah_login_dapat_mengakses_katalog_dan_detail(): void

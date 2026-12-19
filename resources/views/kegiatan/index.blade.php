@@ -9,21 +9,45 @@
                         Agenda &amp; Pendaftaran Kegiatan
                     </span>
                     <h1 class="text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-                        Katalog Kegiatan PD Pemuda Persis
+                        {{ $isMineView ? 'Kegiatan Saya' : 'Katalog Kegiatan PD Pemuda Persis' }}
                     </h1>
                     <p class="max-w-2xl text-sm text-ink-muted">
-                        Daftar agenda resmi yang dipublikasikan oleh bidang kepengurusan PD Pemuda Persis Kabupaten Bandung. Pilih kegiatan untuk melihat rincian pemateri, lokasi, kuota, dan status pendaftarannya.
+                        @if ($isMineView)
+                            Daftar kegiatan yang Anda ikuti, termasuk agenda yang pendaftarannya sudah ditutup atau selesai.
+                        @else
+                            Daftar agenda resmi yang pendaftarannya sedang dibuka oleh bidang kepengurusan PD Pemuda Persis Kabupaten Bandung. Pilih kegiatan untuk melihat rincian pemateri, lokasi, kuota, dan pendaftarannya.
+                        @endif
                     </p>
                 </div>
 
                 <div class="shrink-0 rounded-2xl border border-stone-line bg-alabaster px-5 py-3.5 text-left md:text-right">
-                    <p class="text-xs font-medium uppercase tracking-wider text-ink-muted">Agenda Publik</p>
-                    <p class="mt-0.5 text-2xl font-bold text-pine">{{ $activities->total() }} Agenda</p>
+                    <p class="text-xs font-medium uppercase tracking-wider text-ink-muted">{{ $isMineView ? 'Kegiatan Diikuti' : 'Agenda Dibuka' }}</p>
+                    <p class="mt-0.5 text-2xl font-bold text-pine">{{ $activities->total() }} {{ $isMineView ? 'Kegiatan' : 'Agenda' }}</p>
                 </div>
             </div>
 
+            @auth
+                <nav aria-label="Filter tampilan katalog" class="mt-6 inline-flex flex-wrap items-center gap-1 rounded-xl border border-stone-line bg-white/70 p-1.5">
+                    <a
+                        href="{{ route('kegiatan.index', array_filter(['search' => request('search'), 'department' => request('department')])) }}"
+                        class="inline-flex min-h-[38px] items-center rounded-lg px-3.5 text-sm font-semibold transition-colors {{ $isMineView ? 'text-ink-muted hover:text-ink' : 'bg-brand-soft text-brand-ink' }}"
+                    >
+                        Semua Agenda
+                    </a>
+                    <a
+                        href="{{ route('kegiatan.index', array_filter(['view' => 'mine', 'search' => request('search'), 'department' => request('department')])) }}"
+                        class="inline-flex min-h-[38px] items-center rounded-lg px-3.5 text-sm font-semibold transition-colors {{ $isMineView ? 'bg-brand-soft text-brand-ink' : 'text-ink-muted hover:text-ink' }}"
+                    >
+                        Kegiatan Saya
+                    </a>
+                </nav>
+            @endauth
+
             {{-- Filter & Pencarian --}}
             <form method="GET" action="{{ route('kegiatan.index') }}" class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-12">
+                @if ($isMineView)
+                    <input type="hidden" name="view" value="mine">
+                @endif
                 <div class="sm:col-span-6">
                     <label for="search" class="sr-only">Cari kegiatan</label>
                     <input
@@ -59,9 +83,9 @@
                     >
                         Filter
                     </button>
-                    @if (request()->hasAny(['search', 'department']) && (request('search') || request('department')))
+                    @if (request('search') || request('department'))
                         <a
-                            href="{{ route('kegiatan.index') }}"
+                            href="{{ route('kegiatan.index', $isMineView ? ['view' => 'mine'] : []) }}"
                             class="inline-flex items-center justify-center rounded-xl border border-stone-line bg-white px-3 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-stone-soft"
                             title="Reset filter"
                         >
@@ -75,33 +99,78 @@
         {{-- Grid Card Kegiatan --}}
         @if ($activities->isEmpty())
             <div class="surface-card p-12 text-center">
-                <p class="text-base font-semibold text-ink">Belum ada kegiatan yang sesuai</p>
-                <p class="mt-1 text-sm text-ink-muted">
-                    Silakan ubah kata kunci pencarian atau pilih semua bidang penyelenggara.
-                </p>
-                @if (request()->hasAny(['search', 'department']))
+                @if (request('search') || request('department'))
+                    <p class="text-base font-semibold text-ink">Tidak ada kegiatan yang sesuai</p>
+                    <p class="mt-1 text-sm text-ink-muted">
+                        Silakan ubah kata kunci pencarian atau pilih semua bidang penyelenggara.
+                    </p>
                     <a
-                        href="{{ route('kegiatan.index') }}"
+                        href="{{ route('kegiatan.index', $isMineView ? ['view' => 'mine'] : []) }}"
                         class="mt-4 inline-flex items-center rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
                     >
                         Tampilkan Semua Kegiatan
                     </a>
+                @elseif ($isMineView)
+                    <p class="text-base font-semibold text-ink">Belum ada kegiatan yang Anda ikuti</p>
+                    <p class="mt-1 text-sm text-ink-muted">
+                        Kegiatan yang Anda daftar akan muncul di sini, termasuk agenda yang sudah ditutup atau selesai.
+                    </p>
+                    <a
+                        href="{{ route('kegiatan.index') }}"
+                        class="mt-4 inline-flex items-center rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover"
+                    >
+                        Lihat Agenda Dibuka
+                    </a>
+                @else
+                    <p class="text-base font-semibold text-ink">Belum ada kegiatan yang dibuka</p>
+                    <p class="mt-1 text-sm text-ink-muted">
+                        Agenda yang pendaftarannya dibuka akan tampil di halaman ini.
+                    </p>
                 @endif
             </div>
         @else
             <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
                 @foreach ($activities as $activity)
-                    @php($primarySession = $activity->sessions->first())
+                    @php
+                        $primarySession = $activity->sessions->first();
+                        $myRegistration = $isMineView ? $activity->registrations->first() : null;
+                    @endphp
                     <article class="surface-card flex flex-col justify-between p-5 transition-transform duration-200 hover:-translate-y-0.5">
                         <div class="space-y-3.5">
+                            @if ($activity->posterUrl())
+                                <a href="{{ route('kegiatan.show', $activity->id) }}" class="block overflow-hidden rounded-xl border border-stone-line bg-stone-soft">
+                                    <img
+                                        src="{{ $activity->posterUrl() }}"
+                                        alt="Poster {{ $activity->name }}"
+                                        loading="lazy"
+                                        decoding="async"
+                                        class="aspect-[4/3] w-full object-cover"
+                                    >
+                                </a>
+                            @endif
+
                             {{-- Badge Bidang & Status --}}
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <span class="inline-flex items-center rounded-lg bg-stone-soft px-2.5 py-1 text-xs font-semibold text-ink">
                                     {{ $activity->department?->name ?? 'Bidang Umum' }}
                                 </span>
-                                <span class="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink">
-                                    <span class="h-1.5 w-1.5 rounded-full bg-brand"></span>
-                                    {{ $activity->registrationStatusLabel() }}
+                                <span class="inline-flex flex-wrap items-center gap-1.5">
+                                    @if ($myRegistration)
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-brand"></span>
+                                            {{ $myRegistration->statusLabel() }}
+                                        </span>
+                                        @if (! $activity->registrationIsOpen())
+                                            <span class="inline-flex items-center rounded-full bg-stone-soft px-2.5 py-1 text-xs font-semibold text-ink-muted">
+                                                {{ $activity->statusLabel() }}
+                                            </span>
+                                        @endif
+                                    @else
+                                        <span class="inline-flex items-center gap-1 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-ink">
+                                            <span class="h-1.5 w-1.5 rounded-full bg-brand"></span>
+                                            {{ $activity->registrationStatusLabel() }}
+                                        </span>
+                                    @endif
                                 </span>
                             </div>
 
