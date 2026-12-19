@@ -36,4 +36,9 @@ class DocumentService{
     public function softDelete(Document $document): void {
         $document->update(['status' => Document::STATUS_DIHAPUS]);
     }
+    public function setVisibility(Document $document, bool $isPublic): Document {
+        $document->update(['is_public' => $isPublic]);
+
+        return $document;
+    }
 }

@@ -20,4 +20,9 @@ class DocumentPolicy{
     private function milikSendiri(User $user, Document $document): bool {
         return (int) $document->uploaded_by === (int) $user->id;
     }
+    // atur publik/privat
+    public function setVisibility(User $user, Document $document): bool {
+        return $user->hasPermission('dokumen.set-visibility')
+            && $document->status !== Document::STATUS_DIHAPUS;
+    }
 }

@@ -75,4 +75,16 @@ class DocumentController extends Controller{
         return redirect()->route('dokumen-aset.dokumen.index')
             ->with('success', 'Dokumen berhasil dihapus.');
     }
+    public function updateVisibility(Request $request, Document $document, DocumentService $service) {
+        Gate::authorize('setVisibility', $document);
+
+        $data = $request->validate(['is_public' => ['required', 'boolean']]);
+        $isPublic = (bool) $data['is_public'];
+
+        $service->setVisibility($document, $isPublic);
+
+        return back()->with('success', $isPublic
+            ? 'Dokumen sekarang Publik.'
+            : 'Dokumen sekarang Privat.');
+    }
 }

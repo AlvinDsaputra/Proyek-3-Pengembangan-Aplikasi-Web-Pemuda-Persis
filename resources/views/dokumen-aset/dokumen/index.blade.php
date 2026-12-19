@@ -51,7 +51,19 @@
                                 <td class="px-4 py-3">{{ $document->title }}</td>
                                 <td class="px-4 py-3">{{ $document->type }}</td>
                                 <td class="px-4 py-3">{{ $document->category->name }}</td>
-                                <td class="px-4 py-3">{{ $document->is_public ? 'Publik' : 'Privat' }}</td>
+                                <td class="px-4 py-3">
+                                    {{ $document->is_public ? 'Publik' : 'Privat' }}
+                                    @can('setVisibility', $document)
+                                        <form method="POST" action="{{ route('dokumen-aset.dokumen.visibility', $document) }}" class="mt-1">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="is_public" value="{{ $document->is_public ? 0 : 1 }}">
+                                            <button class="text-xs text-pine underline">
+                                                {{ $document->is_public ? 'Jadikan Privat' : 'Jadikan Publik' }}
+                                            </button>
+                                        </form>
+                                    @endcan
+                                </td>
                                 <td class="px-4 py-3">{{ $document->uploader->name }}</td>
                                 <td class="px-4 py-3">{{ $document->created_at->format('d M Y') }}</td>
                                 <td class="px-4 py-3">

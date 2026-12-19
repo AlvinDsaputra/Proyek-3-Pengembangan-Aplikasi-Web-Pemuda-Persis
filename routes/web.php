@@ -253,4 +253,10 @@ Route::middleware(['auth', 'permission:dokumen.delete'])
             ->only(['destroy']);
     });
     
+Route::middleware(['auth', 'permission:dokumen.set-visibility'])
+    ->prefix('dokumen-aset')->name('dokumen-aset.')
+    ->group(function() {
+        Route::patch('dokumen/{document}/akses', [DocumentController::class, 'updateVisibility'])
+            ->name('dokumen.visibility');
+    });
 require __DIR__.'/auth.php';
