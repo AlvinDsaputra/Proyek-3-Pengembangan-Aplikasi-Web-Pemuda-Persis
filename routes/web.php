@@ -219,19 +219,34 @@ Route::middleware(['auth', 'permission:dokumen.view'])
     });
 
 Route::middleware('auth')
-    ->prefix('dokumen-aset/surat-masuk')->name('dokumen-aset.surat-masuk.')
+    ->prefix('dokumen-aset/surat-masuk')
+    ->name('dokumen-aset.surat-masuk.')
     ->group(function () {
-        Route::get('/', [IncomingLetterController::class, 'index'])->name('index');
-        Route::get('/create', [IncomingLetterController::class, 'create'])->name('create');
-        Route::post('/', [IncomingLetterController::class, 'store'])->name('store');
-        Route::get('/rekap', [IncomingLetterRecapController::class, 'index'])->name('rekap.index');
-        Route::get('/rekap/pdf', [IncomingLetterRecapController::class, 'exportPdf'])->name('rekap.pdf');
+        Route::get('/', [IncomingLetterController::class, 'index'])
+            ->name('index');
+        Route::get('/create', [IncomingLetterController::class, 'create'])
+            ->name('create');
+        Route::post('/', [IncomingLetterController::class, 'store'])
+            ->name('store');
+        Route::get('/rekap', [IncomingLetterRecapController::class, 'index'])
+            ->name('rekap.index');
+        Route::get('/rekap/excel', [IncomingLetterRecapController::class, 'exportExcel'])
+            ->name('rekap.excel');
         Route::get('/{incomingLetter}', [IncomingLetterController::class, 'show'])
-            ->whereNumber('incomingLetter')->name('show');
+            ->whereNumber('incomingLetter')
+            ->name('show');
+        Route::get('/{incomingLetter}/edit', [IncomingLetterController::class, 'edit'])
+            ->whereNumber('incomingLetter')
+            ->name('edit');
+        Route::patch('/{incomingLetter}', [IncomingLetterController::class, 'update'])
+            ->whereNumber('incomingLetter')
+            ->name('update');
         Route::get('/{incomingLetter}/file', [IncomingLetterController::class, 'download'])
-            ->whereNumber('incomingLetter')->name('download');
+            ->whereNumber('incomingLetter')
+            ->name('download');
         Route::patch('/{incomingLetter}/status', [IncomingLetterController::class, 'updateStatus'])
-            ->whereNumber('incomingLetter')->name('update-status');
+            ->whereNumber('incomingLetter')
+            ->name('update-status');
     });
 
 require __DIR__.'/auth.php';
