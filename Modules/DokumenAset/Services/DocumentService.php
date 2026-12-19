@@ -33,8 +33,11 @@ class DocumentService{
         $document->update($data);
         return $document;
     }
-    public function softDelete(Document $document): void {
-        $document->update(['status' => Document::STATUS_DIHAPUS]);
+    public function archive(Document $document): void {
+        $document->update(['status' => Document::STATUS_DIARSIPKAN]);
+    }
+    public function restore(Document $document): void {
+        $document->update(['status' => Document::STATUS_TERCATAT]);
     }
     public function setVisibility(Document $document, bool $isPublic): Document {
         $document->update(['is_public' => $isPublic]);
