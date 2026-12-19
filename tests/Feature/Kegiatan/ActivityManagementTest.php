@@ -415,17 +415,17 @@ class ActivityManagementTest extends KegiatanTestCase
             ->assertSee($activity->location);
     }
 
-    public function test_activity_detail_uses_default_green_banner_without_custom_image(): void
+    public function test_activity_detail_uses_green_header_without_custom_poster(): void
     {
         $activity = $this->activity();
 
         $this->get(route('kegiatan.show', $activity->id))
             ->assertOk()
-            ->assertDontSee('data-activity-banner', false)
+            ->assertDontSee('data-activity-poster', false)
             ->assertSee('from-pine to-pine-deep', false);
     }
 
-    public function test_secretary_can_upload_and_remove_an_activity_banner(): void
+    public function test_secretary_can_upload_and_remove_an_activity_poster(): void
     {
         Storage::fake('public');
         $secretary = $this->member('sekretaris');
@@ -439,7 +439,7 @@ class ActivityManagementTest extends KegiatanTestCase
         $this->actingAs($secretary)
             ->post(route('kegiatan.management.store'), [
                 'department_id' => $department->id,
-                'name' => 'Kajian dengan Banner',
+                'name' => 'Kajian dengan Poster',
                 'quota' => 40,
                 'sessions' => [[
                     'name' => 'Sesi utama',
@@ -448,14 +448,15 @@ class ActivityManagementTest extends KegiatanTestCase
                     'mode' => 'offline',
                     'location' => 'Aula Soreang',
                 ]],
-                'banner' => UploadedFile::fake()->createWithContent('banner.png', $png),
+                'poster' => UploadedFile::fake()->createWithContent('poster.png', $png),
             ])
             ->assertRedirect(route('kegiatan.management.index'))
             ->assertSessionHasNoErrors();
 
-        $activity = Activity::query()->where('slug', 'kajian-dengan-banner')->firstOrFail();
-        $this->assertNotNull($activity->banner_path);
-        Storage::disk('public')->assertExists($activity->banner_path);
+        $activity = Activity::query()->where('slug', 'kajian-dengan-poster')->firstOrFail();
+        $this->assertNotNull($activity->poster_path);
+        $this->assertStringStartsWith('kegiatan/poster/', $activity->poster_path);
+        Storage::disk('public')->assertExists($activity->poster_path);
 
         $this->actingAs($secretary)
             ->post(route('kegiatan.management.publish', $activity))
@@ -463,10 +464,16 @@ class ActivityManagementTest extends KegiatanTestCase
 
         $this->get(route('kegiatan.show', $activity->id))
             ->assertOk()
-            ->assertSee('data-activity-banner', false)
-            ->assertSee($activity->bannerUrl());
+            ->assertSee('data-activity-poster', false)
+            ->assertSee($activity->posterUrl())
+            ->assertSeeInOrder([$activity->name, 'data-activity-poster', 'Belum ada deskripsi tambahan']);
 
-        $previousBannerPath = $activity->banner_path;
+        $this->get(route('kegiatan.index'))
+            ->assertOk()
+            ->assertSee('Poster '.$activity->name)
+            ->assertSee($activity->posterUrl());
+
+        $previousPosterPath = $activity->poster_path;
         $session = $activity->sessions()->firstOrFail();
 
         $this->actingAs($secretary)
@@ -474,7 +481,7 @@ class ActivityManagementTest extends KegiatanTestCase
                 'department_id' => $activity->department_id,
                 'name' => $activity->name,
                 'quota' => $activity->quota,
-                'remove_banner' => '1',
+                'remove_poster' => '1',
                 'sessions' => [[
                     'id' => $session->id,
                     'name' => $session->name,
@@ -487,11 +494,11 @@ class ActivityManagementTest extends KegiatanTestCase
             ->assertRedirect(route('kegiatan.management.index'))
             ->assertSessionHasNoErrors();
 
-        $this->assertNull($activity->fresh()->banner_path);
-        Storage::disk('public')->assertMissing($previousBannerPath);
+        $this->assertNull($activity->fresh()->poster_path);
+        Storage::disk('public')->assertMissing($previousPosterPath);
         $this->get(route('kegiatan.show', $activity->id))
             ->assertOk()
-            ->assertDontSee('data-activity-banner', false)
+            ->assertDontSee('data-activity-poster', false)
             ->assertSee('from-pine to-pine-deep', false);
     }
 
@@ -515,11 +522,11 @@ class ActivityManagementTest extends KegiatanTestCase
         ]);
         $this->get(route('kegiatan.index'))
             ->assertOk()
-            ->assertSee($activity->name)
-            ->assertSee('Ditutup');
+            ->assertDontSee($activity->name);
         $this->get(route('kegiatan.show', $activity->id))
             ->assertOk()
-            ->assertSee('Pendaftaran tidak dibuka');
+            ->assertSee('Status: Ditutup')
+            ->assertSee('Pendaftaran ditutup');
 
         $this->actingAs($secretary)
             ->post(route('kegiatan.management.reopen', $activity))
@@ -569,7 +576,7 @@ class ActivityManagementTest extends KegiatanTestCase
             ->assertSee('Pendaftaran sudah lewat');
     }
 
-    public function test_catalog_marks_published_activity_as_closed_after_registration_deadline(): void
+    public function test_catalog_hides_published_activity_after_registration_deadline(): void
     {
         $activity = $this->activity([
             'status' => 'published',
@@ -578,14 +585,13 @@ class ActivityManagementTest extends KegiatanTestCase
 
         $this->get(route('kegiatan.index'))
             ->assertOk()
-            ->assertSee($activity->name)
-            ->assertSee('Ditutup')
-            ->assertSee('Agenda Publik');
+            ->assertDontSee($activity->name)
+            ->assertSee('Agenda Dibuka');
 
         $this->get(route('kegiatan.show', $activity->id))
             ->assertOk()
             ->assertSee('Status: Ditutup')
-            ->assertSee('Pendaftaran tidak dibuka');
+            ->assertSee('Pendaftaran ditutup');
     }
 
     public function test_secretary_can_cancel_an_activity_and_dispatch_a_notification_trigger(): void

@@ -58,23 +58,23 @@ class ActivityManagementController extends Controller
     {
         $validated = $request->validated();
         $sessions = $validated['sessions'];
-        unset($validated['sessions'], $validated['remove_banner'], $validated['banner']);
-        $bannerPath = $this->storeBanner($request);
+        unset($validated['sessions'], $validated['remove_poster'], $validated['poster']);
+        $posterPath = $this->storePoster($request);
 
         try {
-            DB::transaction(function () use ($request, $validated, $sessions, $bannerPath): void {
+            DB::transaction(function () use ($request, $validated, $sessions, $posterPath): void {
                 $activity = Activity::create(array_merge($validated, $this->scheduleAttributes($sessions), [
                     'created_by' => $request->user()->id,
                     'slug' => $this->uniqueSlug($validated['name']),
                     'status' => 'draft',
-                    'banner_path' => $bannerPath,
+                    'poster_path' => $posterPath,
                 ]));
 
                 $this->syncSessions($activity, $sessions);
             });
         } catch (Throwable $exception) {
-            if ($bannerPath !== null) {
-                Storage::disk('public')->delete($bannerPath);
+            if ($posterPath !== null) {
+                Storage::disk('public')->delete($posterPath);
             }
 
             throw $exception;
@@ -103,20 +103,20 @@ class ActivityManagementController extends Controller
         $validated = $request->validated();
         $sessions = $validated['sessions'];
         unset($validated['sessions']);
-        $removeBanner = (bool) ($validated['remove_banner'] ?? false);
-        unset($validated['remove_banner'], $validated['banner']);
+        $removePoster = (bool) ($validated['remove_poster'] ?? false);
+        unset($validated['remove_poster'], $validated['poster']);
         $originalStatus = $activity->status;
-        $previousBannerPath = $activity->banner_path;
-        $newBannerPath = $this->storeBanner($request);
-        $bannerPath = $newBannerPath ?? ($removeBanner ? null : $previousBannerPath);
+        $previousPosterPath = $activity->poster_path;
+        $newPosterPath = $this->storePoster($request);
+        $posterPath = $newPosterPath ?? ($removePoster ? null : $previousPosterPath);
 
         try {
-            $changes = DB::transaction(function () use ($activity, $validated, $sessions, $bannerPath): array {
+            $changes = DB::transaction(function () use ($activity, $validated, $sessions, $posterPath): array {
                 $previousSessions = $this->sessionSnapshot($activity);
 
                 $activity->fill($validated);
                 $activity->fill($this->scheduleAttributes($sessions));
-                $activity->fill(['banner_path' => $bannerPath]);
+                $activity->fill(['poster_path' => $posterPath]);
                 $changes = $this->notificationChanges($activity);
 
                 if ($activity->isDirty()) {
@@ -137,15 +137,15 @@ class ActivityManagementController extends Controller
                 return $changes;
             });
         } catch (Throwable $exception) {
-            if ($newBannerPath !== null) {
-                Storage::disk('public')->delete($newBannerPath);
+            if ($newPosterPath !== null) {
+                Storage::disk('public')->delete($newPosterPath);
             }
 
             throw $exception;
         }
 
-        if ($previousBannerPath !== null && $previousBannerPath !== $bannerPath) {
-            Storage::disk('public')->delete($previousBannerPath);
+        if ($previousPosterPath !== null && $previousPosterPath !== $posterPath) {
+            Storage::disk('public')->delete($previousPosterPath);
         }
 
         if ($originalStatus !== 'draft' && $changes !== []) {
@@ -248,13 +248,13 @@ class ActivityManagementController extends Controller
         abort_if(in_array($activity->status, ['completed', 'cancelled'], true), 404);
     }
 
-    private function storeBanner(SaveActivityRequest $request): ?string
+    private function storePoster(SaveActivityRequest $request): ?string
     {
-        if (! $request->hasFile('banner')) {
+        if (! $request->hasFile('poster')) {
             return null;
         }
 
-        $path = $request->file('banner')->store('kegiatan/banner', 'public');
+        $path = $request->file('poster')->store('kegiatan/poster', 'public');
 
         return $path === false ? null : $path;
     }

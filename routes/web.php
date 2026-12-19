@@ -30,12 +30,9 @@ use Modules\SuratKeluar\Http\Controllers\OutgoingLetterApprovalController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
 
-Route::get('/', function () {
-    return view('welcome');
-});
-
 // Kegiatan — Katalog & Detail Publik
-Route::get('/kegiatan', [PublicActivityController::class, 'index'])->name('kegiatan.index');
+Route::get('/', [PublicActivityController::class, 'index'])->name('kegiatan.index');
+Route::get('/kegiatan', [PublicActivityController::class, 'index'])->name('kegiatan.catalog');
 Route::get('/kegiatan/{activity}/daftar', [PublicActivityController::class, 'registrationLogin'])
     ->whereNumber('activity')->name('kegiatan.registration.login');
 Route::middleware(['auth', 'can:kegiatan-manage'])
