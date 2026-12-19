@@ -29,7 +29,7 @@ class Activity extends Model
         'status',
         'cancellation_reason',
         'description',
-        'banner_path',
+        'poster_path',
     ];
 
     protected $casts = [
@@ -53,10 +53,20 @@ class Activity extends Model
         return $query->where('status', 'published');
     }
 
-    public function bannerUrl(): ?string
+    public function scopeRegistrationOpen(Builder $query): Builder
     {
-        return $this->banner_path
-            ? Storage::disk('public')->url($this->banner_path)
+        $threshold = now('Asia/Jakarta')->addDay()->startOfDay()->format('Y-m-d H:i:s');
+
+        return $query
+            ->where('status', 'published')
+            ->whereHas('sessions')
+            ->whereDoesntHave('sessions', fn (Builder $sessions): Builder => $sessions->where('start_datetime', '<', $threshold));
+    }
+
+    public function posterUrl(): ?string
+    {
+        return $this->poster_path
+            ? Storage::disk('public')->url($this->poster_path)
             : null;
     }
 

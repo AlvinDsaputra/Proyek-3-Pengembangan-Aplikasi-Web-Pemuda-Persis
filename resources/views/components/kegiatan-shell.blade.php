@@ -44,12 +44,6 @@
                     </a>
 
                     <div class="flex shrink-0 items-center gap-2">
-                        <a
-                            href="{{ route('kegiatan.index') }}"
-                            class="inline-flex min-h-[40px] items-center rounded-full px-4 text-sm font-semibold {{ request()->routeIs('kegiatan.*') ? 'bg-brand-soft text-brand-ink' : 'text-ink-muted hover:text-ink' }} transition-colors"
-                        >
-                            Katalog Kegiatan
-                        </a>
                         @if (Route::has('login'))
                             <a
                                 href="{{ route('login') }}"

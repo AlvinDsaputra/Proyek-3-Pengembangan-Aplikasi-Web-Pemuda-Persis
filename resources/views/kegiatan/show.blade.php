@@ -20,19 +20,8 @@
 
         {{-- Card Detail Utama --}}
         <article class="surface-card overflow-hidden">
-            {{-- Header Banner --}}
-            <div class="relative overflow-hidden border-b border-stone-line bg-gradient-to-br from-pine to-pine-deep p-6 text-white sm:p-8 {{ $activity->bannerUrl() ? 'min-h-[220px]' : '' }}">
-                @if ($activity->bannerUrl())
-                    <img
-                        src="{{ $activity->bannerUrl() }}"
-                        alt=""
-                        aria-hidden="true"
-                        data-activity-banner
-                        class="absolute inset-0 h-full w-full object-cover"
-                    >
-                    <div class="absolute inset-0 bg-gradient-to-r from-pine/95 via-pine/85 to-pine/40" aria-hidden="true"></div>
-                @endif
-
+            {{-- Header Judul --}}
+            <div class="relative overflow-hidden border-b border-stone-line bg-gradient-to-br from-pine to-pine-deep p-6 text-white sm:p-8">
                 <div class="relative flex flex-wrap items-center gap-2.5">
                     <span class="inline-flex items-center rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-pine-text">
                         {{ $activity->department?->name ?? 'Bidang Umum' }}
@@ -47,6 +36,18 @@
                     {{ $activity->name }}
                 </h1>
             </div>
+
+            @if ($activity->posterUrl())
+                <figure class="border-b border-stone-line bg-stone-soft/50 px-6 py-6 sm:px-8">
+                    <img
+                        src="{{ $activity->posterUrl() }}"
+                        alt="Poster {{ $activity->name }}"
+                        data-activity-poster
+                        decoding="async"
+                        class="mx-auto max-h-[32rem] max-w-full rounded-xl border border-stone-line object-contain"
+                    >
+                </figure>
+            @endif
 
             {{-- Konten Detail --}}
             @php
@@ -162,7 +163,7 @@
                         <p class="text-sm text-ink-muted">Batas daftar dan batal: {{ $activity->registrationDeadline()->subSecond()->format('d/m/Y H:i') }} WIB.</p>
                     @endif
                     @if (! $activity->registrationIsOpen())
-                        <button disabled class="w-full rounded-xl bg-stone-soft px-4 py-3 text-sm text-ink-muted">Pendaftaran tidak dibuka</button>
+                        <button disabled class="w-full rounded-xl bg-stone-soft px-4 py-3 text-sm text-ink-muted">Pendaftaran ditutup</button>
                     @elseif ($registration && $registration->status !== 'cancelled')
                         <button disabled class="w-full rounded-xl bg-stone-soft px-4 py-3 text-sm text-ink-muted">{{ $registration->statusLabel() }}</button>
                     @else
