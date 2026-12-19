@@ -248,9 +248,10 @@ Route::middleware(['auth', 'permission:dokumen.edit'])
 Route::middleware(['auth', 'permission:dokumen.delete'])
     ->prefix('dokumen-aset')->name('dokumen-aset.')
     ->group(function () {
-        Route::resource('dokumen', DocumentController::class)
-            ->parameters(['dokumen' => 'document'])
-            ->only(['destroy']);
+        Route::patch('dokumen/{document}/arsip', [DocumentController::class, 'archive'])
+            ->name('dokumen.archive');
+        Route::patch('dokumen/{document}/pulihkan', [DocumentController::class, 'restore'])
+            ->name('dokumen.restore');
     });
     
 Route::middleware(['auth', 'permission:dokumen.set-visibility'])

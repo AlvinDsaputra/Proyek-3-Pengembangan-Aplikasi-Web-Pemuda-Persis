@@ -9,17 +9,27 @@
             @if (session('success'))
                 <div class="rounded-xl bg-green-50 p-3 text-green-700">{{ session('success') }}</div>
             @endif
-
+            @if ($bisaLihatArsip)
+                <div class="flex gap-2 text-sm">
+                    <a href="{{ route('dokumen-aset.dokumen.index') }}"
+                    class="rounded-full border px-3 py-1 {{ $lihatArsip ? 'border-stone-line text-ink' : 'border-pine bg-pine text-white' }}">Aktif</a>
+                    <a href="{{ route('dokumen-aset.dokumen.index', ['arsip' => 1]) }}"
+                    class="rounded-full border px-3 py-1 {{ $lihatArsip ? 'border-pine bg-pine text-white' : 'border-stone-line text-ink' }}">Arsip</a>
+                </div>
+            @endif
             <form method="GET" class="flex flex-wrap gap-2">
+                @if ($lihatArsip)
+                    <input type="hidden" name="arsip" value="1">
+                @endif
                 <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari judul..."
                        class="rounded-xl border border-stone-line px-3 py-2">
-                <select name="type" class="rounded-xl border border-stone-line px-3 py-2">
+                <select name="type" class="rounded-xl border border-stone-line py-2 p1-3 pr-10">
                     <option value="">Semua tipe</option>
                     @foreach ($types as $type)
                         <option value="{{ $type }}" @selected(request('type') === $type)>{{ $type }}</option>
                     @endforeach
                 </select>
-                <select name="category" class="rounded-xl border border-stone-line px-3 py-2">
+                <select name="category" class="rounded-xl border border-stone-line py-2 p1-3 pr-10">
                     <option value="">Semua kategori</option>
                     @foreach ($categories as $category)
                         <option value="{{ $category->id }}" @selected(request('category') == $category->id)>{{ $category->name }}</option>
@@ -42,7 +52,7 @@
                             <th class="px-4 py-3">Akses</th>
                             <th class="px-4 py-3">Pengunggah</th>
                             <th class="px-4 py-3">Tanggal</th>
-                            <th class="px-4 py-3"></th>
+                            <th class="px-4 py-3">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -52,35 +62,54 @@
                                 <td class="px-4 py-3">{{ $document->type }}</td>
                                 <td class="px-4 py-3">{{ $document->category->name }}</td>
                                 <td class="px-4 py-3">
-                                    {{ $document->is_public ? 'Publik' : 'Privat' }}
-                                    @can('setVisibility', $document)
-                                        <form method="POST" action="{{ route('dokumen-aset.dokumen.visibility', $document) }}" class="mt-1">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="is_public" value="{{ $document->is_public ? 0 : 1 }}">
-                                            <button class="text-xs text-pine underline">
-                                                {{ $document->is_public ? 'Jadikan Privat' : 'Jadikan Publik' }}
-                                            </button>
-                                        </form>
-                                    @endcan
+                                    <div class="flex flex-col items-start gap-1 whitespace-nowrap">
+                                        @if ($document->is_public)
+                                            <span class="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-pine">Publik</span>
+                                        @else
+                                            <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700">Privat</span>
+                                        @endif
+
+                                        @can('setVisibility', $document)
+                                            <form method="POST" action="{{ route('dokumen-aset.dokumen.visibility', $document) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <input type="hidden" name="is_public" value="{{ $document->is_public ? 0 : 1 }}">
+                                                <button type="submit" class="text-xs text-stone-500 underline hover:text-pine">
+                                                    {{ $document->is_public ? 'Jadikan privat' : 'Jadikan publik' }}
+                                                </button>
+                                            </form>
+                                        @endcan
+                                    </div>
                                 </td>
                                 <td class="px-4 py-3">{{ $document->uploader->name }}</td>
                                 <td class="px-4 py-3">{{ $document->created_at->format('d M Y') }}</td>
                                 <td class="px-4 py-3">
-                                    <a href="{{ route('dokumen-aset.dokumen.download', $document) }}"
-                                       class="text-pine underline">Unduh</a>
-                                    @can('update', $document)
-                                        <a href="{{ route('dokumen-aset.dokumen.edit', $document) }}" class="ml-3 text-pine underline">Edit</a>
-                                    @endcan
-                                    @can('delete', $document)
-                                        <form method="POST" action="{{ route('dokumen-aset.dokumen.destroy', $document) }}"
-                                            onsubmit="return confirm('Hapus dokumen ini? Dokumen tidak akan tampil lagi di daftar.')"
-                                            class="ml-3 inline">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button class="text-red-600 underline">Hapus</button>
-                                        </form>
-                                    @endcan
+                                    <div class="flex items-center justify-start gap-3 whitespace-nowrap">
+                                        <a href="{{ route('dokumen-aset.dokumen.download', $document) }}"
+                                        class="text-pine underline">Unduh</a>
+
+                                        @can('update', $document)
+                                            <a href="{{ route('dokumen-aset.dokumen.edit', $document) }}"
+                                            class="text-pine underline">Edit</a>
+                                        @endcan
+
+                                        @can('archive', $document)
+                                            <form method="POST" action="{{ route('dokumen-aset.dokumen.archive', $document) }}"
+                                                onsubmit="return confirm('Arsipkan dokumen ini? Dokumen dikeluarkan dari daftar aktif, tetapi tetap tersimpan.')">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="text-amber-700 underline">Arsipkan</button>
+                                            </form>
+                                        @endcan
+
+                                        @can('restore', $document)
+                                            <form method="POST" action="{{ route('dokumen-aset.dokumen.restore', $document) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="text-pine underline">Pulihkan</button>
+                                            </form>
+                                        @endcan
+                                    </div>
                                 </td>
                             </tr>
                         @empty

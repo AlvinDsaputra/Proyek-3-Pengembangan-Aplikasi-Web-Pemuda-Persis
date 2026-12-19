@@ -30,9 +30,14 @@ class DocumentController extends Controller{
         return redirect()->route('dokumen-aset.dokumen.index')
             ->with('success', 'Dokumen berhasil diunggah.');
     }
-    public function index(Request $request){
-        $documents = Document::aktif()
-            ->dapatDilihatOleh($request->user())
+    public function index(Request $request) {
+        $user = $request->user();
+        $bisaLihatArsip = Document::bisaLihatPrivat($user);
+        $lihatArsip = $bisaLihatArsip && $request->boolean('arsip');
+
+        $documents = Document::query()
+            ->when($lihatArsip, fn ($query) => $query->diarsipkan(), fn ($query) => $query->aktif())
+            ->dapatDilihatOleh($user)
             ->with(['category', 'uploader'])
             ->when($request->filled('q'), fn ($query) =>
                 $query->where('title', 'like', '%'.$request->q.'%'))
@@ -45,14 +50,17 @@ class DocumentController extends Controller{
             ->withQueryString();
 
         return view('dokumen-aset.dokumen.index', [
-            'documents'  => $documents,
-            'categories' => DocumentCategory::orderBy('name')->get(),
-            'types'      => Document::TYPES,
+            'documents'      => $documents,
+            'categories'     => DocumentCategory::orderBy('name')->get(),
+            'types'          => Document::TYPES,
+            'lihatArsip'     => $lihatArsip,
+            'bisaLihatArsip' => $bisaLihatArsip,
         ]);
     }
-    public function download(Request $request, Document $document){
-        abort_if($document->status === Document::STATUS_DIHAPUS, 404);
-        abort_if(! $document->is_public && ! Document::bisaLihatPrivat($request->user()), 403);
+    public function download(Request $request, Document $document) {
+        $pengurus = Document::bisaLihatPrivat($request->user());
+        abort_if($document->status === Document::STATUS_DIARSIPKAN && ! $pengurus, 404);
+        abort_if(! $document->is_public && ! $pengurus, 403);
         abort_unless(Storage::disk('local')->exists($document->file_path), 404);
         return Storage::disk('local')->download($document->file_path, $document->original_name);
     }
@@ -69,11 +77,15 @@ class DocumentController extends Controller{
         return redirect()->route('dokumen-aset.dokumen.index')
             ->with('success', 'Dokumen berhasil diperbarui.');
     }
-    public function destroy(Document $document, DocumentService $service) {
-        Gate::authorize('delete', $document);
-        $service->softDelete($document);
-        return redirect()->route('dokumen-aset.dokumen.index')
-            ->with('success', 'Dokumen berhasil dihapus.');
+    public function archive(Document $document, DocumentService $service) {
+        Gate::authorize('archive', $document);
+        $service->archive($document);
+        return back()->with('success', 'Dokumen berhasil diarsipkan.');
+    }
+    public function restore(Document $document, DocumentService $service) {
+        Gate::authorize('restore', $document);
+        $service->restore($document);
+        return back()->with('success', 'Dokumen berhasil dipulihkan.');
     }
     public function updateVisibility(Request $request, Document $document, DocumentService $service) {
         Gate::authorize('setVisibility', $document);

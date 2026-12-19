@@ -125,11 +125,11 @@ class DocumentTest extends TestCase
             ->assertDontSee('Dokumen Privat Rahasia');
     }
 
-    public function test_pengurus_melihat_semua_dokumen_aktif_tetapi_tidak_yang_dihapus(): void {
+    public function test_pengurus_melihat_semua_dokumen_aktif_tetapi_tidak_yang_diarsipkan(): void {
         $sekretaris = $this->userWithRole('sekretaris');
         $this->makeDocument($sekretaris, ['title' => 'Dokumen Publik Terbuka', 'is_public' => true]);
         $this->makeDocument($sekretaris, ['title' => 'Dokumen Privat Rahasia', 'is_public' => false]);
-        $this->makeDocument($sekretaris, ['title' => 'Dokumen Sudah Dibuang', 'status' => Document::STATUS_DIHAPUS]);
+        $this->makeDocument($sekretaris, ['title' => 'Dokumen Sudah Diarsipkan', 'status' => Document::STATUS_DIARSIPKAN]);
 
         foreach (['sekretaris', 'bidang_administrasi', 'ketua'] as $role) {
             $this->actingAs($this->userWithRole($role))
@@ -137,10 +137,30 @@ class DocumentTest extends TestCase
                 ->assertOk()
                 ->assertSee('Dokumen Publik Terbuka')
                 ->assertSee('Dokumen Privat Rahasia')
-                ->assertDontSee('Dokumen Sudah Dibuang');
+                ->assertDontSee('Dokumen Sudah Diarsipkan');
         }
     }
 
+    public function test_arsip_hanya_dapat_dilihat_pengurus_lewat_filter(): void {
+        $sekretaris = $this->userWithRole('sekretaris');
+        $this->makeDocument($sekretaris, ['title' => 'Dokumen Masih Aktif']);
+        $this->makeDocument($sekretaris, [
+            'title'     => 'Dokumen Arsip Lama',
+            'is_public' => true,
+            'status'    => Document::STATUS_DIARSIPKAN,
+        ]);
+        $this->actingAs($sekretaris)
+            ->get(route('dokumen-aset.dokumen.index', ['arsip' => 1]))
+            ->assertOk()
+            ->assertSee('Dokumen Arsip Lama')
+            ->assertDontSee('Dokumen Masih Aktif');
+        // Anggota tidak dapat melihat arsip, walaupun dokumennya publik
+        $this->actingAs($this->userWithRole('anggota'))
+            ->get(route('dokumen-aset.dokumen.index', ['arsip' => 1]))
+            ->assertOk()
+            ->assertDontSee('Dokumen Arsip Lama');
+    }
+    
     public function test_pencarian_dan_filter_daftar_dokumen(): void {
         $sekretaris = $this->userWithRole('sekretaris');
         $keuangan = $this->category('Keuangan');
@@ -175,11 +195,15 @@ class DocumentTest extends TestCase
             ->assertOk();
     }
 
-    public function test_dokumen_yang_sudah_dihapus_tidak_dapat_diunduh(): void {
-        $sekretaris = $this->userWithRole('sekretaris');
-        $document = $this->makeDocument($sekretaris, ['status' => Document::STATUS_DIHAPUS]);
-
-        $this->actingAs($sekretaris)
+    public function test_dokumen_arsip_dapat_diunduh_pengurus_tetapi_tidak_anggota(): void {
+        $document = $this->makeDocument($this->userWithRole('sekretaris'), [
+            'is_public' => true,
+            'status'    => Document::STATUS_DIARSIPKAN,
+        ]);
+        $this->actingAs($this->userWithRole('ketua'))
+            ->get(route('dokumen-aset.dokumen.download', $document))
+            ->assertOk();
+        $this->actingAs($this->userWithRole('anggota'))
             ->get(route('dokumen-aset.dokumen.download', $document))
             ->assertNotFound();
     }
@@ -221,7 +245,7 @@ class DocumentTest extends TestCase
         $this->assertSame('Milik Bidang', $milikBidang->fresh()->title);
     }
 
-    public function test_ketua_dan_anggota_tidak_dapat_mengubah_atau_menghapus_dokumen(): void {
+    public function test_ketua_dan_anggota_tidak_dapat_mengubah_atau_mengarsipkan_dokumen(): void {
         $document = $this->makeDocument($this->userWithRole('sekretaris'));
 
         foreach (['ketua', 'anggota'] as $role) {
@@ -230,7 +254,7 @@ class DocumentTest extends TestCase
             $this->actingAs($user)
                 ->put(route('dokumen-aset.dokumen.update', $document), $this->updatePayload())->assertForbidden();
             $this->actingAs($user)
-                ->delete(route('dokumen-aset.dokumen.destroy', $document))->assertForbidden();
+                ->patch(route('dokumen-aset.dokumen.archive', $document))->assertForbidden();
         }
         $this->assertSame(Document::STATUS_TERCATAT, $document->fresh()->status);
     }
@@ -247,39 +271,58 @@ class DocumentTest extends TestCase
             ->assertSessionHasErrors(['title', 'type']);
     }
 
-    public function test_hapus_menandai_dokumen_sudah_dihapus_tanpa_menghapus_file(): void {
+    public function test_arsipkan_mengubah_status_tanpa_menghapus_file_lalu_dapat_dipulihkan(): void {
         $sekretaris = $this->userWithRole('sekretaris');
-        $document = $this->makeDocument($sekretaris, ['title' => 'Akan Dihapus']);
+        $document = $this->makeDocument($sekretaris, ['title' => 'Akan Diarsipkan']);
 
         $this->actingAs($sekretaris)
-            ->delete(route('dokumen-aset.dokumen.destroy', $document))
-            ->assertRedirect(route('dokumen-aset.dokumen.index'));
+            ->patch(route('dokumen-aset.dokumen.archive', $document))
+            ->assertRedirect()
+            ->assertSessionHas('success');
 
-        $this->assertSame(Document::STATUS_DIHAPUS, $document->fresh()->status);
+        $this->assertSame(Document::STATUS_DIARSIPKAN, $document->fresh()->status);
         $this->assertDatabaseHas('documents', ['id' => $document->id]);
         Storage::disk('local')->assertExists($document->file_path);
+        $this->get(route('dokumen-aset.dokumen.index'))->assertDontSee('Akan Diarsipkan');
 
-        $this->get(route('dokumen-aset.dokumen.index'))->assertDontSee('Akan Dihapus');
-    }
-
-    public function test_dokumen_yang_sudah_dihapus_tidak_dapat_diubah_atau_dihapus_lagi(): void {
-        $sekretaris = $this->userWithRole('sekretaris');
-        $document = $this->makeDocument($sekretaris, ['status' => Document::STATUS_DIHAPUS]);
-
-        $this->actingAs($sekretaris)
-            ->put(route('dokumen-aset.dokumen.update', $document), $this->updatePayload())->assertForbidden();
-        $this->actingAs($sekretaris)
-            ->delete(route('dokumen-aset.dokumen.destroy', $document))->assertForbidden();
-    }
-
-    public function test_bid_administrasi_tidak_dapat_menghapus_dokumen_sekretaris(): void {
-        $document = $this->makeDocument($this->userWithRole('sekretaris'));
-
-        $this->actingAs($this->userWithRole('bidang_administrasi'))
-            ->delete(route('dokumen-aset.dokumen.destroy', $document))
-            ->assertForbidden();
+        $this->patch(route('dokumen-aset.dokumen.restore', $document))
+            ->assertRedirect()
+            ->assertSessionHas('success');
 
         $this->assertSame(Document::STATUS_TERCATAT, $document->fresh()->status);
+        $this->get(route('dokumen-aset.dokumen.index'))->assertSee('Akan Diarsipkan');
+    }
+
+    public function test_dokumen_arsip_tidak_dapat_diubah_atau_diarsipkan_lagi_dan_dokumen_aktif_tidak_dapat_dipulihkan(): void {
+        $sekretaris = $this->userWithRole('sekretaris');
+        $arsip = $this->makeDocument($sekretaris, ['status' => Document::STATUS_DIARSIPKAN]);
+        $aktif = $this->makeDocument($sekretaris);
+
+        $this->actingAs($sekretaris)
+            ->put(route('dokumen-aset.dokumen.update', $arsip), $this->updatePayload())->assertForbidden();
+        $this->actingAs($sekretaris)
+            ->patch(route('dokumen-aset.dokumen.archive', $arsip))->assertForbidden();
+        $this->actingAs($sekretaris)
+            ->patch(route('dokumen-aset.dokumen.restore', $aktif))->assertForbidden();
+    }
+
+    public function test_hanya_pengunggah_yang_dapat_mengarsipkan_dan_memulihkan(): void {
+        $sekretaris = $this->userWithRole('sekretaris');
+        $bidangAdmin = $this->userWithRole('bidang_administrasi');
+
+        $aktif = $this->makeDocument($sekretaris, ['title' => 'Milik Sekretaris Aktif']);
+        $arsip = $this->makeDocument($sekretaris, [
+            'title'  => 'Milik Sekretaris Arsip',
+            'status' => Document::STATUS_DIARSIPKAN,
+        ]);
+
+        $this->actingAs($bidangAdmin)
+            ->patch(route('dokumen-aset.dokumen.archive', $aktif))->assertForbidden();
+        $this->actingAs($bidangAdmin)
+            ->patch(route('dokumen-aset.dokumen.restore', $arsip))->assertForbidden();
+
+        $this->assertSame(Document::STATUS_TERCATAT, $aktif->fresh()->status);
+        $this->assertSame(Document::STATUS_DIARSIPKAN, $arsip->fresh()->status);
     }
 
     public function test_sekretaris_dapat_mengatur_akses_dokumen_siapa_pun(): void {
@@ -312,17 +355,17 @@ class DocumentTest extends TestCase
         $this->assertFalse($document->fresh()->is_public);
     }
 
-    public function test_pengaturan_akses_menolak_nilai_tidak_valid_dan_dokumen_terhapus(): void {
+    public function test_pengaturan_akses_menolak_nilai_tidak_valid_dan_dokumen_diarsipkan(): void {
         $sekretaris = $this->userWithRole('sekretaris');
         $document = $this->makeDocument($sekretaris);
-        $dihapus = $this->makeDocument($sekretaris, ['status' => Document::STATUS_DIHAPUS]);
+        $arsip = $this->makeDocument($sekretaris, ['status' => Document::STATUS_DIARSIPKAN]);
 
         $this->actingAs($sekretaris)
             ->patch(route('dokumen-aset.dokumen.visibility', $document), ['is_public' => 'abc'])
             ->assertSessionHasErrors('is_public');
 
         $this->actingAs($sekretaris)
-            ->patch(route('dokumen-aset.dokumen.visibility', $dihapus), ['is_public' => 1])
+            ->patch(route('dokumen-aset.dokumen.visibility', $arsip), ['is_public' => 1])
             ->assertForbidden();
     }
 
