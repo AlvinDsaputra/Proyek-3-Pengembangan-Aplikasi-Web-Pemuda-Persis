@@ -21,14 +21,21 @@ class ActivityReminderMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: '[Pengingat H-7] Kegiatan: ' . $this->activity->name,
+            subject: '[Pengingat H-7] Kegiatan: '.$this->activity->name,
         );
     }
 
     public function content(): Content
     {
+        $firstSession = $this->activity->relationLoaded('sessions')
+            ? $this->activity->sessions->first()
+            : $this->activity->sessions()->first();
+
         return new Content(
             view: 'emails.kegiatan.reminder',
+            with: [
+                'firstSession' => $firstSession,
+            ],
         );
     }
 }
