@@ -11,64 +11,74 @@ use Illuminate\Support\Str;
 use Modules\DokumenAset\Models\IncomingLetter;
 use Modules\DokumenAset\Services\IncomingLetterService;
 
-/**
- * Data contoh surat masuk (opsional, tidak dipanggil DatabaseSeeder).
- * Idempotent: kunci = nomor surat + pengirim, aman dijalankan berulang.
- *
- *   php artisan db:seed --class=IncomingLetterDemoSeeder
- */
 class IncomingLetterDemoSeeder extends Seeder
 {
     public function run(): void
     {
-        $sekretaris = User::whereHas('roles', fn ($q) => $q->where('slug', 'sekretaris'))->first();
+        $sekretaris = User::whereHas(
+            'roles',
+            fn ($q) => $q->where('slug', 'sekretaris')
+        )->first();
 
         if (! $sekretaris) {
-            $this->command?->warn('Belum ada user dengan role sekretaris. Jalankan RolePermissionSeeder dan UserSeeder dulu.');
+            $this->command?->warn(
+                'User sekretaris belum tersedia. Jalankan seeder user terlebih dahulu.'
+            );
 
             return;
         }
 
         foreach ($this->letters() as $row) {
             $slug = Str::slug($row['number']);
-            $path = IncomingLetterService::DIRECTORY . "/demo-{$slug}.pdf";
+            $path = IncomingLetterService::DIRECTORY."/demo-{$slug}.pdf";
 
-            Storage::disk(IncomingLetterService::DISK)->put(
-                $path,
-                PlaceholderPdf::make("Surat masuk {$row['number']} dari {$row['sender']}")
-            );
+            Storage::disk(IncomingLetterService::DISK)
+                ->put($path, PlaceholderPdf::make($row));
 
             $changed = $row['status'] !== IncomingLetter::STATUS_TERCATAT;
 
             $letter = IncomingLetter::updateOrCreate(
-                ['letter_number' => $row['number'], 'sender' => $row['sender']],
                 [
-                    'received_date'     => $row['date'],
-                    'subject'           => $row['subject'],
-                    'category'          => $row['category'],
-                    'status'            => $row['status'],
-                    'file_path'         => $path,
-                    'original_name'     => "surat-{$slug}.pdf",
-                    'uploaded_by'       => $sekretaris->id,
+                    'letter_number' => $row['number'],
+                    'sender' => $row['sender'],
+                ],
+                [
+                    'received_date' => $row['date'],
+                    'subject' => $row['subject'],
+                    'category' => $row['category'],
+                    'status' => $row['status'],
+                    'file_path' => $path,
+                    'original_name' => "surat-{$slug}.pdf",
+                    'uploaded_by' => $sekretaris->id,
                     'status_changed_by' => $changed ? $sekretaris->id : null,
-                    'status_changed_at' => $changed ? Carbon::parse($row['date'])->addDays(2) : null,
+                    'status_changed_at' => $changed
+                        ? Carbon::parse($row['date'])->addDays(2)
+                        : null,
                 ]
             );
 
             $letter->histories()->firstOrCreate(
                 ['action' => 'created'],
-                ['user_id' => $sekretaris->id, 'description' => "Surat masuk dicatat: {$row['number']}"]
+                [
+                    'user_id' => $sekretaris->id,
+                    'description' => "Surat masuk dicatat: {$row['number']}",
+                ]
             );
 
             if ($changed) {
                 $letter->histories()->firstOrCreate(
                     ['action' => 'status_updated'],
-                    ['user_id' => $sekretaris->id, 'description' => "Status surat masuk: Tercatat -> {$row['status']}"]
+                    [
+                        'user_id' => $sekretaris->id,
+                        'description' => 'Status surat masuk: Tercatat -> '.$row['status'],
+                    ]
                 );
             }
         }
 
-        $this->command?->info(count($this->letters()) . ' surat masuk contoh siap.');
+        $this->command?->info(
+            count($this->letters()).' surat masuk contoh siap.'
+        );
     }
 
     private function letters(): array
@@ -76,7 +86,6 @@ class IncomingLetterDemoSeeder extends Seeder
         $t = IncomingLetter::STATUS_TERCATAT;
         $a = IncomingLetter::STATUS_DIARSIPKAN;
         $f = IncomingLetter::STATUS_DITINDAKLANJUTI;
-        $d = IncomingLetter::STATUS_DIHAPUS;
 
         return [
             ['number' => '012/PC-Soreang/IX/2026', 'date' => '2026-09-03', 'sender' => 'PC Pemuda Persis Soreang', 'subject' => 'Undangan Rapat Kerja Cabang', 'category' => 'Undangan', 'status' => $f],
@@ -91,8 +100,6 @@ class IncomingLetterDemoSeeder extends Seeder
             ['number' => '019/PC-Ciparay/XI/2026', 'date' => '2026-11-20', 'sender' => 'PC Pemuda Persis Ciparay', 'subject' => 'Undangan Pelatihan Kader Dakwah', 'category' => 'Undangan', 'status' => $t],
             ['number' => '052/DISPORA/XII/2026', 'date' => '2026-12-02', 'sender' => 'Dinas Pemuda dan Olahraga Kab. Bandung', 'subject' => 'Edaran Pelaporan Kegiatan Akhir Tahun', 'category' => 'Edaran', 'status' => $t],
             ['number' => '006/PD-KotaBdg/XII/2026', 'date' => '2026-12-08', 'sender' => 'PD Pemuda Persis Kota Bandung', 'subject' => 'Undangan Silaturahmi Antar Pimpinan Daerah', 'category' => 'Undangan', 'status' => $t],
-            // Contoh surat yang salah catat: tidak tampil di daftar dan rekap (BR-04), datanya tetap ada
-            ['number' => '999/SALAH/XII/2026', 'date' => '2026-12-09', 'sender' => 'Contoh Salah Catat', 'subject' => 'Surat Salah Input (contoh Sudah Dihapus)', 'category' => 'Undangan', 'status' => $d],
         ];
     }
 }
