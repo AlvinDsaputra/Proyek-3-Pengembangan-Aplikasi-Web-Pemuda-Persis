@@ -13,19 +13,27 @@ class SendH7ActivityReminders extends Command
 {
     protected $signature = 'kegiatan:send-h7-reminders {--force : Kirim ulang meskipun pengingat hari ini sudah pernah dijadwalkan}';
 
-    protected $description = 'Mengirim notifikasi email pengingat H-7 kepada peserta kegiatan yang terdaftar';
+    protected $description = 'Mengirim notifikasi email pengingat H-7 sesi pertama kepada peserta kegiatan yang terdaftar';
 
     public function handle(): int
     {
-        $targetDate = Carbon::now()->addDays(7)->toDateString();
+        $targetDate = Carbon::now('Asia/Jakarta')->addDays(7)->toDateString();
 
         $activities = Activity::query()
             ->published()
-            ->whereDate('start_datetime', $targetDate)
-            ->get();
+            ->whereHas('sessions')
+            ->with('sessions')
+            ->get()
+            ->filter(function (Activity $activity) use ($targetDate): bool {
+                $firstSession = $activity->sessions->first();
+
+                return $firstSession !== null
+                    && $firstSession->startsAt()->toDateString() === $targetDate;
+            });
 
         if ($activities->isEmpty()) {
-            $this->info("Tidak ada kegiatan berstatus Dibuka pada {$targetDate} (H-7).");
+            $this->info("Tidak ada kegiatan berstatus Dibuka dengan sesi pertama pada {$targetDate} (H-7).");
+
             return self::SUCCESS;
         }
 

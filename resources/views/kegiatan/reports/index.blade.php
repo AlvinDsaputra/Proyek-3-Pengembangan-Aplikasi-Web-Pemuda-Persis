@@ -1,4 +1,9 @@
 <x-kegiatan-shell :title="$title">
+    @php
+        $dateScopeLabel = $report === 'rpt-01' ? 'Tanggal kegiatan' : 'Tanggal sesi';
+        $dateFromValue = old('date_from', $filters['date_from'] ?? '');
+        $dateToValue = old('date_to', $filters['date_to'] ?? '');
+    @endphp
     <div class="mx-auto max-w-7xl space-y-6">
         <header class="surface-card p-6">
             <p class="text-sm font-semibold text-brand">Laporan Kegiatan</p>
@@ -58,27 +63,31 @@
                             <option value="cancelled" @selected(($filters['status'] ?? '') === 'cancelled')>Dibatalkan</option>
                         </select>
                     </div>
-                @else
-                    @if ($report === 'rpt-02')
-                        <div>
-                            <label for="department_id" class="block text-sm font-semibold text-ink">Bidang penyelenggara</label>
-                            <select id="department_id" name="department_id" class="mt-1 w-full rounded-xl border-stone-line">
-                                <option value="">Semua bidang</option>
-                                @foreach ($departments as $department)
-                                    <option value="{{ $department->id }}" @selected((string) ($filters['department_id'] ?? '') === (string) $department->id)>{{ $department->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    @endif
+                @elseif ($report === 'rpt-02')
                     <div>
-                        <label for="date_from" class="block text-sm font-semibold text-ink">Tanggal sesi mulai</label>
-                        <input type="date" id="date_from" name="date_from" value="{{ $filters['date_from'] ?? '' }}" class="mt-1 w-full rounded-xl border-stone-line">
-                    </div>
-                    <div>
-                        <label for="date_to" class="block text-sm font-semibold text-ink">Tanggal sesi sampai</label>
-                        <input type="date" id="date_to" name="date_to" value="{{ $filters['date_to'] ?? '' }}" class="mt-1 w-full rounded-xl border-stone-line">
+                        <label for="department_id" class="block text-sm font-semibold text-ink">Bidang penyelenggara</label>
+                        <select id="department_id" name="department_id" class="mt-1 w-full rounded-xl border-stone-line">
+                            <option value="">Semua bidang</option>
+                            @foreach ($departments as $department)
+                                <option value="{{ $department->id }}" @selected((string) ($filters['department_id'] ?? '') === (string) $department->id)>{{ $department->name }}</option>
+                            @endforeach
+                        </select>
                     </div>
                 @endif
+                <div>
+                    <label for="date_from_day" class="block text-sm font-semibold text-ink">{{ $dateScopeLabel }} mulai</label>
+                    <div class="mt-1">
+                        <x-date-input name="date_from" :value="$dateFromValue" />
+                    </div>
+                    <p class="mt-1 text-xs text-ink-muted">Format dd/mm/yyyy atau pilih dari kalender.</p>
+                </div>
+                <div>
+                    <label for="date_to_day" class="block text-sm font-semibold text-ink">{{ $dateScopeLabel }} sampai</label>
+                    <div class="mt-1">
+                        <x-date-input name="date_to" :value="$dateToValue" />
+                    </div>
+                    <p class="mt-1 text-xs text-ink-muted">Format dd/mm/yyyy atau pilih dari kalender.</p>
+                </div>
                 <div class="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-3">
                     <button class="rounded-xl bg-pine px-5 py-3 text-sm font-semibold text-white hover:bg-pine-deep">Terapkan filter</button>
                     <a href="{{ route('kegiatan.reports.show', $report) }}" class="rounded-xl border border-stone-line px-5 py-3 text-sm font-semibold text-ink">Reset</a>
@@ -92,6 +101,10 @@
             @include('kegiatan.reports.styles')
             @include('kegiatan.reports.content')
         </section>
-        {{ $records->links() }}
+        @if ($records instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+            {{ $records->links() }}
+        @elseif (($activitySummaries ?? null) instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator)
+            {{ $activitySummaries->links() }}
+        @endif
     </div>
 </x-kegiatan-shell>

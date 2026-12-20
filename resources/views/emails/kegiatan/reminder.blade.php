@@ -14,20 +14,33 @@
         </h2>
 
         <p>
-            Kami mengingatkan bahwa kegiatan yang Anda daftari di <strong>PD Pemuda Persis Kabupaten Bandung</strong> akan dilaksanakan <strong>7 hari lagi</strong>:
+            Kami mengingatkan bahwa sesi pertama kegiatan yang Anda daftari di <strong>PD Pemuda Persis Kabupaten Bandung</strong> akan dilaksanakan <strong>7 hari lagi</strong>:
         </p>
 
         <div style="background-color: #f3f4f6; border-left: 4px solid #047857; padding: 16px; border-radius: 6px; margin: 20px 0;">
             <p style="margin: 0 0 8px 0;"><strong>Nama Kegiatan:</strong> {{ $activity->name }}</p>
-            <p style="margin: 0 0 8px 0;"><strong>Waktu:</strong> {{ $activity->start_datetime->locale('id')->translatedFormat('l, d F Y • H:i') }} WIB</p>
-            <p style="margin: 0 0 8px 0;"><strong>Lokasi:</strong> {{ $activity->location }}</p>
+            @if ($firstSession)
+                <p style="margin: 0 0 8px 0;"><strong>Sesi Pertama:</strong> {{ $firstSession->name }} ({{ $firstSession->modeLabel() }})</p>
+                <p style="margin: 0 0 8px 0;"><strong>Waktu:</strong> {{ $firstSession->startsAt()->locale('id')->translatedFormat('l, d F Y • H:i') }} WIB</p>
+                <p style="margin: 0 0 8px 0;">
+                    <strong>{{ $firstSession->mode === 'online' ? 'Tautan Meeting' : 'Lokasi' }}:</strong>
+                    @if ($firstSession->mode === 'online')
+                        {{ $firstSession->meeting_url ?: 'Lihat detail kegiatan' }}
+                    @else
+                        {{ $firstSession->location ?: $activity->location }}
+                    @endif
+                </p>
+            @else
+                <p style="margin: 0 0 8px 0;"><strong>Waktu:</strong> {{ $activity->start_datetime->locale('id')->translatedFormat('l, d F Y • H:i') }} WIB</p>
+                <p style="margin: 0 0 8px 0;"><strong>Lokasi:</strong> {{ $activity->location }}</p>
+            @endif
             @if ($activity->speaker_name)
                 <p style="margin: 0;"><strong>Pemateri:</strong> {{ $activity->speaker_name }}</p>
             @endif
         </div>
 
         <p>
-            Mohon hadir tepat waktu di lokasi acara untuk melakukan pencatatan daftar hadir di tempat.
+            Mohon hadir tepat waktu sesuai jadwal sesi yang tercantum di atas.
         </p>
 
         <p style="margin-top: 24px;">
