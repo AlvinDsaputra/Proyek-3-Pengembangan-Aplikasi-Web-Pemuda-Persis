@@ -9,10 +9,14 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Modules\DokumenAset\Http\Requests\StoreIncomingLetterRequest;
+use Modules\DokumenAset\Http\Requests\UpdateIncomingLetterRequest;
 use Modules\DokumenAset\Http\Requests\UpdateIncomingLetterStatusRequest;
 use Modules\DokumenAset\Models\IncomingLetter;
+use Modules\DokumenAset\Services\IncomingLetterPdfService;
 use Modules\DokumenAset\Services\IncomingLetterService;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 class IncomingLetterController extends Controller
 {
@@ -34,8 +38,8 @@ class IncomingLetterController extends Controller
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($w) use ($search) {
                     $w->where('letter_number', 'like', "%{$search}%")
-                      ->orWhere('sender', 'like', "%{$search}%")
-                      ->orWhere('subject', 'like', "%{$search}%");
+                        ->orWhere('sender', 'like', "%{$search}%")
+                        ->orWhere('subject', 'like', "%{$search}%");
                 });
             })
             ->latest('received_date')
@@ -44,9 +48,9 @@ class IncomingLetterController extends Controller
             ->withQueryString();
 
         return view('dokumen-aset.surat-masuk.index', [
-            'letters'    => $letters,
-            'categories' => $this->categories(),
-            'statuses'   => IncomingLetter::STATUSES,
+            'letters' => $letters,
+            'categories' => IncomingLetter::categoryOptions(),
+            'statuses' => IncomingLetter::STATUSES,
         ]);
     }
 
@@ -55,12 +59,14 @@ class IncomingLetterController extends Controller
         Gate::authorize('create', IncomingLetter::class);
 
         return view('dokumen-aset.surat-masuk.create', [
-            'categories' => $this->categories(),
+            'categories' => IncomingLetter::categoryOptions(),
         ]);
     }
 
-    public function store(StoreIncomingLetterRequest $request, IncomingLetterService $service): RedirectResponse
-    {
+    public function store(
+        StoreIncomingLetterRequest $request,
+        IncomingLetterService $service
+    ): RedirectResponse {
         Gate::authorize('create', IncomingLetter::class);
 
         $service->store(
@@ -78,23 +84,96 @@ class IncomingLetterController extends Controller
     {
         $this->ensureViewable($incomingLetter);
 
-        $incomingLetter->load(['uploader', 'statusChangedBy', 'histories.user']);
+        $incomingLetter->load('uploader');
 
         return view('dokumen-aset.surat-masuk.show', [
-            'letter'   => $incomingLetter,
+            'letter' => $incomingLetter,
             'statuses' => IncomingLetter::STATUSES,
         ]);
     }
 
-    public function download(IncomingLetter $incomingLetter): StreamedResponse
+    public function edit(IncomingLetter $incomingLetter): View
     {
         $this->ensureViewable($incomingLetter);
 
+        Gate::authorize('create', IncomingLetter::class);
+
+        return view('dokumen-aset.surat-masuk.edit', [
+            'letter' => $incomingLetter,
+            'categories' => IncomingLetter::categoryOptions(),
+        ]);
+    }
+
+    public function update(
+        UpdateIncomingLetterRequest $request,
+        IncomingLetter $incomingLetter
+    ): RedirectResponse {
+        $this->ensureViewable($incomingLetter);
+
+        Gate::authorize('create', IncomingLetter::class);
+
+        $data = $request->safe()->except('file');
+
         $disk = Storage::disk(IncomingLetterService::DISK);
 
-        abort_unless($disk->exists($incomingLetter->file_path), 404);
+        $oldPath = $incomingLetter->file_path;
+        $newPath = null;
 
-        return $disk->download($incomingLetter->file_path, $incomingLetter->original_name);
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+
+            $newPath = $disk->putFile(
+                IncomingLetterService::DIRECTORY,
+                $file
+            );
+
+            if ($newPath === false) {
+                throw new RuntimeException('Gagal menyimpan file surat.');
+            }
+
+            $data['file_path'] = $newPath;
+            $data['original_name'] = $file->getClientOriginalName();
+        }
+
+        try {
+            $incomingLetter->update($data);
+        } catch (Throwable $e) {
+            if ($newPath) {
+                $disk->delete($newPath);
+            }
+
+            throw $e;
+        }
+
+        if ($newPath && $oldPath && $oldPath !== $newPath) {
+            $disk->delete($oldPath);
+        }
+
+        return redirect()
+            ->route('dokumen-aset.surat-masuk.show', $incomingLetter)
+            ->with('success', 'Dokumen surat masuk berhasil diperbarui.');
+    }
+
+    public function download(
+        IncomingLetter $incomingLetter,
+        IncomingLetterPdfService $pdfService
+    ): Response {
+        $this->ensureViewable($incomingLetter);
+
+        try {
+            $content = $pdfService->convert($incomingLetter);
+        } catch (RuntimeException $e) {
+            return redirect()
+                ->route('dokumen-aset.surat-masuk.show', $incomingLetter)
+                ->withErrors(['download' => $e->getMessage()]);
+        }
+
+        $filename = 'surat-masuk-'.$incomingLetter->id.'.pdf';
+
+        return response($content, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+        ]);
     }
 
     public function updateStatus(
@@ -104,7 +183,11 @@ class IncomingLetterController extends Controller
     ): RedirectResponse {
         Gate::authorize('updateStatus', $incomingLetter);
 
-        $service->updateStatus($incomingLetter, $request->validated('status'), $request->user());
+        $service->updateStatus(
+            $incomingLetter,
+            $request->validated('status'),
+            $request->user()
+        );
 
         return back()->with('success', 'Status surat masuk berhasil diperbarui.');
     }
@@ -113,11 +196,9 @@ class IncomingLetterController extends Controller
     {
         Gate::authorize('view', $letter);
 
-        abort_if($letter->status === IncomingLetter::STATUS_DIHAPUS, 404);
-    }
-
-    private function categories()
-    {
-        return IncomingLetter::categoryOptions();
+        abort_if(
+            $letter->status === IncomingLetter::STATUS_DIHAPUS,
+            404
+        );
     }
 }
