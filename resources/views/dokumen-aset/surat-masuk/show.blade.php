@@ -19,6 +19,7 @@
             @endif
 
             <div class="bg-white shadow-sm border border-stone-line/80 rounded-xl p-6">
+
                 <div class="flex items-start justify-between gap-4">
                     <h2 class="text-lg font-semibold text-ink">
                         {{ $letter->subject }}
@@ -48,7 +49,7 @@
                     </div>
 
                     <div>
-                        <dt class="text-xs text-ink-muted">Kategori</dt>
+                        <dt class="text-xs text-ink-muted">Jenis Surat</dt>
                         <dd class="mt-1 text-ink">{{ $letter->category }}</dd>
                     </div>
 
@@ -63,22 +64,39 @@
                             {{ $letter->uploader?->name ?? '-' }}
                         </dd>
                     </div>
+
+                    <div>
+                        <dt class="text-xs text-ink-muted">Akses</dt>
+                        <dd class="mt-1">
+                            <span class="incoming-badge inline-flex rounded-full px-2.5 py-1 text-xs font-medium
+                                {{ $letter->is_public
+                                    ? 'bg-green-100 text-green-800'
+                                    : 'bg-amber-50 text-amber-700' }}">
+                                {{ $letter->is_public ? 'Publik' : 'Privat' }}
+                            </span>
+                        </dd>
+                    </div>
                 </dl>
 
-                <div class="mt-6 flex flex-wrap gap-2">
+                <div class="mt-6 flex flex-wrap items-center gap-2">
+
                     <a href="{{ route('dokumen-aset.surat-masuk.download', $letter) }}"
                        class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep">
                         Unduh PDF Surat
                     </a>
 
-                    @can('create', \Modules\DokumenAset\Models\IncomingLetter::class)
-                        <a href="{{ route('dokumen-aset.surat-masuk.edit', $letter) }}"
-                           class="px-4 py-2 text-sm font-medium text-ink rounded-xl border border-stone-line hover:bg-stone-soft">
-                            Ubah Dokumen
-                        </a>
-                    @endcan
+                    @if (! $letter->isArchived())
+                        @can('create', \Modules\DokumenAset\Models\IncomingLetter::class)
+                            <a href="{{ route('dokumen-aset.surat-masuk.edit', $letter) }}"
+                               class="px-4 py-2 text-sm font-medium text-ink rounded-xl border border-stone-line hover:bg-stone-soft">
+                                Ubah Dokumen
+                            </a>
+                        @endcan
+                    @endif
 
-                    <a href="{{ route('dokumen-aset.surat-masuk.index') }}"
+                    <a href="{{ route('dokumen-aset.surat-masuk.index', [
+                        'tab' => $letter->isArchived() ? 'arsip' : 'aktif',
+                    ]) }}"
                        class="px-4 py-2 text-sm font-medium text-ink rounded-xl border border-stone-line hover:bg-stone-soft">
                         Kembali
                     </a>
@@ -87,44 +105,87 @@
 
             @can('updateStatus', $letter)
                 <div class="bg-white shadow-sm border border-stone-line/80 rounded-xl p-6">
-                    <h3 class="text-sm font-semibold text-ink">
-                        Tandai Status Penyelesaian
-                    </h3>
 
-                    <form method="POST"
-                          action="{{ route('dokumen-aset.surat-masuk.update-status', $letter) }}"
-                          class="mt-3 flex flex-col gap-2 sm:flex-row">
+                    @if ($letter->isArchived())
 
-                        @csrf
-                        @method('PATCH')
+                        <h3 class="text-sm font-semibold text-ink">
+                            Pulihkan Surat
+                        </h3>
 
-                        <select name="status"
-                                required
-                                class="w-full rounded-xl border-stone-line text-sm text-ink shadow-sm focus:border-pine focus:ring-pine sm:w-64">
-                            @foreach ($statuses as $status)
-                                <option value="{{ $status }}"
-                                        @selected($letter->status === $status)>
-                                    {{ $status }}
-                                </option>
-                            @endforeach
-                        </select>
+                        <p class="mt-2 text-sm text-ink-muted">
+                            Surat akan kembali ke bagian Aktif dengan status
+                            Tercatat dan dapat diedit kembali.
+                        </p>
 
-                        <button type="submit"
-                                class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep">
-                            Simpan Status
-                        </button>
-                    </form>
+                        <form method="POST"
+                              action="{{ route('dokumen-aset.surat-masuk.update-status', $letter) }}"
+                              class="mt-4">
 
-                    <p class="mt-2 text-xs text-ink-muted">
-                        Diarsipkan = selesai administratif.
-                        Ditindaklanjuti = selesai substantif.
-                    </p>
+                            @csrf
+                            @method('PATCH')
 
-                    @error('status')
-                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-                    @enderror
+                            <input type="hidden" name="status" value="Tercatat">
+
+                            <button type="submit"
+                                    class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep">
+                                Restore
+                            </button>
+                        </form>
+
+                    @else
+
+                        <h3 class="text-sm font-semibold text-ink">
+                            Status Surat
+                        </h3>
+
+                        <p class="mt-2 text-sm text-ink-muted">
+                            Status saat ini
+                            <strong>{{ $letter->status }}</strong>.
+                        </p>
+
+                        <div class="mt-4 flex flex-wrap gap-2">
+
+                            @if ($letter->status === \Modules\DokumenAset\Models\IncomingLetter::STATUS_TERCATAT)
+                                <form method="POST"
+                                      action="{{ route('dokumen-aset.surat-masuk.update-status', $letter) }}">
+
+                                    @csrf
+                                    @method('PATCH')
+
+                                    <input type="hidden"
+                                           name="status"
+                                           value="Ditindaklanjuti">
+
+                                    <button type="submit"
+                                            class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep">
+                                        Tandai Ditindaklanjuti
+                                    </button>
+                                </form>
+                            @endif
+
+                            <form method="POST"
+                                  action="{{ route('dokumen-aset.surat-masuk.update-status', $letter) }}">
+
+                                @csrf
+                                @method('PATCH')
+
+                                <input type="hidden"
+                                       name="status"
+                                       value="Diarsipkan">
+
+                                <button type="submit"
+                                        class="px-4 py-2 text-sm font-medium text-ink rounded-xl border border-stone-line hover:bg-stone-soft">
+                                    Arsipkan
+                                </button>
+                            </form>
+
+                        </div>
+
+                    @endif
+
                 </div>
             @endcan
+
         </div>
     </div>
 </x-app-layout>

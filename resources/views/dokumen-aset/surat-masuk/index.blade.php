@@ -6,6 +6,7 @@
             container-type: inline-size;
         }
 
+        .incoming-tabs,
         .incoming-filters {
             display: flex;
             flex-wrap: wrap;
@@ -14,14 +15,14 @@
         }
 
         .incoming-search {
-            flex: 0 1 300px;
+            flex: 0 1 230px;
             min-width: 0;
             width: 100%;
         }
 
-        .incoming-filter-select {
+        .incoming-filter {
             flex: 0 1 155px;
-            min-width: 130px;
+            min-width: 125px;
         }
 
         .incoming-table {
@@ -34,7 +35,7 @@
         }
 
         .incoming-table th {
-            padding: 12px;
+            padding: 12px 10px;
             background: #f3f4f6;
             color: #4b5563;
             text-align: left;
@@ -44,8 +45,8 @@
         }
 
         .incoming-table td {
-            padding: 15px 12px;
-            vertical-align: top;
+            padding: 14px 10px;
+            vertical-align: middle;
             font-size: 13px;
             font-weight: 400;
             overflow-wrap: anywhere;
@@ -62,20 +63,9 @@
 
         .incoming-letter-link {
             color: #0d3b2e;
-            font-size: inherit;
             font-weight: 600;
             text-decoration: underline;
             text-underline-offset: 3px;
-        }
-
-        .incoming-letter-link:hover {
-            color: #0f6b50;
-        }
-
-        .incoming-letter-link:focus-visible {
-            outline: 2px solid #0f6b50;
-            outline-offset: 3px;
-            border-radius: 3px;
         }
 
         .incoming-badge {
@@ -141,8 +131,8 @@
                 flex: 1 1 100%;
             }
 
-            .incoming-filter-select {
-                flex: 1 1 130px;
+            .incoming-filter {
+                flex: 1 1 125px;
             }
         }
 
@@ -156,7 +146,6 @@
     <div class="py-4">
         <div class="mx-auto max-w-6xl">
 
-            {{-- Judul dan tombol --}}
             <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                 <h2 class="text-lg font-semibold text-ink">
                     Daftar Surat Masuk
@@ -179,32 +168,48 @@
                 </div>
             </div>
 
-            {{-- Notifikasi --}}
             @if (session('success'))
                 <div class="mb-4 rounded-xl bg-green-100 p-4 text-sm text-green-800">
                     {{ session('success') }}
                 </div>
             @endif
 
-            {{-- Pencarian dan filter --}}
+            <div class="incoming-tabs mb-4">
+                <a href="{{ route('dokumen-aset.surat-masuk.index', ['tab' => 'aktif']) }}"
+                   class="rounded-full px-4 py-1.5 text-sm font-medium
+                   {{ $tab === 'aktif'
+                       ? 'bg-pine text-white'
+                       : 'border border-stone-line bg-white text-ink hover:bg-stone-soft' }}">
+                    Aktif
+                </a>
+
+                <a href="{{ route('dokumen-aset.surat-masuk.index', ['tab' => 'arsip']) }}"
+                   class="rounded-full px-4 py-1.5 text-sm font-medium
+                   {{ $tab === 'arsip'
+                       ? 'bg-pine text-white'
+                       : 'border border-stone-line bg-white text-ink hover:bg-stone-soft' }}">
+                    Arsip
+                </a>
+            </div>
+
             <form method="GET"
                   action="{{ route('dokumen-aset.surat-masuk.index') }}"
                   class="incoming-filters mb-4">
 
+                <input type="hidden" name="tab" value="{{ $tab }}">
+
                 <input type="text"
-                       id="q"
                        name="q"
                        value="{{ request('q') }}"
                        aria-label="Cari surat masuk"
                        placeholder="Cari surat..."
                        class="incoming-search min-h-[40px] rounded-xl border-stone-line bg-white px-3 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
 
-                <select id="category"
-                        name="category"
-                        aria-label="Filter kategori"
-                        class="incoming-filter-select min-h-[40px] rounded-xl border-stone-line bg-white px-3 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
+                <select name="category"
+                        aria-label="Jenis surat"
+                        class="incoming-filter min-h-[40px] rounded-xl border-stone-line bg-white px-3 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
 
-                    <option value="">Semua Kategori</option>
+                    <option value="">Semua Jenis</option>
 
                     @foreach ($categories as $category)
                         <option value="{{ $category }}"
@@ -214,45 +219,49 @@
                     @endforeach
                 </select>
 
-                <select id="status"
-                        name="status"
-                        aria-label="Filter status"
-                        class="incoming-filter-select min-h-[40px] rounded-xl border-stone-line bg-white px-3 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
+                @if ($tab === 'aktif')
+                    <select name="status"
+                            aria-label="Status surat"
+                            class="incoming-filter min-h-[40px] rounded-xl border-stone-line bg-white px-3 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
 
-                    <option value="">Semua Status</option>
+                        <option value="">Semua Status</option>
 
-                    @foreach ($statuses as $status)
-                        <option value="{{ $status }}"
-                                @selected(request('status') === $status)>
-                            {{ $status }}
+                        <option value="Tercatat"
+                                @selected(request('status') === 'Tercatat')>
+                            Tercatat
                         </option>
-                    @endforeach
-                </select>
+
+                        <option value="Ditindaklanjuti"
+                                @selected(request('status') === 'Ditindaklanjuti')>
+                            Ditindaklanjuti
+                        </option>
+                    </select>
+                @endif
 
                 <button type="submit"
                         class="min-h-[40px] rounded-xl bg-pine px-4 py-2 text-sm font-medium text-white hover:bg-pine-deep">
-                    Filter
+                    Cari
                 </button>
 
                 @if (request('q') || request('category') || request('status'))
-                    <a href="{{ route('dokumen-aset.surat-masuk.index') }}"
+                    <a href="{{ route('dokumen-aset.surat-masuk.index', ['tab' => $tab]) }}"
                        class="inline-flex min-h-[40px] items-center rounded-xl border border-stone-line bg-white px-4 text-sm text-ink hover:bg-stone-soft">
                         Reset
                     </a>
                 @endif
             </form>
 
-            {{-- Tabel surat masuk --}}
             <div class="incoming-list overflow-hidden rounded-xl border border-stone-line/80 bg-white shadow-sm">
 
                 <table class="incoming-table">
                     <colgroup>
                         <col style="width: 18%">
-                        <col style="width: 15%">
-                        <col style="width: 20%">
-                        <col style="width: 15%">
                         <col style="width: 12%">
+                        <col style="width: 18%">
+                        <col style="width: 15%">
                         <col style="width: 13%">
+                        <col style="width: 13%">
+                        <col style="width: 9%">
                     </colgroup>
 
                     <thead>
@@ -261,8 +270,9 @@
                             <th scope="col">Tanggal Diterima</th>
                             <th scope="col">Perihal</th>
                             <th scope="col">Pengirim</th>
-                            <th scope="col">Kategori</th>
+                            <th scope="col">Jenis Surat</th>
                             <th scope="col">Status</th>
+                            <th scope="col">Akses</th>
                         </tr>
                     </thead>
 
@@ -271,13 +281,12 @@
                             @php
                                 $statusColors = [
                                     'Tercatat' => 'bg-gray-100 text-gray-700',
-                                    'Diarsipkan' => 'bg-blue-100 text-blue-800',
                                     'Ditindaklanjuti' => 'bg-green-100 text-green-800',
+                                    'Diarsipkan' => 'bg-blue-100 text-blue-800',
                                 ];
                             @endphp
 
                             <tr>
-                                {{-- Nomor surat --}}
                                 <td>
                                     <span class="incoming-mobile-label">
                                         No. Surat
@@ -290,7 +299,6 @@
                                     </a>
                                 </td>
 
-                                {{-- Tanggal diterima --}}
                                 <td>
                                     <span class="incoming-mobile-label">
                                         Tanggal Diterima
@@ -299,7 +307,6 @@
                                     {{ $letter->received_date?->format('d/m/Y') ?? '-' }}
                                 </td>
 
-                                {{-- Perihal --}}
                                 <td class="incoming-subject-cell">
                                     <span class="incoming-mobile-label">
                                         Perihal
@@ -308,7 +315,6 @@
                                     {{ $letter->subject }}
                                 </td>
 
-                                {{-- Pengirim --}}
                                 <td>
                                     <span class="incoming-mobile-label">
                                         Pengirim
@@ -317,16 +323,14 @@
                                     {{ $letter->sender }}
                                 </td>
 
-                                {{-- Kategori --}}
                                 <td>
                                     <span class="incoming-mobile-label">
-                                        Kategori
+                                        Jenis Surat
                                     </span>
 
                                     {{ $letter->category }}
                                 </td>
 
-                                {{-- Status --}}
                                 <td>
                                     <span class="incoming-mobile-label">
                                         Status
@@ -336,12 +340,25 @@
                                         {{ $letter->status }}
                                     </span>
                                 </td>
+
+                                <td>
+                                    <span class="incoming-mobile-label">Akses</span>
+
+                                    <span class="incoming-badge {{ $letter->is_public
+                                        ? 'bg-green-100 text-green-800'
+                                        : 'bg-amber-50 text-amber-700' }}">
+                                        {{ $letter->is_public ? 'Publik' : 'Privat' }}
+                                    </span>
+                                </td>
                             </tr>
+
                         @empty
                             <tr>
-                                <td colspan="6" class="incoming-empty-cell">
+                                <td colspan="7" class="incoming-empty-cell">
                                     <div class="py-8 text-center text-gray-500">
-                                        Belum ada surat masuk yang sesuai.
+                                        {{ $tab === 'arsip'
+                                            ? 'Belum ada surat yang diarsipkan sesuai filter.'
+                                            : 'Belum ada surat aktif yang sesuai.' }}
                                     </div>
                                 </td>
                             </tr>
@@ -350,7 +367,6 @@
                 </table>
             </div>
 
-            {{-- Pagination --}}
             @if ($letters->hasPages())
                 <div class="mt-4">
                     {{ $letters->links() }}
