@@ -88,4 +88,17 @@ class IncomingLetterService
 
         return $letter->refresh();
     }
+
+    public function updateVisibility(
+        IncomingLetter $letter,
+        bool $isPublic
+    ): IncomingLetter {
+        if ($letter->is_public === $isPublic) {
+            return $letter;
+        }
+
+        $letter->update(['is_public' => $isPublic]);
+
+        return $letter->refresh();
+    }
 }

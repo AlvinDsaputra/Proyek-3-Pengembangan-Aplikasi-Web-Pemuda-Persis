@@ -94,12 +94,14 @@
                         @endcan
                     @endif
 
-                    <a href="{{ route('dokumen-aset.surat-masuk.index', [
-                        'tab' => $letter->isArchived() ? 'arsip' : 'aktif',
-                    ]) }}"
-                       class="px-4 py-2 text-sm font-medium text-ink rounded-xl border border-stone-line hover:bg-stone-soft">
-                        Kembali
-                    </a>
+                    @can('viewAny', \Modules\DokumenAset\Models\IncomingLetter::class)
+                        <a href="{{ route('dokumen-aset.surat-masuk.index', [
+                            'tab' => $letter->isArchived() ? 'arsip' : 'aktif',
+                        ]) }}"
+                           class="px-4 py-2 text-sm font-medium text-ink rounded-xl border border-stone-line hover:bg-stone-soft">
+                            Kembali
+                        </a>
+                    @endcan
                 </div>
             </div>
 
@@ -183,6 +185,45 @@
 
                     @endif
 
+                </div>
+            @endcan
+
+            @can('updateVisibility', $letter)
+                <div class="bg-white shadow-sm border border-stone-line/80 rounded-xl p-6">
+
+                    <h3 class="text-sm font-semibold text-ink">
+                        Akses Surat
+                    </h3>
+
+                    <p class="mt-2 text-sm text-ink-muted">
+                        Saat ini surat bersifat
+                        <strong>{{ $letter->is_public ? 'Publik' : 'Privat' }}</strong>.
+                        {{ $letter->is_public
+                            ? 'Semua pengguna yang login dapat melihat dan mengunduh surat ini.'
+                            : 'Hanya pengguna dengan izin melihat surat masuk yang dapat mengaksesnya.' }}
+                    </p>
+
+                    <form method="POST"
+                          action="{{ route('dokumen-aset.surat-masuk.update-visibility', $letter) }}"
+                          class="mt-4"
+                          @unless ($letter->is_public)
+                              onsubmit="return confirm('Surat akan dapat dilihat dan diunduh semua pengguna yang login. Lanjutkan?')"
+                          @endunless>
+
+                        @csrf
+                        @method('PATCH')
+
+                        <input type="hidden"
+                               name="is_public"
+                               value="{{ $letter->is_public ? 0 : 1 }}">
+
+                        <button type="submit"
+                                class="px-4 py-2 text-sm font-medium rounded-xl {{ $letter->is_public
+                                    ? 'text-ink border border-stone-line hover:bg-stone-soft'
+                                    : 'bg-pine text-white hover:bg-pine-deep' }}">
+                            {{ $letter->is_public ? 'Jadikan Privat' : 'Jadikan Publik' }}
+                        </button>
+                    </form>
                 </div>
             @endcan
 

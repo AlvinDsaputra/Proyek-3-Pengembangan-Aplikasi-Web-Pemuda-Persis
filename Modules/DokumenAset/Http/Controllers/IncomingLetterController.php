@@ -15,6 +15,7 @@ use Modules\DokumenAset\Http\Requests\UpdateIncomingLetterStatusRequest;
 use Modules\DokumenAset\Models\IncomingLetter;
 use Modules\DokumenAset\Services\IncomingLetterPdfService;
 use Modules\DokumenAset\Services\IncomingLetterService;
+use Modules\DokumenAset\Http\Requests\UpdateIncomingLetterVisibilityRequest;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -24,6 +25,8 @@ class IncomingLetterController extends Controller
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', IncomingLetter::class);
+
+        $canViewAll = Gate::allows('viewAll', IncomingLetter::class);
 
         $tab = $request->query('tab') === 'arsip'
             ? 'arsip'
@@ -36,6 +39,10 @@ class IncomingLetterController extends Controller
             : IncomingLetter::active();
 
         $letters = $query
+            ->when(
+                ! $canViewAll,
+                fn ($q) => $q->where('is_public', true)
+            )
             ->when(
                 $request->filled('category'),
                 fn ($q) => $q->where(
@@ -72,7 +79,7 @@ class IncomingLetterController extends Controller
 
         return view('dokumen-aset.surat-masuk.index', [
             'letters' => $letters,
-            'categories' => IncomingLetter::categoryOptions(),
+            'categories' => IncomingLetter::categoryOptions(! $canViewAll),
             'tab' => $tab,
         ]);
     }
@@ -279,6 +286,29 @@ class IncomingLetterController extends Controller
                 'tab' => $tab,
             ])
             ->with('success', $message);
+    }
+
+    public function updateVisibility(
+        UpdateIncomingLetterVisibilityRequest $request,
+        IncomingLetter $incomingLetter,
+        IncomingLetterService $service
+    ): RedirectResponse {
+        $this->ensureViewable($incomingLetter);
+
+        Gate::authorize('updateVisibility', $incomingLetter);
+
+        $isPublic = $request->boolean('is_public');
+
+        $service->updateVisibility($incomingLetter, $isPublic);
+
+        return redirect()
+            ->route('dokumen-aset.surat-masuk.show', $incomingLetter)
+            ->with(
+                'success',
+                $isPublic
+                    ? 'Surat berhasil dijadikan Publik.'
+                    : 'Surat berhasil dijadikan Privat.'
+            );
     }
 
     private function ensureViewable(IncomingLetter $letter): void

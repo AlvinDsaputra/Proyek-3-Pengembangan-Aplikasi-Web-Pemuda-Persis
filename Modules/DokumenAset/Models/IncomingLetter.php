@@ -71,10 +71,11 @@ class IncomingLetter extends Model
         return $this->status === self::STATUS_DIARSIPKAN;
     }
 
-    public static function categoryOptions()
+    public static function categoryOptions(bool $publicOnly = false)
     {
         return static::query()
             ->whereIn('status', self::STATUSES)
+            ->when($publicOnly, fn ($q) => $q->where('is_public', true))
             ->distinct()
             ->orderBy('category')
             ->pluck('category');
