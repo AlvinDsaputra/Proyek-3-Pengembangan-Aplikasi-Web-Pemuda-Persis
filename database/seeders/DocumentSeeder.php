@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\DokumenAset\Models\Document;
 use Modules\DokumenAset\Models\DocumentCategory;
-use Modules\DokumenAset\Models\DocumentHistory;
 
 /**
  * Data dummy modul Dokumen (kategori + dokumen + riwayat unggah).
@@ -28,6 +27,10 @@ class DocumentSeeder extends Seeder
 
             return;
         }
+
+        // Perbaiki data contoh lama: status "Sudah Dihapus" kini bernama "Diarsipkan".
+        Document::where('status', 'Sudah Dihapus')
+            ->update(['status' => Document::STATUS_DIARSIPKAN]);
 
         // 1. Kategori (topik/bidang, bukan tipe dokumen)
         $categories = [];
@@ -78,12 +81,12 @@ class DocumentSeeder extends Seeder
                 'uploader' => $sekretaris,
             ],
             [
-                // Contoh dokumen yang sudah dihapus (soft delete), tidak tampil di daftar
+                // Contoh dokumen yang sudah diarsipkan
                 'title' => 'Draf Awal Susunan Kepanitiaan (Revisi Lama)',
                 'type' => 'Lainnya',
                 'category' => 'Kepengurusan',
                 'is_public' => false,
-                'status' => Document::STATUS_DIHAPUS,
+                'status' => Document::STATUS_DIARSIPKAN,
                 'uploader' => $bidangAdmin,
             ],
         ];
@@ -106,15 +109,6 @@ class DocumentSeeder extends Seeder
                 'is_public' => $row['is_public'],
                 'status' => $row['status'],
                 'uploaded_by' => $row['uploader']->id,
-            ]);
-
-            // Riwayat dasar. Hapus bagian ini kalau nanti DocumentObserver
-            // sudah otomatis mencatat riwayat, supaya tidak ganda.
-            DocumentHistory::create([
-                'document_id' => $document->id,
-                'user_id' => $row['uploader']->id,
-                'action' => 'upload',
-                'description' => 'Data contoh (seeder)',
             ]);
         }
     }
