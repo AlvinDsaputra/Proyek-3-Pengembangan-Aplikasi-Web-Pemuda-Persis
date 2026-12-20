@@ -61,6 +61,10 @@
                     </div>
 
                     <div class="flex justify-end gap-2 pt-2">
+                        <a href="{{ route('dokumen-aset.dokumen.index') }}"
+                           class="px-4 py-2 bg-white text-ink text-sm font-medium rounded-xl border border-stone-line hover:bg-stone-50 transition-colors">
+                            Batal
+                        </a>
                         <button type="submit"
                                 class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">
                             Unggah

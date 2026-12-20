@@ -23,19 +23,25 @@
                 @endif
                 <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari judul..."
                        class="rounded-xl border border-stone-line px-3 py-2">
-                <select name="type" class="rounded-xl border border-stone-line py-2 p1-3 pr-10">
+                <select name="type" class="rounded-xl border border-stone-line py-2 pl-3 pr-10">
                     <option value="">Semua tipe</option>
                     @foreach ($types as $type)
                         <option value="{{ $type }}" @selected(request('type') === $type)>{{ $type }}</option>
                     @endforeach
                 </select>
-                <select name="category" class="rounded-xl border border-stone-line py-2 p1-3 pr-10">
+                <select name="category" class="rounded-xl border border-stone-line py-2 pl-3 pr-10">
                     <option value="">Semua kategori</option>
                     @foreach ($categories as $category)
                         <option value="{{ $category->id }}" @selected(request('category') == $category->id)>{{ $category->name }}</option>
                     @endforeach
                 </select>
                 <button class="rounded-xl bg-pine px-4 py-2 text-white">Cari</button>
+                                @can('dokumen.kategori.manage')
+                    <a href="{{ route('dokumen-aset.kategori.index') }}"
+                       class="rounded-xl border border-stone-line bg-white px-4 py-2 text-ink hover:bg-stone-50">
+                        Kelola Kategori
+                    </a>
+                @endcan
                 @can('dokumen.create')
                     <a href="{{ route('dokumen-aset.dokumen.create') }}"
                        class="ml-auto rounded-xl border border-pine px-4 py-2 text-pine">Unggah Dokumen</a>

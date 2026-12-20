@@ -5,10 +5,16 @@
         <div class="max-w-6xl mx-auto">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 class="text-lg font-semibold text-ink">Daftar Kategori Dokumen</h2>
-                <a href="{{ route('dokumen-aset.kategori.create') }}"
-                   class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">
-                    + Tambah Kategori
-                </a>
+                <div class="flex items-center gap-2">
+                    <a href="{{ route('dokumen-aset.dokumen.index') }}"
+                       class="px-4 py-2 bg-white text-ink text-sm font-medium rounded-xl border border-stone-line hover:bg-stone-50 transition-colors">
+                        Kembali
+                    </a>
+                    <a href="{{ route('dokumen-aset.kategori.create') }}"
+                    class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">
+                        + Tambah Kategori
+                    </a>
+                </div>
             </div>
 
             @if (session('success'))
