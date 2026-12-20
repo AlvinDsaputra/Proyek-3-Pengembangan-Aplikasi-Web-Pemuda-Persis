@@ -21,6 +21,12 @@ class SendActivityReminderJob implements ShouldQueue
 
     public function handle(): void
     {
+        $this->activity->loadMissing('sessions');
+        $firstSession = $this->activity->sessions->first();
+        $scheduleText = $firstSession
+            ? $firstSession->startsAt()->format('d M Y H:i')
+            : $this->activity->start_datetime->format('d M Y H:i');
+
         Mail::to($this->participant->email)->send(
             new ActivityReminderMail($this->activity, $this->participant->name)
         );
@@ -28,9 +34,9 @@ class SendActivityReminderJob implements ShouldQueue
         NotificationService::send(
             $this->participant,
             'kegiatan.reminder_h7',
-            "Pengingat H-7: Kegiatan '{$this->activity->name}' akan dilaksanakan pada "
-                . $this->activity->start_datetime->format('d M Y H:i') . ' WIB.',
-            route('kegiatan.show', $this->activity->id)
+            "Pengingat H-7: Sesi pertama kegiatan '{$this->activity->name}' akan dilaksanakan pada {$scheduleText} WIB.",
+            route('kegiatan.show', $this->activity->id, false),
+            ['activity_id' => $this->activity->id]
         );
     }
 }
