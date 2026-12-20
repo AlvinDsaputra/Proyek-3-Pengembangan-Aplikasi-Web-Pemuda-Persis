@@ -85,6 +85,106 @@ class ActivityReportTest extends KegiatanTestCase
         }
     }
 
+    public function test_rpt01_shows_activity_summary_then_paginated_participants_for_selected_activity(): void
+    {
+        $first = $this->activity(['name' => 'Kajian Pagi', 'start_datetime' => '2026-12-17 08:00:00']);
+        $second = $this->activity(['name' => 'Kajian Sore', 'start_datetime' => '2026-12-17 13:00:00']);
+        foreach ([
+            ['name' => 'Ahmad Terdaftar', 'status' => 'registered'],
+            ['name' => 'Budi Terdaftar', 'status' => 'registered'],
+            ['name' => 'Citra Tunggu', 'status' => 'waitlisted'],
+            ['name' => 'Dedi Batal', 'status' => 'cancelled', 'cancellation_reason' => 'Sakit'],
+        ] as $attributes) {
+            $this->registration($first, attributes: $attributes);
+        }
+        $this->registration($second, attributes: ['name' => 'Peserta Kegiatan Lain']);
+        $this->actingAs($this->member('bidang_administrasi'));
+
+        $this->get(route('kegiatan.reports.show', 'rpt-01'))
+            ->assertOk()
+            ->assertSee('Kajian Pagi')
+            ->assertSee('Kajian Sore')
+            ->assertSee('Lihat daftar peserta')
+            ->assertSee('Total pendaftar mencakup seluruh status')
+            ->assertDontSee('Dedi Batal')
+            ->assertDontSee('Peserta Kegiatan Lain')
+            ->assertViewHas('totalActivities', 2)
+            ->assertViewHas('totalRecords', 5)
+            ->assertViewHas('activitySummaries', function ($summaries) use ($first, $second): bool {
+                $pagi = $summaries->firstWhere('id', $first->id);
+                $sore = $summaries->firstWhere('id', $second->id);
+
+                return (int) $pagi->registered_count === 2 && (int) $pagi->waitlisted_count === 1
+                    && (int) $pagi->cancelled_count === 1 && (int) $pagi->total_registrations_count === 4
+                    && (int) $sore->total_registrations_count === 1;
+            });
+
+        $this->get(route('kegiatan.reports.show', ['report' => 'rpt-01', 'activity_id' => $first->id]))
+            ->assertOk()
+            ->assertSee('Kajian Pagi')
+            ->assertSee('Dedi Batal')
+            ->assertSee('Sakit')
+            ->assertDontSee('Peserta Kegiatan Lain')
+            ->assertSee('Kembali ke rekap per kegiatan')
+            ->assertViewHas('records', fn ($records) => $records->total() === 4)
+            ->assertViewHas('selectedActivity', fn ($activity) => $activity->is($first));
+    }
+
+    public function test_report_date_filters_accept_and_display_day_month_year_format(): void
+    {
+        $activity = $this->activity(['name' => 'Kajian Januari', 'start_datetime' => '2027-01-09 13:00:00']);
+        $this->registration($activity, attributes: ['name' => 'Peserta Januari']);
+        $this->activity(['name' => 'Kajian Februari', 'start_datetime' => '2027-02-09 13:00:00']);
+        $this->actingAs($this->member('bidang_administrasi'));
+
+        $this->get(route('kegiatan.reports.show', ['report' => 'rpt-01', 'date_from' => '09/01/2027', 'date_to' => '09/01/2027']))
+            ->assertOk()
+            ->assertSee('Tanggal kegiatan mulai: 09/01/2027')
+            ->assertSee('value="09/01/2027"', false)
+            ->assertSee('placeholder="DD"', false)
+            ->assertSee('placeholder="MM"', false)
+            ->assertSee('placeholder="YYYY"', false)
+            ->assertSee('aria-label="Buka kalender"', false)
+            ->assertViewHas('filters', fn ($filters) => $filters['date_from'] === '2027-01-09' && $filters['date_to'] === '2027-01-09')
+            ->assertViewHas('totalActivities', 1)
+            ->assertViewHas('activitySummaries', fn ($summaries) => $summaries->total() === 1 && $summaries->first()->is($activity))
+            ->assertViewHas('totalRecords', 1);
+
+        $this->get(route('kegiatan.reports.show', ['report' => 'rpt-03', 'date_from' => '09/01/2027', 'date_to' => '09/01/2027']))
+            ->assertOk()
+            ->assertSee('Peserta Januari')
+            ->assertSee('Tanggal sesi awal: 09/01/2027')
+            ->assertSee('value="09/01/2027"', false);
+    }
+
+    public function test_invalid_day_month_year_date_filter_is_rejected(): void
+    {
+        $this->actingAs($this->member('bidang_administrasi'));
+
+        $this->getJson(route('kegiatan.reports.show', ['report' => 'rpt-03', 'date_from' => '31/02/2027']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['date_from' => 'Tanggal harus menggunakan format dd/mm/yyyy.']);
+        $this->getJson(route('kegiatan.reports.show', ['report' => 'rpt-03', 'date_from' => '09/01/2027', 'date_to' => '08/01/2027']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('date_to');
+    }
+
+    public function test_rpt01_pdf_groups_participants_by_activity(): void
+    {
+        $first = $this->activity(['name' => 'Kajian Pagi', 'start_datetime' => '2026-12-17 08:00:00']);
+        $second = $this->activity(['name' => 'Kajian Sore', 'start_datetime' => '2026-12-17 13:00:00']);
+        $this->registration($first, attributes: ['name' => 'Peserta Pagi']);
+        $this->registration($second, attributes: ['name' => 'Peserta Sore']);
+        $data = app(ActivityReportService::class)->generate('rpt-01', [], true);
+        $html = view('kegiatan.reports.pdf', $data)->render();
+
+        $this->assertCount(2, $data['activitySummaries']);
+        $this->assertStringContainsString('1. Kajian Sore', $html);
+        $this->assertStringContainsString('2. Kajian Pagi', $html);
+        $this->assertStringContainsString('Peserta Pagi', $html);
+        $this->assertStringContainsString('Peserta Sore', $html);
+    }
+
     public function test_rpt02_counts_each_session_and_pc_without_treating_missing_attendance_as_absent(): void
     {
         $activity = $this->activity(['status' => 'completed', 'start_datetime' => '2026-12-05 09:00:00']);
