@@ -21,14 +21,26 @@ class IncomingLetterRecapController extends Controller
         Gate::authorize('report', IncomingLetter::class);
 
         $filters = $this->filters($request);
+
         $letters = $this->query($filters)->get();
+
+        $years = IncomingLetter::active()
+            ->distinct()
+            ->pluck('received_date')
+            ->map(fn ($date) => Carbon::parse($date)->year)
+            ->push(now('Asia/Jakarta')->year)
+            ->when(
+                ! empty($filters['year']),
+                fn ($years) => $years->push((int) $filters['year'])
+            )
+            ->unique()
+            ->sortDesc()
+            ->values();
 
         return view('dokumen-aset.surat-masuk.rekap', [
             'letters' => $letters,
-            'summaryByCategory' => $this->categorySummary($filters),
-            'totalLetters' => $letters->count(),
-            'filterLabels' => $this->filterLabels($filters),
             'filters' => $filters,
+            'years' => $years,
             'categories' => IncomingLetter::categoryOptions(),
             'statuses' => IncomingLetter::STATUSES,
         ]);
@@ -45,40 +57,31 @@ class IncomingLetterRecapController extends Controller
         $file = $service->build([
             'letters' => $this->query($filters)->get(),
             'filterLabels' => $this->filterLabels($filters),
-            'generatedAt' => now()->timezone('Asia/Jakarta'),
+            'generatedAt' => now('Asia/Jakarta'),
             'orgName' => OrganizationProfile::first()?->name
                 ?? 'PD Pemuda Persis Kabupaten Bandung',
         ]);
 
         return response($file['content'], 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="'
-                .$file['filename'].'"',
+            'Content-Disposition' => 'attachment; filename="'.$file['filename'].'"',
         ]);
-    }
-
-    private function categorySummary(array $filters)
-    {
-        return $this->query(array_diff_key($filters, ['category' => true]))
-            ->reorder()
-            ->select('category')
-            ->selectRaw('COUNT(*) as total')
-            ->groupBy('category')
-            ->pluck('total', 'category')
-            ->sortKeys();
     }
 
     private function filters(Request $request): array
     {
-        $data = $request->validate([
-            'date_from' => ['nullable', 'date'],
-            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        $filters = $request->validate([
+            'year' => ['nullable', 'integer', 'min:1900', 'max:2100'],
             'category' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(IncomingLetter::STATUSES)],
         ]);
 
+        if (! $request->has('year')) {
+            $filters['year'] = now('Asia/Jakarta')->year;
+        }
+
         return array_filter(
-            $data,
+            $filters,
             fn ($value) => $value !== null && $value !== ''
         );
     }
@@ -87,23 +90,15 @@ class IncomingLetterRecapController extends Controller
     {
         $labels = [];
 
-        if (isset($filters['date_from'])) {
-            $labels['Dari'] = Carbon::parse(
-                $filters['date_from']
-            )->format('d/m/Y');
+        if (! empty($filters['year'])) {
+            $labels['Tahun'] = (string) $filters['year'];
         }
 
-        if (isset($filters['date_to'])) {
-            $labels['Sampai'] = Carbon::parse(
-                $filters['date_to']
-            )->format('d/m/Y');
+        if (! empty($filters['category'])) {
+            $labels['Jenis Surat'] = $filters['category'];
         }
 
-        if (isset($filters['category'])) {
-            $labels['Kategori'] = $filters['category'];
-        }
-
-        if (isset($filters['status'])) {
+        if (! empty($filters['status'])) {
             $labels['Status'] = $filters['status'];
         }
 
@@ -112,30 +107,28 @@ class IncomingLetterRecapController extends Controller
 
     private function query(array $filters): Builder
     {
-        return IncomingLetter::active()
+        return IncomingLetter::query()
+        ->whereIn('status', IncomingLetter::STATUSES)
             ->when(
-                isset($filters['date_from']),
-                fn ($q) => $q->whereDate(
+                ! empty($filters['year']),
+                fn (Builder $query) => $query->whereYear(
                     'received_date',
-                    '>=',
-                    $filters['date_from']
+                    (int) $filters['year']
                 )
             )
             ->when(
-                isset($filters['date_to']),
-                fn ($q) => $q->whereDate(
-                    'received_date',
-                    '<=',
-                    $filters['date_to']
+                ! empty($filters['category']),
+                fn (Builder $query) => $query->where(
+                    'category',
+                    $filters['category']
                 )
             )
             ->when(
-                isset($filters['category']),
-                fn ($q) => $q->where('category', $filters['category'])
-            )
-            ->when(
-                isset($filters['status']),
-                fn ($q) => $q->where('status', $filters['status'])
+                ! empty($filters['status']),
+                fn (Builder $query) => $query->where(
+                    'status',
+                    $filters['status']
+                )
             )
             ->orderBy('received_date')
             ->orderBy('id');

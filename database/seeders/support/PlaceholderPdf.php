@@ -2,38 +2,103 @@
 
 namespace Database\Seeders\Support;
 
-/** Membuat PDF satu halaman sederhana untuk file contoh pada seeder demo. */
+use Barryvdh\DomPDF\Facade\Pdf;
+
 class PlaceholderPdf
 {
-    public static function make(string $text): string
+    public static function make(array $letter): string
     {
-        // Hanya ASCII dan tanpa kurung, agar string PDF tetap valid
-        $text = preg_replace('/[^A-Za-z0-9 .,\-\/]/', '', $text);
-        $stream = "BT /F1 14 Tf 50 780 Td ({$text}) Tj ET";
+        $number = e($letter['number']);
+        $sender = e($letter['sender']);
+        $subject = e($letter['subject']);
+        $category = e($letter['category']);
+        $date = e($letter['date']);
 
-        $objects = [
-            '<< /Type /Catalog /Pages 2 0 R >>',
-            '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-            '<< /Length ' . strlen($stream) . " >>\nstream\n{$stream}\nendstream",
-            '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-        ];
+        $html = <<<HTML
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+            <meta charset="UTF-8">
+            <style>
+                @page { margin: 45pt; }
 
-        $pdf = "%PDF-1.4\n";
-        $offsets = [];
+                body {
+                    font-family: DejaVu Sans, sans-serif;
+                    font-size: 11pt;
+                    color: #222;
+                }
 
-        foreach ($objects as $i => $object) {
-            $offsets[] = strlen($pdf);
-            $pdf .= ($i + 1) . " 0 obj\n{$object}\nendobj\n";
-        }
+                h2 {
+                    text-align: center;
+                    font-size: 16pt;
+                    margin-bottom: 8pt;
+                }
 
-        $xref = strlen($pdf);
-        $pdf .= "xref\n0 " . (count($objects) + 1) . "\n0000000000 65535 f \n";
-        foreach ($offsets as $offset) {
-            $pdf .= sprintf("%010d 00000 n \n", $offset);
-        }
-        $pdf .= "trailer\n<< /Size " . (count($objects) + 1) . " /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF";
+                .subtitle {
+                    text-align: center;
+                    font-size: 10pt;
+                    color: #555;
+                }
 
-        return $pdf;
+                table {
+                    width: 100%;
+                    border-collapse: collapse;
+                    margin-top: 24pt;
+                }
+
+                td {
+                    padding: 6pt 0;
+                    vertical-align: top;
+                }
+
+                .label {
+                    width: 110pt;
+                }
+
+                .note {
+                    margin-top: 35pt;
+                    font-size: 9pt;
+                    color: #666;
+                }
+            </style>
+        </head>
+        <body>
+            <h2>CONTOH SURAT MASUK</h2>
+            <p class="subtitle">Dokumen demonstrasi</p>
+            <hr>
+
+            <table>
+                <tr>
+                    <td class="label">Nomor</td>
+                    <td>: {$number}</td>
+                </tr>
+                <tr>
+                    <td>Tanggal diterima</td>
+                    <td>: {$date}</td>
+                </tr>
+                <tr>
+                    <td>Pengirim</td>
+                    <td>: {$sender}</td>
+                </tr>
+                <tr>
+                    <td>Perihal</td>
+                    <td>: {$subject}</td>
+                </tr>
+                <tr>
+                    <td>Kategori</td>
+                    <td>: {$category}</td>
+                </tr>
+            </table>
+
+            <p class="note">
+                Dokumen contoh untuk data demo surat masuk.
+            </p>
+        </body>
+        </html>
+        HTML;
+
+        return Pdf::loadHTML($html)
+            ->setPaper('a4', 'portrait')
+            ->output();
     }
 }

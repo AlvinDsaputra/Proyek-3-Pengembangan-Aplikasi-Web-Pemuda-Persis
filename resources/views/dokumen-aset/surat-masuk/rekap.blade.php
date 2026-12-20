@@ -103,8 +103,11 @@
                             Reset
                         </a>
 
-                        <a href="{{ route('dokumen-aset.surat-masuk.rekap.excel', $filters) }}"
-                           class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">
+                        <a href="{{ route('dokumen-aset.surat-masuk.rekap.excel', array_merge(
+                            $filters,
+                            ['year' => $filters['year'] ?? '']
+                        )) }}"
+                        class="inline-flex min-h-[40px] items-center rounded-xl bg-pine px-4 py-2 text-sm font-medium text-white hover:bg-pine-deep">
                             Ekspor Excel
                         </a>
 

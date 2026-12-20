@@ -37,7 +37,7 @@ class IncomingLetterDemoSeeder extends Seeder
 
             $changed = $row['status'] !== IncomingLetter::STATUS_TERCATAT;
 
-            $letter = IncomingLetter::updateOrCreate(
+            IncomingLetter::updateOrCreate(
                 [
                     'letter_number' => $row['number'],
                     'sender' => $row['sender'],
@@ -56,24 +56,6 @@ class IncomingLetterDemoSeeder extends Seeder
                         : null,
                 ]
             );
-
-            $letter->histories()->firstOrCreate(
-                ['action' => 'created'],
-                [
-                    'user_id' => $sekretaris->id,
-                    'description' => "Surat masuk dicatat: {$row['number']}",
-                ]
-            );
-
-            if ($changed) {
-                $letter->histories()->firstOrCreate(
-                    ['action' => 'status_updated'],
-                    [
-                        'user_id' => $sekretaris->id,
-                        'description' => 'Status surat masuk: Tercatat -> '.$row['status'],
-                    ]
-                );
-            }
         }
 
         $this->command?->info(
@@ -88,18 +70,102 @@ class IncomingLetterDemoSeeder extends Seeder
         $f = IncomingLetter::STATUS_DITINDAKLANJUTI;
 
         return [
-            ['number' => '012/PC-Soreang/IX/2026', 'date' => '2026-09-03', 'sender' => 'PC Pemuda Persis Soreang', 'subject' => 'Undangan Rapat Kerja Cabang', 'category' => 'Undangan', 'status' => $f],
-            ['number' => '045/DISPORA/IX/2026', 'date' => '2026-09-14', 'sender' => 'Dinas Pemuda dan Olahraga Kab. Bandung', 'subject' => 'Permohonan Data Kepengurusan Pemuda', 'category' => 'Permohonan', 'status' => $f],
-            ['number' => '003/PW-Jabar/IX/2026', 'date' => '2026-09-22', 'sender' => 'PW Pemuda Persis Jawa Barat', 'subject' => 'Pemberitahuan Jadwal Musyawarah Wilayah', 'category' => 'Pemberitahuan', 'status' => $a],
-            ['number' => '118/PP-PemudaPersis/X/2026', 'date' => '2026-10-02', 'sender' => 'Pimpinan Pusat Pemuda Persis', 'subject' => 'Edaran Pelaksanaan Program Kaderisasi Nasional', 'category' => 'Edaran', 'status' => $a],
-            ['number' => '027/PC-Margahayu/X/2026', 'date' => '2026-10-09', 'sender' => 'PC Pemuda Persis Margahayu', 'subject' => 'Permohonan Narasumber Kajian Bulanan', 'category' => 'Permohonan', 'status' => $f],
-            ['number' => '061/KEMENAG/X/2026', 'date' => '2026-10-17', 'sender' => 'Kantor Kementerian Agama Kab. Bandung', 'subject' => 'Undangan Sosialisasi Program Keagamaan', 'category' => 'Undangan', 'status' => $a],
-            ['number' => '009/PD-Persis/X/2026', 'date' => '2026-10-28', 'sender' => 'Pimpinan Daerah Persis Kab. Bandung', 'subject' => 'Undangan Tabligh Akbar Milad Persis', 'category' => 'Undangan', 'status' => $f],
-            ['number' => '074/MUI/XI/2026', 'date' => '2026-11-05', 'sender' => 'MUI Kab. Bandung', 'subject' => 'Pemberitahuan Pergantian Jadwal Pembinaan Mubaligh', 'category' => 'Pemberitahuan', 'status' => $t],
-            ['number' => '031/KT-Cangkuang/XI/2026', 'date' => '2026-11-12', 'sender' => 'Karang Taruna Kecamatan Cangkuang', 'subject' => 'Permohonan Peminjaman Aula Sekretariat', 'category' => 'Permohonan', 'status' => $t],
-            ['number' => '019/PC-Ciparay/XI/2026', 'date' => '2026-11-20', 'sender' => 'PC Pemuda Persis Ciparay', 'subject' => 'Undangan Pelatihan Kader Dakwah', 'category' => 'Undangan', 'status' => $t],
-            ['number' => '052/DISPORA/XII/2026', 'date' => '2026-12-02', 'sender' => 'Dinas Pemuda dan Olahraga Kab. Bandung', 'subject' => 'Edaran Pelaporan Kegiatan Akhir Tahun', 'category' => 'Edaran', 'status' => $t],
-            ['number' => '006/PD-KotaBdg/XII/2026', 'date' => '2026-12-08', 'sender' => 'PD Pemuda Persis Kota Bandung', 'subject' => 'Undangan Silaturahmi Antar Pimpinan Daerah', 'category' => 'Undangan', 'status' => $t],
+            [
+                'number' => '012/PC-Soreang/IX/2026',
+                'date' => '2026-09-03',
+                'sender' => 'PC Pemuda Persis Soreang',
+                'subject' => 'Undangan Rapat Kerja Cabang',
+                'category' => 'Undangan',
+                'status' => $f,
+            ],
+            [
+                'number' => '045/DISPORA/IX/2026',
+                'date' => '2026-09-14',
+                'sender' => 'Dinas Pemuda dan Olahraga Kab. Bandung',
+                'subject' => 'Permohonan Data Kepengurusan Pemuda',
+                'category' => 'Permohonan',
+                'status' => $f,
+            ],
+            [
+                'number' => '003/PW-Jabar/IX/2026',
+                'date' => '2026-09-22',
+                'sender' => 'PW Pemuda Persis Jawa Barat',
+                'subject' => 'Pemberitahuan Jadwal Musyawarah Wilayah',
+                'category' => 'Pemberitahuan',
+                'status' => $a,
+            ],
+            [
+                'number' => '118/PP-PemudaPersis/X/2026',
+                'date' => '2026-10-02',
+                'sender' => 'Pimpinan Pusat Pemuda Persis',
+                'subject' => 'Edaran Pelaksanaan Program Kaderisasi Nasional',
+                'category' => 'Edaran',
+                'status' => $a,
+            ],
+            [
+                'number' => '027/PC-Margahayu/X/2026',
+                'date' => '2026-10-09',
+                'sender' => 'PC Pemuda Persis Margahayu',
+                'subject' => 'Permohonan Narasumber Kajian Bulanan',
+                'category' => 'Permohonan',
+                'status' => $f,
+            ],
+            [
+                'number' => '061/KEMENAG/X/2026',
+                'date' => '2026-10-17',
+                'sender' => 'Kantor Kementerian Agama Kab. Bandung',
+                'subject' => 'Undangan Sosialisasi Program Keagamaan',
+                'category' => 'Undangan',
+                'status' => $a,
+            ],
+            [
+                'number' => '009/PD-Persis/X/2026',
+                'date' => '2026-10-28',
+                'sender' => 'Pimpinan Daerah Persis Kab. Bandung',
+                'subject' => 'Undangan Tabligh Akbar Milad Persis',
+                'category' => 'Undangan',
+                'status' => $f,
+            ],
+            [
+                'number' => '074/MUI/XI/2026',
+                'date' => '2026-11-05',
+                'sender' => 'MUI Kab. Bandung',
+                'subject' => 'Pemberitahuan Pergantian Jadwal Pembinaan Mubaligh',
+                'category' => 'Pemberitahuan',
+                'status' => $t,
+            ],
+            [
+                'number' => '031/KT-Cangkuang/XI/2026',
+                'date' => '2026-11-12',
+                'sender' => 'Karang Taruna Kecamatan Cangkuang',
+                'subject' => 'Permohonan Peminjaman Aula Sekretariat',
+                'category' => 'Permohonan',
+                'status' => $t,
+            ],
+            [
+                'number' => '019/PC-Ciparay/XI/2026',
+                'date' => '2026-11-20',
+                'sender' => 'PC Pemuda Persis Ciparay',
+                'subject' => 'Undangan Pelatihan Kader Dakwah',
+                'category' => 'Undangan',
+                'status' => $t,
+            ],
+            [
+                'number' => '052/DISPORA/XII/2026',
+                'date' => '2026-12-02',
+                'sender' => 'Dinas Pemuda dan Olahraga Kab. Bandung',
+                'subject' => 'Edaran Pelaporan Kegiatan Akhir Tahun',
+                'category' => 'Edaran',
+                'status' => $t,
+            ],
+            [
+                'number' => '006/PD-KotaBdg/XII/2026',
+                'date' => '2026-12-08',
+                'sender' => 'PD Pemuda Persis Kota Bandung',
+                'subject' => 'Undangan Silaturahmi Antar Pimpinan Daerah',
+                'category' => 'Undangan',
+                'status' => $t,
+            ],
         ];
     }
-}
+}   
