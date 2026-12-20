@@ -6,6 +6,7 @@ use Modules\DokumenAset\Http\Controllers\DocumentCategoryController;
 use Modules\DokumenAset\Http\Controllers\DocumentController;
 use Modules\DokumenAset\Http\Controllers\IncomingLetterController;
 use Modules\DokumenAset\Http\Controllers\IncomingLetterRecapController;
+use Modules\DokumenAset\Http\Controllers\PublicDocumentController;
 use Modules\Kegiatan\Http\Controllers\ActivityAttendanceController;
 use Modules\Kegiatan\Http\Controllers\ActivityEvaluationController;
 use Modules\Kegiatan\Http\Controllers\ActivityManagementController;
@@ -30,6 +31,10 @@ use Modules\SuratKeluar\Http\Controllers\OutgoingLetterApprovalController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
 
+// Dokumen Publik (tanpa login)
+Route::get('/dokumen-publik', [PublicDocumentController::class, 'index'])->name('dokumen-publik.index');
+Route::get('/dokumen-publik/{id}/lihat', [PublicDocumentController::class, 'show'])
+    ->whereNumber('id')->name('dokumen-publik.show');
 // Kegiatan — Katalog & Detail Publik
 Route::get('/', [PublicActivityController::class, 'index'])->name('kegiatan.index');
 Route::get('/kegiatan', [PublicActivityController::class, 'index'])->name('kegiatan.catalog');
