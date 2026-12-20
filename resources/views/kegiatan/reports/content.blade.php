@@ -7,26 +7,108 @@
             Semua data
         @endforelse
     </p>
-    <p><strong>Total hasil: {{ $totalRecords }}</strong></p>
-
     @if ($report === 'rpt-01')
+        <p><strong>{{ $totalRecords }} pendaftar dalam {{ $totalActivities }} kegiatan</strong></p>
         <p>Terdaftar: {{ $statusCounts->get('registered', 0) }} · Daftar tunggu: {{ $statusCounts->get('waitlisted', 0) }} · Dibatalkan: {{ $statusCounts->get('cancelled', 0) }} (sesuai filter)</p>
-        <table>
-            <thead><tr><th>No.</th><th>Kegiatan</th><th>Nama lengkap</th><th>NPA</th><th>Asal PC</th><th>Status pendaftaran</th><th>Alasan pembatalan</th></tr></thead>
-            <tbody>
-                @forelse ($records as $registration)
-                    <tr>
-                        <td>{{ ($records instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $records->firstItem() : 1) + $loop->index }}</td>
-                        <td>{{ $registration->activity->name }}</td><td>{{ $registration->name }}</td><td>{{ $registration->npa }}</td>
-                        <td>{{ $registration->branch?->name ?? $registration->asal_pc_code }}</td>
-                        <td>{{ $registration->statusLabel() }}</td><td>{{ $registration->cancellation_reason ?: '—' }}</td>
-                    </tr>
-                @empty
-                    <tr><td colspan="7">Tidak ada pendaftar yang sesuai filter.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
-    @elseif ($report === 'rpt-02')
+        <p class="report-meta">Total pendaftar mencakup seluruh status: terdaftar, daftar tunggu, dan dibatalkan.</p>
+
+        @if ($export)
+            @forelse ($activitySummaries as $activity)
+                <section class="report-section">
+                    <h2>{{ $loop->iteration }}. {{ $activity->name }}</h2>
+                    <p class="report-meta">
+                        {{ $activity->department?->name }}
+                        · {{ $activity->start_datetime?->format('d/m/Y H:i') }} WIB
+                        @if ($activity->location) · {{ $activity->location }} @endif
+                        · Kuota: {{ $activity->quota }}
+                    </p>
+                    <p>Terdaftar: {{ $activity->registered_count }} · Daftar tunggu: {{ $activity->waitlisted_count }} · Dibatalkan: {{ $activity->cancelled_count }} · Total pendaftar: {{ $activity->total_registrations_count }}</p>
+                    <table>
+                        <thead><tr><th>No.</th><th>Nama lengkap</th><th>NPA</th><th>Asal PC</th><th>Status pendaftaran</th><th>Alasan pembatalan</th></tr></thead>
+                        <tbody>
+                            @forelse ($activity->registrations as $registration)
+                                <tr>
+                                    <td>{{ $loop->iteration }}</td>
+                                    <td>{{ $registration->name }}</td><td>{{ $registration->npa }}</td>
+                                    <td>{{ $registration->branch?->name ?? $registration->asal_pc_code }}</td>
+                                    <td>{{ $registration->statusLabel() }}</td><td>{{ $registration->cancellation_reason ?: '—' }}</td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="6">Tidak ada pendaftar yang sesuai filter.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </section>
+            @empty
+                <p>Tidak ada pendaftar yang sesuai filter.</p>
+            @endforelse
+        @elseif ($selectedActivity)
+            @php
+                $backFilters = ['report' => 'rpt-01'] + array_diff_key($filters, ['activity_id' => true]);
+            @endphp
+            <p class="report-actions"><a href="{{ route('kegiatan.reports.show', $backFilters) }}">&larr; Kembali ke rekap per kegiatan</a></p>
+            <section class="report-section">
+                <h2>{{ $selectedActivity->name }}</h2>
+                <p class="report-meta">
+                    {{ $selectedActivity->department?->name }}
+                    · {{ $selectedActivity->start_datetime?->format('d/m/Y H:i') }} WIB
+                    @if ($selectedActivity->location) · {{ $selectedActivity->location }} @endif
+                    · Kuota: {{ $selectedActivity->quota }}
+                </p>
+                <table>
+                    <thead><tr><th>No.</th><th>Nama lengkap</th><th>NPA</th><th>Asal PC</th><th>Status pendaftaran</th><th>Alasan pembatalan</th></tr></thead>
+                    <tbody>
+                        @forelse ($records as $registration)
+                            <tr>
+                                <td>{{ $records->firstItem() + $loop->index }}</td>
+                                <td>{{ $registration->name }}</td><td>{{ $registration->npa }}</td>
+                                <td>{{ $registration->branch?->name ?? $registration->asal_pc_code }}</td>
+                                <td>{{ $registration->statusLabel() }}</td><td>{{ $registration->cancellation_reason ?: '—' }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="6">Tidak ada pendaftar yang sesuai filter.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </section>
+        @else
+            <table>
+                <thead><tr><th>No.</th><th>Kegiatan</th><th>Tanggal kegiatan</th><th>Terdaftar</th><th>Daftar tunggu</th><th>Dibatalkan</th><th>Total pendaftar</th><th>Aksi</th></tr></thead>
+                <tbody>
+                    @forelse ($activitySummaries as $activity)
+                        <tr>
+                            <td>{{ $activitySummaries->firstItem() + $loop->index }}</td>
+                            <td>{{ $activity->name }}<br><span class="report-meta">{{ $activity->department?->name }}</span></td>
+                            <td>{{ $activity->start_datetime?->format('d/m/Y H:i') }} WIB</td>
+                            <td>{{ $activity->registered_count }}</td>
+                            <td>{{ $activity->waitlisted_count }}</td>
+                            <td>{{ $activity->cancelled_count }}</td>
+                            <td>{{ $activity->total_registrations_count }}</td>
+                            <td><a href="{{ route('kegiatan.reports.show', ['report' => 'rpt-01', 'activity_id' => $activity->id] + $filters) }}">Lihat daftar peserta</a></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="8">Tidak ada pendaftar yang sesuai filter.</td></tr>
+                    @endforelse
+                </tbody>
+                @if ($activitySummaries->count() > 0)
+                    <tfoot>
+                        <tr>
+                            <td colspan="3">Total sesuai filter</td>
+                            <td>{{ $statusCounts->get('registered', 0) }}</td>
+                            <td>{{ $statusCounts->get('waitlisted', 0) }}</td>
+                            <td>{{ $statusCounts->get('cancelled', 0) }}</td>
+                            <td>{{ $totalRecords }}</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                @endif
+            </table>
+        @endif
+    @else
+        <p><strong>Total hasil: {{ $totalRecords }}</strong></p>
+    @endif
+
+    @if ($report === 'rpt-02')
         <p class="report-meta">Rekap per sesi dan PC hanya menghitung peserta terdaftar. Daftar tunggu dan pembatalan tidak dihitung. Belum diputuskan tidak dihitung sebagai Tidak Hadir. Evaluasi berlaku untuk keseluruhan kegiatan.</p>
         @forelse ($records as $session)
             @php($activity = $session->activity)
@@ -53,7 +135,7 @@
         @empty
             <p>Tidak ada sesi kegiatan yang sesuai filter.</p>
         @endforelse
-    @else
+    @elseif ($report === 'rpt-03')
         <p class="report-meta">Histori memuat presensi setiap sesi untuk peserta terdaftar, termasuk yang belum diputuskan.</p>
         <table>
             <thead><tr><th>No.</th><th>Nama anggota / NPA</th><th>Asal PC</th><th>Kegiatan</th><th>Sesi</th><th>Tanggal sesi (WIB)</th><th>Mode</th><th>Kehadiran</th></tr></thead>

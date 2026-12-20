@@ -125,37 +125,37 @@
                     </div>
 
                     <div class="border-t border-gray-100 pt-6">
-                        <label for="banner" class="block text-sm font-semibold text-gray-900">Banner kegiatan (opsional)</label>
+                        <label for="poster" class="block text-sm font-semibold text-gray-900">Poster kegiatan (opsional)</label>
                         <p class="mt-1 text-xs text-gray-500">
-                            Unggah gambar JPG, PNG, atau WebP maksimal 2 MB. Jika tidak diunggah, detail kegiatan memakai banner hijau default.
+                            Unggah gambar JPG, PNG, atau WebP maksimal 2 MB. Jika tidak diunggah, detail kegiatan memakai tampilan hijau default.
                         </p>
 
-                        @if ($activity?->bannerUrl())
+                        @if ($activity?->posterUrl())
                             <img
-                                src="{{ $activity->bannerUrl() }}"
-                                alt="Banner {{ $activity->name }}"
+                                src="{{ $activity->posterUrl() }}"
+                                alt="Poster {{ $activity->name }}"
                                 class="mt-3 h-40 w-full rounded-xl border border-gray-200 object-cover"
                             >
                             <label class="mt-3 inline-flex items-center gap-2 text-sm font-medium text-gray-700">
                                 <input
                                     type="checkbox"
-                                    name="remove_banner"
+                                    name="remove_poster"
                                     value="1"
-                                    @checked(old('remove_banner'))
+                                    @checked(old('remove_poster'))
                                     class="rounded border-gray-300 text-red-600 focus:ring-red-500"
                                 >
-                                Hapus banner dan gunakan tampilan hijau default
+                                Hapus poster dan gunakan tampilan hijau default
                             </label>
                         @endif
 
                         <input
-                            id="banner"
-                            name="banner"
+                            id="poster"
+                            name="poster"
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
                             class="mt-3 block w-full text-sm text-gray-700 file:mr-4 file:rounded-lg file:border-0 file:bg-pine file:px-4 file:py-2 file:text-sm file:font-semibold file:text-white hover:file:bg-pine-deep"
                         >
-                        @error('banner')
+                        @error('poster')
                             <p class="mt-1 text-xs font-medium text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
