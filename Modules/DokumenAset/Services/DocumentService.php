@@ -29,4 +29,19 @@ class DocumentService{
             throw $e;
         }
     }
+    public function update(Document $document, array $data): Document {
+        $document->update($data);
+        return $document;
+    }
+    public function archive(Document $document): void {
+        $document->update(['status' => Document::STATUS_DIARSIPKAN]);
+    }
+    public function restore(Document $document): void {
+        $document->update(['status' => Document::STATUS_TERCATAT]);
+    }
+    public function setVisibility(Document $document, bool $isPublic): Document {
+        $document->update(['is_public' => $isPublic]);
+
+        return $document;
+    }
 }

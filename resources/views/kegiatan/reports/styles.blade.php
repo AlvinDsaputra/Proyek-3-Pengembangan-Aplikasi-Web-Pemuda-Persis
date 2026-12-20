@@ -10,4 +10,6 @@
     .report-content tfoot td { background: #f2f6f3; font-weight: bold; }
     .report-content .report-narrative { white-space: pre-line; overflow-wrap: anywhere; }
     .report-content .report-section { margin-bottom: 28px; }
+    .report-content .report-actions { margin: 8px 0 16px; }
+    .report-content .report-actions a { color: #18392f; font-weight: bold; text-decoration: underline; }
 </style>
