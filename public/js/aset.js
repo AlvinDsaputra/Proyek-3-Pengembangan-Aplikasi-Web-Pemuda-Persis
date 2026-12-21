@@ -4,6 +4,7 @@
     const form = document.getElementById('aset-filter-form');
     const wrapper = document.getElementById('aset-table-wrapper');
     const resetLink = document.getElementById('aset-filter-reset');
+    const rekapLink = document.getElementById('aset-rekap-link');
 
     if (!form || !wrapper) {
         return;
@@ -13,19 +14,23 @@
     let timer = null;
     let controller = null;
 
-    function buildUrl() {
+    // Isi filter saat ini sebagai query string, tanpa nilai kosong dan tanpa status bawaan
+    function buildQuery() {
         const params = new URLSearchParams(new FormData(form));
 
         for (const key of Array.from(params.keys())) {
             const value = params.get(key);
 
-            // Nilai kosong dan status bawaan (Tercatat) tidak perlu dikirim
             if (value === '' || (key === 'status' && value === 'Tercatat')) {
                 params.delete(key);
             }
         }
 
-        const query = params.toString();
+        return params.toString();
+    }
+
+    function buildUrl() {
+        const query = buildQuery();
 
         return query ? `${form.action}?${query}` : form.action;
     }
@@ -140,6 +145,18 @@
             });
 
             void loadTable(form.action);
+        });
+    }
+
+    // Rekap: unduh Excel dari hasil filter yang sedang tampil, bukan dari alamat saat halaman dibuka
+    if (rekapLink) {
+        rekapLink.addEventListener('click', (event) => {
+            event.preventDefault();
+
+            const query = buildQuery();
+            const base = rekapLink.dataset.base;
+
+            globalThis.location.href = query ? `${base}?${query}` : base;
         });
     }
 })();

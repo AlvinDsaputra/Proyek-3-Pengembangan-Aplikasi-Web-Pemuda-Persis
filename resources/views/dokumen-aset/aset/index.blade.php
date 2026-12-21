@@ -8,9 +8,11 @@
                 <h2 class="text-lg font-semibold text-ink">Daftar Aset</h2>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <a href="{{ route('dokumen-aset.aset.rekap') }}"
+                    <a id="aset-rekap-link"
+                       href="{{ route('dokumen-aset.aset.rekap', request()->query()) }}"
+                       data-base="{{ route('dokumen-aset.aset.rekap') }}"
                        class="px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors">
-                        Rekap Aset
+                        Rekap Excel
                     </a>
 
                     @can('create', \Modules\DokumenAset\Models\Aset::class)

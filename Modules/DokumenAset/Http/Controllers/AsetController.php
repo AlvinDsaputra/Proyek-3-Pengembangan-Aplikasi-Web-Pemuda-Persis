@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Modules\DokumenAset\Http\Requests\FilterAsetRequest;
 use Modules\DokumenAset\Http\Requests\StoreAsetRequest;
 use Modules\DokumenAset\Http\Requests\UpdateAsetRequest;
 use Modules\DokumenAset\Models\AssetCondition;
@@ -25,19 +25,8 @@ class AsetController extends Controller
     private const PHOTO_DISK = 'local';
     private const PHOTO_DIR = 'assets';
 
-    public function index(Request $request): View
+    public function index(FilterAsetRequest $request): View
     {
-        $this->authorize('viewAny', Aset::class);
-
-        $request->validate([
-            'tanggal_dari' => ['nullable', 'date'],
-            'tanggal_sampai' => ['nullable', 'date', 'after_or_equal:tanggal_dari'],
-        ], [
-            'tanggal_dari.date' => 'Tanggal awal tidak valid.',
-            'tanggal_sampai.date' => 'Tanggal akhir tidak valid.',
-            'tanggal_sampai.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
-        ]);
-
         $asets = $this->daftarQuery($request)
             ->paginate(self::PER_PAGE)
             ->withQueryString();
@@ -164,36 +153,11 @@ class AsetController extends Controller
             ->with('success', 'Aset berhasil dipulihkan.');
     }
 
-    private function daftarQuery(Request $request): Builder
+    private function daftarQuery(FilterAsetRequest $request): Builder
     {
-        $search = $request->string('search')->trim()->toString();
-
-        // Bawaannya Tercatat, Diarsipkan hanya tampil kalau difilter
-        $status = $request->input('status') === Aset::STATUS_DIARSIPKAN
-            ? Aset::STATUS_DIARSIPKAN
-            : Aset::STATUS_TERCATAT;
-
         return Aset::query()
             ->with(['type', 'condition'])
-            ->where('status', $status)
-            ->when($search !== '', function (Builder $q) use ($search) {
-                $q->where(function (Builder $w) use ($search) {
-                    $w->where('name', 'like', "%{$search}%")
-                        ->orWhere('inventory_number', 'like', "%{$search}%");
-                });
-            })
-            ->when($request->filled('asset_type_id'), function (Builder $q) use ($request) {
-                $q->where('asset_type_id', $request->integer('asset_type_id'));
-            })
-            ->when($request->filled('asset_condition_id'), function (Builder $q) use ($request) {
-                $q->where('asset_condition_id', $request->integer('asset_condition_id'));
-            })
-            ->when($request->filled('tanggal_dari'), function (Builder $q) use ($request) {
-                $q->whereDate('acquired_at', '>=', $request->input('tanggal_dari'));
-            })
-            ->when($request->filled('tanggal_sampai'), function (Builder $q) use ($request) {
-                $q->whereDate('acquired_at', '<=', $request->input('tanggal_sampai'));
-            })
+            ->applyFilters($request->filterValues())
             ->latest('id');
     }
 

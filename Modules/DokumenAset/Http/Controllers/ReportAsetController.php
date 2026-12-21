@@ -3,71 +3,106 @@
 namespace Modules\DokumenAset\Http\Controllers;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Http\Request;
-use Illuminate\View\View;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Modules\DokumenAset\Http\Requests\FilterAsetRequest;
 use Modules\DokumenAset\Models\AssetCondition;
 use Modules\DokumenAset\Models\AssetType;
 use Modules\DokumenAset\Models\Aset;
+use Modules\DokumenAset\Services\AsetRecapExcelService;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReportAsetController extends Controller
 {
-    use AuthorizesRequests;
+    private const FALLBACK_ORG_NAME = 'PD Pemuda Persis';
+    private const TIMEZONE = 'Asia/Jakarta';
+    private const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    private const DATE_FORMAT = 'd/m/Y';
 
-    private const PER_PAGE = 15;
-
-    public function index(Request $request): View
+    // Rekap = unduhan Excel dari hasil filter yang sedang aktif di halaman aset
+    public function export(FilterAsetRequest $request, AsetRecapExcelService $excel): Response
     {
-        $this->authorize('viewAny', Aset::class);
+        $filters = $request->filterValues();
+        $now = now(self::TIMEZONE);
 
-        $request->validate([
-            'tanggal_dari' => ['nullable', 'date'],
-            'tanggal_sampai' => ['nullable', 'date', 'after_or_equal:tanggal_dari'],
-            'asset_type_id' => ['nullable', 'integer'],
-            'asset_condition_id' => ['nullable', 'integer'],
-            'status' => ['nullable', 'string'],
-        ], [
-            'tanggal_dari.date' => 'Tanggal awal tidak valid.',
-            'tanggal_sampai.date' => 'Tanggal akhir tidak valid.',
-            'tanggal_sampai.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
-        ]);
+        $rows = Aset::query()
+            ->with(['type', 'condition', 'creator'])
+            ->applyFilters($filters)
+            ->orderBy('acquired_at')
+            ->orderBy('inventory_number')
+            ->get()
+            ->map(fn (Aset $aset) => [
+                $aset->inventory_number,
+                $aset->name,
+                $aset->type?->name,
+                $aset->condition?->name,
+                $aset->quantity,
+                $aset->acquisition_price,
+                $aset->acquired_at->format(self::DATE_FORMAT),
+                $aset->status,
+                $aset->description,
+                $aset->creator?->name,
+            ]);
 
-        $asets = $this->rekapQuery($request)
-            ->paginate(self::PER_PAGE)
-            ->withQueryString();
+        $content = $excel->build(
+            DB::table('organization_profiles')->value('org_name') ?: self::FALLBACK_ORG_NAME,
+            [
+                'Dicetak: ' . $now->format(self::DATE_FORMAT . ' H:i'),
+                'Filter: ' . $this->describeFilters($filters),
+                'Total: ' . $rows->count() . ' aset',
+            ],
+            $rows
+        );
 
-        return view('dokumen-aset.aset.rekap', [
-            'asets' => $asets,
-            'types' => AssetType::orderBy('name')->get(),
-            'conditions' => AssetCondition::orderBy('id')->get(),
+        // Buang output liar (mis. newline dari file PHP lain) yang sudah tertampung,
+        // supaya byte pertama unduhan benar-benar "PK" dan Excel mau membukanya.
+        if (! app()->runningUnitTests()) {
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+        }
+
+        return response($content, 200, [
+            'Content-Type' => self::XLSX_MIME,
+            'Content-Disposition' => 'attachment; filename="rekap-aset-' . $now->format('Ymd-Hi') . '.xlsx"',
+            'Content-Length' => (string) strlen($content),
+            'Cache-Control' => 'private, no-store',
         ]);
     }
 
-    private function rekapQuery(Request $request): Builder
+    /**
+     * @param  array<string, mixed>  $filters
+     */
+    private function describeFilters(array $filters): string
     {
-        $status = $request->input('status');
+        $status = ($filters['status'] ?? null) === Aset::STATUS_DIARSIPKAN
+            ? Aset::STATUS_DIARSIPKAN
+            : Aset::STATUS_TERCATAT;
 
-        return Aset::query()
-            ->with(['type', 'condition'])
-            ->when($request->filled('tanggal_dari'), function (Builder $q) use ($request) {
-                $q->whereDate('acquired_at', '>=', $request->input('tanggal_dari'));
-            })
-            ->when($request->filled('tanggal_sampai'), function (Builder $q) use ($request) {
-                $q->whereDate('acquired_at', '<=', $request->input('tanggal_sampai'));
-            })
-            ->when($request->filled('asset_type_id'), function (Builder $q) use ($request) {
-                $q->where('asset_type_id', $request->integer('asset_type_id'));
-            })
-            ->when($request->filled('asset_condition_id'), function (Builder $q) use ($request) {
-                $q->where('asset_condition_id', $request->integer('asset_condition_id'));
-            })
-            ->when(
-                $status === Aset::STATUS_DIARSIPKAN,
-                fn (Builder $q) => $q->where('status', Aset::STATUS_DIARSIPKAN),
-                fn (Builder $q) => $q->where('status', Aset::STATUS_TERCATAT)
-            )
-            ->orderByDesc('acquired_at')
-            ->orderByDesc('id');
+        $parts = ['Status ' . $status];
+
+        if (! empty($filters['search'])) {
+            $parts[] = 'Kata kunci "' . $filters['search'] . '"';
+        }
+
+        if (! empty($filters['asset_type_id'])) {
+            $parts[] = 'Jenis ' . (AssetType::find($filters['asset_type_id'])?->name ?? '-');
+        }
+
+        if (! empty($filters['asset_condition_id'])) {
+            $parts[] = 'Kondisi ' . (AssetCondition::find($filters['asset_condition_id'])?->name ?? '-');
+        }
+
+        if (! empty($filters['tanggal_dari']) || ! empty($filters['tanggal_sampai'])) {
+            $dari = empty($filters['tanggal_dari'])
+                ? 'awal'
+                : Carbon::parse($filters['tanggal_dari'])->format(self::DATE_FORMAT);
+            $sampai = empty($filters['tanggal_sampai'])
+                ? 'sekarang'
+                : Carbon::parse($filters['tanggal_sampai'])->format(self::DATE_FORMAT);
+            $parts[] = "Perolehan {$dari} s/d {$sampai}";
+        }
+
+        return implode('; ', $parts);
     }
 }

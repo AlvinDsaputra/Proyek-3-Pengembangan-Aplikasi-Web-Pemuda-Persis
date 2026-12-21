@@ -19,7 +19,7 @@ Route::middleware('auth')
         });
 
         Route::middleware('permission:aset.view')->group(function () use ($asetPath) {
-            Route::get('/rekap', [ReportAsetController::class, 'index'])->name('rekap');
+            Route::get('/rekap', [ReportAsetController::class, 'export'])->name('rekap');
             Route::get('/', [AsetController::class, 'index'])->name('index');
 
             Route::get($asetPath, [AsetController::class, 'show'])
