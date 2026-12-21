@@ -7,6 +7,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Modules\DokumenAset\Models\IncomingLetter;
+use Modules\SuratKeluar\Models\LetterType;
 use RuntimeException;
 use Throwable;
 
@@ -20,6 +21,7 @@ class IncomingLetterService
         UploadedFile $file,
         User $user
     ): IncomingLetter {
+        $type = LetterType::findOrFail($data['letter_type_id']);
         $path = Storage::disk(self::DISK)
             ->putFile(self::DIRECTORY, $file);
 
@@ -35,7 +37,8 @@ class IncomingLetterService
                 'received_date' => $data['received_date'],
                 'sender' => $data['sender'],
                 'subject' => $data['subject'],
-                'category' => $data['category'],
+                'letter_type_id' => $type->id,
+                'category' => $type->name,
                 'status' => IncomingLetter::STATUS_TERCATAT,
                 'file_path' => $path,
                 'original_name' => $file->getClientOriginalName(),
@@ -85,19 +88,6 @@ class IncomingLetterService
             'status_changed_by' => $user->id,
             'status_changed_at' => now(),
         ]);
-
-        return $letter->refresh();
-    }
-
-    public function updateVisibility(
-        IncomingLetter $letter,
-        bool $isPublic
-    ): IncomingLetter {
-        if ($letter->is_public === $isPublic) {
-            return $letter;
-        }
-
-        $letter->update(['is_public' => $isPublic]);
 
         return $letter->refresh();
     }

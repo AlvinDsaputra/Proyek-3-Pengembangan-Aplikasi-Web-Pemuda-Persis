@@ -19,6 +19,25 @@ class IncomingLetterRecapExcelService
             ->groupBy(fn ($letter) => $letter->received_date->format('Y'))
             ->sortKeys();
 
+        $period = $data['period'] ?? null;
+
+        $labels = $data['filterLabels'] ?? [];
+
+        if (
+            $period
+            && empty($labels['Tahun'])
+            && empty($labels['Dari Tanggal'])
+            && empty($labels['Sampai Tanggal'])
+        ) {
+            for ($y = $period->start_date->year; $y <= $period->end_date->year; $y++) {
+                if (! $groups->has($y)) {
+                    $groups->put($y, collect());
+                }
+            }
+
+            $groups = $groups->sortKeys();
+        }
+
         if ($groups->isEmpty()) {
             $groups = collect([
                 ($data['filterLabels']['Tahun'] ?? 'Rekap') => collect(),
@@ -183,7 +202,7 @@ class IncomingLetterRecapExcelService
                     $this->stringCell("B{$rowNumber}", $date, $style),
                     $this->stringCell(
                         "C{$rowNumber}",
-                        (string) $letter->category,
+                        $letter->letter_type_name,
                         $style
                     ),
                     $this->stringCell(

@@ -14,21 +14,12 @@ class IncomingLetterPolicy
 
     public function viewAny(User $user): bool
     {
-        return true;
-    }
-    
-    public function viewAll(User $user): bool
-    {
         return $user->hasPermission(self::PERMISSION_VIEW);
     }
 
-    public function view(?User $user, IncomingLetter $letter): bool
+    public function view(User $user, IncomingLetter $letter): bool
     {
-        if ($letter->is_public) {
-            return true;
-        }
-
-        return $user?->hasPermission(self::PERMISSION_VIEW) ?? false;
+        return $user->hasPermission(self::PERMISSION_VIEW);
     }
 
     public function create(User $user): bool
@@ -38,20 +29,7 @@ class IncomingLetterPolicy
 
     public function updateStatus(User $user, IncomingLetter $letter): bool
     {
-        if ($letter->status === IncomingLetter::STATUS_DIHAPUS) {
-            return false;
-        }
-
         return $user->hasPermission(self::PERMISSION_STATUS);
-    }
-
-    public function updateVisibility(User $user, IncomingLetter $letter): bool
-    {
-        if ($letter->status === IncomingLetter::STATUS_DIHAPUS) {
-            return false;
-        }
-
-        return $user->hasPermission(self::PERMISSION_CREATE);
     }
 
     public function report(User $user): bool

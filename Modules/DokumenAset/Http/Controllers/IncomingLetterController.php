@@ -15,7 +15,7 @@ use Modules\DokumenAset\Http\Requests\UpdateIncomingLetterStatusRequest;
 use Modules\DokumenAset\Models\IncomingLetter;
 use Modules\DokumenAset\Services\IncomingLetterPdfService;
 use Modules\DokumenAset\Services\IncomingLetterService;
-use Modules\DokumenAset\Http\Requests\UpdateIncomingLetterVisibilityRequest;
+use Modules\SuratKeluar\Models\LetterType;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -25,8 +25,6 @@ class IncomingLetterController extends Controller
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', IncomingLetter::class);
-
-        $canViewAll = Gate::allows('viewAll', IncomingLetter::class);
 
         $tab = $request->query('tab') === 'arsip'
             ? 'arsip'
@@ -39,16 +37,10 @@ class IncomingLetterController extends Controller
             : IncomingLetter::active();
 
         $letters = $query
+            ->with('letterType')
             ->when(
-                ! $canViewAll,
-                fn ($q) => $q->where('is_public', true)
-            )
-            ->when(
-                $request->filled('category'),
-                fn ($q) => $q->where(
-                    'category',
-                    $request->query('category')
-                )
+                $request->filled('letter_type_id'),
+                fn ($q) => $q->where('letter_type_id', $request->query('letter_type_id'))
             )
             ->when(
                 $tab === 'aktif' &&
@@ -79,7 +71,7 @@ class IncomingLetterController extends Controller
 
         return view('dokumen-aset.surat-masuk.index', [
             'letters' => $letters,
-            'categories' => IncomingLetter::categoryOptions(! $canViewAll),
+            'letterTypes' => LetterType::orderBy('id')->get(),
             'tab' => $tab,
         ]);
     }
@@ -89,7 +81,7 @@ class IncomingLetterController extends Controller
         Gate::authorize('create', IncomingLetter::class);
 
         return view('dokumen-aset.surat-masuk.create', [
-            'categories' => IncomingLetter::categoryOptions(),
+            'letterTypes' => LetterType::active()->orderBy('id')->get(),
         ]);
     }
 
@@ -114,7 +106,7 @@ class IncomingLetterController extends Controller
     {
         $this->ensureViewable($incomingLetter);
 
-        $incomingLetter->load('uploader');
+        $incomingLetter->load(['uploader', 'letterType']);
 
         return view('dokumen-aset.surat-masuk.show', [
             'letter' => $incomingLetter,
@@ -135,7 +127,11 @@ class IncomingLetterController extends Controller
 
         return view('dokumen-aset.surat-masuk.edit', [
             'letter' => $incomingLetter,
-            'categories' => IncomingLetter::categoryOptions(),
+            'letterTypes' => LetterType::query()
+                ->where('is_active', true)
+                ->orWhere('id', $incomingLetter->letter_type_id)
+                ->orderBy('id')
+                ->get(),
         ]);
     }
 
@@ -158,8 +154,10 @@ class IncomingLetterController extends Controller
             'received_date',
             'sender',
             'subject',
-            'category',
+            'letter_type_id',
         ]);
+
+        $data['category'] = LetterType::findOrFail($data['letter_type_id'])->name;
 
         $disk = Storage::disk(IncomingLetterService::DISK);
 
@@ -288,36 +286,8 @@ class IncomingLetterController extends Controller
             ->with('success', $message);
     }
 
-    public function updateVisibility(
-        UpdateIncomingLetterVisibilityRequest $request,
-        IncomingLetter $incomingLetter,
-        IncomingLetterService $service
-    ): RedirectResponse {
-        $this->ensureViewable($incomingLetter);
-
-        Gate::authorize('updateVisibility', $incomingLetter);
-
-        $isPublic = $request->boolean('is_public');
-
-        $service->updateVisibility($incomingLetter, $isPublic);
-
-        return redirect()
-            ->route('dokumen-aset.surat-masuk.show', $incomingLetter)
-            ->with(
-                'success',
-                $isPublic
-                    ? 'Surat berhasil dijadikan Publik.'
-                    : 'Surat berhasil dijadikan Privat.'
-            );
-    }
-
     private function ensureViewable(IncomingLetter $letter): void
     {
         Gate::authorize('view', $letter);
-
-        abort_if(
-            $letter->status === IncomingLetter::STATUS_DIHAPUS,
-            404
-        );
     }
 }

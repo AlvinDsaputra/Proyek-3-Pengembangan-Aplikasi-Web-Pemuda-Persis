@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Modules\SuratKeluar\Models\LetterType;
 
 class IncomingLetter extends Model
 {
@@ -14,7 +15,6 @@ class IncomingLetter extends Model
     public const STATUS_TERCATAT = 'Tercatat';
     public const STATUS_DITINDAKLANJUTI = 'Ditindaklanjuti';
     public const STATUS_DIARSIPKAN = 'Diarsipkan';
-    public const STATUS_DIHAPUS = 'Sudah Dihapus';
 
     public const STATUSES = [
         self::STATUS_TERCATAT,
@@ -28,13 +28,11 @@ class IncomingLetter extends Model
         'sender',
         'subject',
         'category',
+        'letter_type_id',
         'status',
         'file_path',
         'original_name',
         'uploaded_by',
-        'status_changed_by',
-        'status_changed_at',
-        'is_public',
     ];
 
     protected $casts = [
@@ -46,11 +44,6 @@ class IncomingLetter extends Model
     public function uploader(): BelongsTo
     {
         return $this->belongsTo(User::class, 'uploaded_by');
-    }
-
-    public function statusChangedBy(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'status_changed_by');
     }
 
     public function scopeActive(Builder $query): Builder
@@ -71,13 +64,13 @@ class IncomingLetter extends Model
         return $this->status === self::STATUS_DIARSIPKAN;
     }
 
-    public static function categoryOptions(bool $publicOnly = false)
+    public function letterType(): BelongsTo
     {
-        return static::query()
-            ->whereIn('status', self::STATUSES)
-            ->when($publicOnly, fn ($q) => $q->where('is_public', true))
-            ->distinct()
-            ->orderBy('category')
-            ->pluck('category');
+        return $this->belongsTo(LetterType::class, 'letter_type_id');
+    }
+
+    public function getLetterTypeNameAttribute(): string
+    {
+        return $this->letterType?->name ?? $this->category ?? '-';
     }
 }

@@ -18,7 +18,7 @@ class StoreIncomingLetterRequest extends FormRequest
             'received_date' => ['required', 'date', 'before_or_equal:today'],
             'sender' => ['required', 'string', 'max:150'],
             'subject' => ['required', 'string', 'max:255'],
-            'category' => ['required', 'string', 'max:100'],
+            'letter_type_id' => ['required', 'integer', 'exists:letter_types,id'],
             'file' => [
                 'required',
                 'file',
@@ -35,7 +35,7 @@ class StoreIncomingLetterRequest extends FormRequest
             'received_date' => 'tanggal diterima',
             'sender' => 'pengirim',
             'subject' => 'perihal',
-            'category' => 'kategori',
+            'letter_type_id' => 'jenis surat',
             'file' => 'file surat',
         ];
     }
