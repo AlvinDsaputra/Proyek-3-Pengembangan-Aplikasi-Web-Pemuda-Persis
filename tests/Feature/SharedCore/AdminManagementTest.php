@@ -170,6 +170,13 @@ class AdminManagementTest extends TestCase
             'email'    => 'ketua.lama@example.com',
             'password' => 'Password123!',
         ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        $this->post('/login', [
+            'email'    => 'ketua.baru@example.com',
+            'password' => 'Password123!',
+        ])->assertSessionHasNoErrors();
+        $this->assertAuthenticatedAs($newKetua);
     }
 
     public function test_admin_can_delegate_access_and_optionally_deactivate_self(): void
