@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\DokumenAset\Models\IncomingLetter;
 use Modules\DokumenAset\Services\IncomingLetterService;
+use Modules\SuratKeluar\Models\LetterType;
 
 class IncomingLetterDemoSeeder extends Seeder
 {
@@ -28,7 +29,21 @@ class IncomingLetterDemoSeeder extends Seeder
             return;
         }
 
+        $codes = [
+            'Undangan' => 'C.6',
+            'Permohonan' => 'C.7',
+            'Pemberitahuan' => 'C.3',
+            'Edaran' => 'C.3',
+        ];
+
         foreach ($this->letters() as $row) {
+            $code = $codes[$row['category']] ?? null;
+            $type = $code ? LetterType::where('code', $code)->first() : null;
+
+            if (! $type) {
+                throw new \RuntimeException('Jenis surat master belum tersedia untuk '.$row['category']);
+            }
+
             $slug = Str::slug($row['number']);
             $path = IncomingLetterService::DIRECTORY."/demo-{$slug}.pdf";
 
@@ -45,7 +60,8 @@ class IncomingLetterDemoSeeder extends Seeder
                 [
                     'received_date' => $row['date'],
                     'subject' => $row['subject'],
-                    'category' => $row['category'],
+                    'letter_type_id' => $type->id,
+                    'category' => $type->name,
                     'status' => $row['status'],
                     'file_path' => $path,
                     'original_name' => "surat-{$slug}.pdf",
@@ -72,7 +88,7 @@ class IncomingLetterDemoSeeder extends Seeder
         return [
             [
                 'number' => '012/PC-Soreang/IX/2026',
-                'date' => '2026-09-03',
+                'date' => '2025-09-03',
                 'sender' => 'PC Pemuda Persis Soreang',
                 'subject' => 'Undangan Rapat Kerja Cabang',
                 'category' => 'Undangan',
@@ -80,7 +96,7 @@ class IncomingLetterDemoSeeder extends Seeder
             ],
             [
                 'number' => '045/DISPORA/IX/2026',
-                'date' => '2026-09-14',
+                'date' => '2025-09-14',
                 'sender' => 'Dinas Pemuda dan Olahraga Kab. Bandung',
                 'subject' => 'Permohonan Data Kepengurusan Pemuda',
                 'category' => 'Permohonan',
