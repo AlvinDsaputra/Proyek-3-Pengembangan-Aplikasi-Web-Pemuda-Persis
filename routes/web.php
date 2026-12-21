@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Modules\DokumenAset\Http\Controllers\DocumentCategoryController;
 use Modules\DokumenAset\Http\Controllers\DocumentController;
+use Modules\DokumenAset\Http\Controllers\DocumentReportController;
 use Modules\DokumenAset\Http\Controllers\IncomingLetterController;
 use Modules\DokumenAset\Http\Controllers\IncomingLetterRecapController;
 use Modules\DokumenAset\Http\Controllers\PublicDocumentController;
@@ -207,7 +208,12 @@ Route::middleware(['auth', 'permission:dokumen.kategori.manage'])
             ->parameters(['kategori' => 'category'])
             ->except(['show']);
     });
-
+Route::middleware(['auth', 'permission:dokumen.report'])
+    ->prefix('dokumen-aset')->name('dokumen-aset.')
+    ->group(function () {
+        Route::get('dokumen/rekap', [DocumentReportController::class, 'index'])->name('dokumen.rekap.index');
+        Route::get('dokumen/rekap/excel', [DocumentReportController::class, 'exportExcel'])->name('dokumen.rekap.excel');
+    });
 Route::middleware(['auth', 'permission:dokumen.create'])
     ->prefix('dokumen-aset')->name('dokumen-aset.')
     ->group(function () {

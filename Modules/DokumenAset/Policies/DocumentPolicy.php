@@ -22,6 +22,9 @@ class DocumentPolicy{
             && $this->milikSendiri($user, $document)
             && $this->diarsipkan($document);
     }
+    public function report(User $user): bool {
+        return $user->hasPermission('dokumen.report');
+    }
     private function milikSendiri(User $user, Document $document): bool {
         return (int) $document->uploaded_by === (int) $user->id;
     }
