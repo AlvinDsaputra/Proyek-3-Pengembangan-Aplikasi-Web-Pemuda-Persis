@@ -4,8 +4,10 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Modules\DokumenAset\Http\Controllers\DocumentCategoryController;
 use Modules\DokumenAset\Http\Controllers\DocumentController;
+use Modules\DokumenAset\Http\Controllers\DocumentReportController;
 use Modules\DokumenAset\Http\Controllers\IncomingLetterController;
 use Modules\DokumenAset\Http\Controllers\IncomingLetterRecapController;
+use Modules\DokumenAset\Http\Controllers\PublicDocumentController;
 use Modules\Kegiatan\Http\Controllers\ActivityAttendanceController;
 use Modules\Kegiatan\Http\Controllers\ActivityEvaluationController;
 use Modules\Kegiatan\Http\Controllers\ActivityManagementController;
@@ -30,6 +32,10 @@ use Modules\SuratKeluar\Http\Controllers\OutgoingLetterApprovalController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterController;
 use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
 
+// Dokumen Publik (tanpa login)
+Route::get('/dokumen-publik', [PublicDocumentController::class, 'index'])->name('dokumen-publik.index');
+Route::get('/dokumen-publik/{id}/lihat', [PublicDocumentController::class, 'show'])
+    ->whereNumber('id')->name('dokumen-publik.show');
 // Kegiatan — Katalog & Detail Publik
 Route::get('/', [PublicActivityController::class, 'index'])->name('kegiatan.index');
 Route::get('/kegiatan', [PublicActivityController::class, 'index'])->name('kegiatan.catalog');
@@ -202,7 +208,12 @@ Route::middleware(['auth', 'permission:dokumen.kategori.manage'])
             ->parameters(['kategori' => 'category'])
             ->except(['show']);
     });
-
+Route::middleware(['auth', 'permission:dokumen.report'])
+    ->prefix('dokumen-aset')->name('dokumen-aset.')
+    ->group(function () {
+        Route::get('dokumen/rekap', [DocumentReportController::class, 'index'])->name('dokumen.rekap.index');
+        Route::get('dokumen/rekap/excel', [DocumentReportController::class, 'exportExcel'])->name('dokumen.rekap.excel');
+    });
 Route::middleware(['auth', 'permission:dokumen.create'])
     ->prefix('dokumen-aset')->name('dokumen-aset.')
     ->group(function () {
@@ -219,19 +230,34 @@ Route::middleware(['auth', 'permission:dokumen.view'])
     });
 
 Route::middleware('auth')
-    ->prefix('dokumen-aset/surat-masuk')->name('dokumen-aset.surat-masuk.')
+    ->prefix('dokumen-aset/surat-masuk')
+    ->name('dokumen-aset.surat-masuk.')
     ->group(function () {
-        Route::get('/', [IncomingLetterController::class, 'index'])->name('index');
-        Route::get('/create', [IncomingLetterController::class, 'create'])->name('create');
-        Route::post('/', [IncomingLetterController::class, 'store'])->name('store');
-        Route::get('/rekap', [IncomingLetterRecapController::class, 'index'])->name('rekap.index');
-        Route::get('/rekap/pdf', [IncomingLetterRecapController::class, 'exportPdf'])->name('rekap.pdf');
+        Route::get('/', [IncomingLetterController::class, 'index'])
+            ->name('index');
+        Route::get('/create', [IncomingLetterController::class, 'create'])
+            ->name('create');
+        Route::post('/', [IncomingLetterController::class, 'store'])
+            ->name('store');
+        Route::get('/rekap', [IncomingLetterRecapController::class, 'index'])
+            ->name('rekap.index');
+        Route::get('/rekap/excel', [IncomingLetterRecapController::class, 'exportExcel'])
+            ->name('rekap.excel');
         Route::get('/{incomingLetter}', [IncomingLetterController::class, 'show'])
-            ->whereNumber('incomingLetter')->name('show');
+            ->whereNumber('incomingLetter')
+            ->name('show');
+        Route::get('/{incomingLetter}/edit', [IncomingLetterController::class, 'edit'])
+            ->whereNumber('incomingLetter')
+            ->name('edit');
+        Route::patch('/{incomingLetter}', [IncomingLetterController::class, 'update'])
+            ->whereNumber('incomingLetter')
+            ->name('update');
         Route::get('/{incomingLetter}/file', [IncomingLetterController::class, 'download'])
-            ->whereNumber('incomingLetter')->name('download');
+            ->whereNumber('incomingLetter')
+            ->name('download');
         Route::patch('/{incomingLetter}/status', [IncomingLetterController::class, 'updateStatus'])
-            ->whereNumber('incomingLetter')->name('update-status');
+            ->whereNumber('incomingLetter')
+            ->name('update-status');
     });
 
 Route::middleware(['auth', 'permission:dokumen.edit'])

@@ -4,8 +4,7 @@
     <div class="py-4">
         <div class="max-w-2xl mx-auto">
             <div class="bg-white shadow-sm border border-stone-line/80 rounded-xl p-6">
-                <form method="POST" action="{{ route('dokumen-aset.aset.store') }}" class="space-y-4">
-                    @csrf
+                <form method="POST" action="{{ route('dokumen-aset.aset.store') }}" enctype="multipart/form-data" class="space-y-4">                    @csrf
 
                     @include('dokumen-aset.aset._form', ['aset' => null])
 

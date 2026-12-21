@@ -16,7 +16,9 @@ class AsetObserver
         'asset_condition_id' => 'Kondisi',
         'acquired_at' => 'Tanggal perolehan',
         'quantity' => 'Jumlah',
+        'acquisition_price' => 'Harga perolehan',
         'description' => 'Keterangan',
+        'photo_path' => 'Gambar',
     ];
 
     public function created(Aset $aset): void
@@ -26,9 +28,9 @@ class AsetObserver
 
     public function updated(Aset $aset): void
     {
-        // Soft delete: status berubah menjadi Sudah Dihapus
-        if ($aset->wasChanged('status') && $aset->isDihapus()) {
-            $this->catat($aset, RiwayatAset::ACTION_DIHAPUS, 'Aset ditandai Sudah Dihapus');
+        // Status hanya berubah lewat pengarsipan atau pemulihan
+        if ($aset->wasChanged('status')) {
+            $this->catatPerubahanStatus($aset);
 
             return;
         }
@@ -50,15 +52,26 @@ class AsetObserver
         );
     }
 
+    private function catatPerubahanStatus(Aset $aset): void
+    {
+        if ($aset->isDiarsipkan()) {
+            $this->catat($aset, RiwayatAset::ACTION_DIARSIPKAN, 'Aset diarsipkan');
+
+            return;
+        }
+
+        $this->catat($aset, RiwayatAset::ACTION_DIPULIHKAN, 'Aset dipulihkan menjadi Tercatat');
+    }
+
     private function catat(Aset $aset, string $action, string $description): void
     {
-        $user = Auth::user();
-
         $aset->histories()->create([
-            'actor_id' => $user?->id,
             'action' => $action,
             'description' => $description,
         ]);
+
+        // Log sistem SharedCore (tidak terlihat pengguna), sesuai panduan
+        $user = Auth::user();
 
         if ($user !== null) {
             AuditLogService::record($user, $action, 'DokumenAset', $aset);

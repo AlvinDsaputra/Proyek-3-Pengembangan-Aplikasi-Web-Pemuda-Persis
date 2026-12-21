@@ -1,10 +1,10 @@
-
 (function () {
     'use strict';
 
     const form = document.getElementById('aset-filter-form');
     const wrapper = document.getElementById('aset-table-wrapper');
     const resetLink = document.getElementById('aset-filter-reset');
+    const rekapLink = document.getElementById('aset-rekap-link');
 
     if (!form || !wrapper) {
         return;
@@ -14,22 +14,25 @@
     let timer = null;
     let controller = null;
 
-    function buildUrl() {
+    // Isi filter saat ini sebagai query string, tanpa nilai kosong dan tanpa status bawaan
+    function buildQuery() {
         const params = new URLSearchParams(new FormData(form));
 
         for (const key of Array.from(params.keys())) {
-            if (params.get(key) === '') {
+            const value = params.get(key);
+
+            if (value === '' || (key === 'status' && value === 'Tercatat')) {
                 params.delete(key);
             }
         }
 
-        const query = params.toString();
-
-        return query ? `${form.action}?${query}` : form.action;
+        return params.toString();
     }
 
-    function hasActiveFilter(url) {
-        return new URL(url, globalThis.location.origin).search !== '';
+    function buildUrl() {
+        const query = buildQuery();
+
+        return query ? `${form.action}?${query}` : form.action;
     }
 
     async function loadTable(url) {
@@ -42,7 +45,7 @@
         const currentController = controller;
 
         wrapper.setAttribute('aria-busy', 'true');
-        wrapper.classList.add('opacity-50');
+        wrapper.style.opacity = '0.5';
 
         try {
             const response = await fetch(url, {
@@ -53,6 +56,8 @@
                 signal: currentController.signal,
             });
 
+            // Sesi habis, isian tidak valid, atau diarahkan ke halaman lain:
+            // muat halaman biasa.
             if (!response.ok || response.redirected) {
                 globalThis.location.href = url;
                 return;
@@ -61,12 +66,6 @@
             wrapper.innerHTML = await response.text();
             history.replaceState(null, '', url);
 
-            if (resetLink) {
-                resetLink.classList.toggle(
-                    'hidden',
-                    !hasActiveFilter(url)
-                );
-            }
         } catch (error) {
             if (error.name !== 'AbortError') {
                 globalThis.location.href = url;
@@ -74,14 +73,13 @@
         } finally {
             if (controller === currentController) {
                 wrapper.removeAttribute('aria-busy');
-                wrapper.classList.remove('opacity-50');
+                wrapper.style.opacity = '';
                 controller = null;
             }
         }
     }
 
-    // Ketik di kolom pencarian:
-    // tunggu sebentar sebelum meminta data.
+    // Ketik di kolom pencarian: tunggu sebentar sebelum meminta data.
     const searchInput = form.elements.namedItem('search');
 
     if (searchInput) {
@@ -94,8 +92,9 @@
         });
     }
 
-    form.querySelectorAll('select').forEach((select) => {
-        select.addEventListener('change', () => {
+    // Ganti dropdown atau tanggal: langsung muat.
+    form.querySelectorAll('select, input[type="date"]').forEach((field) => {
+        field.addEventListener('change', () => {
             clearTimeout(timer);
             void loadTable(buildUrl());
         });
@@ -121,18 +120,33 @@
         }
     });
 
+    // Reset: kosongkan semua kolom lalu muat ulang.
     if (resetLink) {
         resetLink.addEventListener('click', (event) => {
             event.preventDefault();
             clearTimeout(timer);
 
-            form.querySelectorAll(
-                'input[type="text"], select'
-            ).forEach((field) => {
-                field.value = '';
+            form.querySelectorAll('input[type="text"], input[type="date"], select').forEach((field) => {
+                if (field.tagName === 'SELECT') {
+                    field.selectedIndex = 0;
+                } else {
+                    field.value = '';
+                }
             });
 
             void loadTable(form.action);
+        });
+    }
+
+    // Rekap: unduh Excel dari hasil filter yang sedang tampil, bukan dari alamat saat halaman dibuka
+    if (rekapLink) {
+        rekapLink.addEventListener('click', (event) => {
+            event.preventDefault();
+
+            const query = buildQuery();
+            const base = rekapLink.dataset.base;
+
+            globalThis.location.href = query ? `${base}?${query}` : base;
         });
     }
 })();

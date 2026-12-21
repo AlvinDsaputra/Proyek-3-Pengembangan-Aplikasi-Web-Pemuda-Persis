@@ -29,10 +29,6 @@ class IncomingLetterPolicy
 
     public function updateStatus(User $user, IncomingLetter $letter): bool
     {
-        if ($letter->status === IncomingLetter::STATUS_DIHAPUS) {
-            return false;
-        }
-
         return $user->hasPermission(self::PERMISSION_STATUS);
     }
 

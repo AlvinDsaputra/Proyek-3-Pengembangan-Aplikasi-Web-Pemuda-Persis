@@ -13,11 +13,7 @@ return new class extends Migration
             $table->foreignId('asset_id')
                 ->constrained('assets')
                 ->cascadeOnDelete();
-            $table->foreignId('actor_id')
-                ->nullable()
-                ->constrained('users')
-                ->nullOnDelete();
-            // dicatat / diperbarui / dihapus
+            // dicatat / diperbarui / diarsipkan / dipulihkan
             $table->string('action', 30);
             // nama kolom yang berubah, bukan isi data lama
             $table->string('description', 255)->nullable();
