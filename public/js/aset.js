@@ -1,4 +1,3 @@
-
 (function () {
     'use strict';
 
@@ -45,7 +44,7 @@
         const currentController = controller;
 
         wrapper.setAttribute('aria-busy', 'true');
-        wrapper.classList.add('opacity-50');
+        wrapper.style.opacity = '0.5';
 
         try {
             const response = await fetch(url, {
@@ -56,6 +55,8 @@
                 signal: currentController.signal,
             });
 
+            // Sesi habis, isian tidak valid, atau diarahkan ke halaman lain:
+            // muat halaman biasa.
             if (!response.ok || response.redirected) {
                 globalThis.location.href = url;
                 return;
@@ -77,14 +78,13 @@
         } finally {
             if (controller === currentController) {
                 wrapper.removeAttribute('aria-busy');
-                wrapper.classList.remove('opacity-50');
+                wrapper.style.opacity = '';
                 controller = null;
             }
         }
     }
 
-    // Ketik di kolom pencarian:
-    // tunggu sebentar sebelum meminta data.
+    // Ketik di kolom pencarian: tunggu sebentar sebelum meminta data.
     const searchInput = form.elements.namedItem('search');
 
     if (searchInput) {
@@ -97,12 +97,12 @@
         });
     }
 
-    form.querySelectorAll('input[type="text"], select').forEach((field) => {
-        if (field.tagName === 'SELECT') {
-            field.selectedIndex = 0;
-        } else {
-            field.value = '';
-        }
+    // Ganti dropdown atau tanggal: langsung muat.
+    form.querySelectorAll('select, input[type="date"]').forEach((field) => {
+        field.addEventListener('change', () => {
+            clearTimeout(timer);
+            void loadTable(buildUrl());
+        });
     });
 
     // Tombol Filter dan Enter.
@@ -125,15 +125,18 @@
         }
     });
 
+    // Reset: kosongkan semua kolom lalu muat ulang.
     if (resetLink) {
         resetLink.addEventListener('click', (event) => {
             event.preventDefault();
             clearTimeout(timer);
 
-            form.querySelectorAll(
-                'input[type="text"], select'
-            ).forEach((field) => {
-                field.value = '';
+            form.querySelectorAll('input[type="text"], input[type="date"], select').forEach((field) => {
+                if (field.tagName === 'SELECT') {
+                    field.selectedIndex = 0;
+                } else {
+                    field.value = '';
+                }
             });
 
             void loadTable(form.action);

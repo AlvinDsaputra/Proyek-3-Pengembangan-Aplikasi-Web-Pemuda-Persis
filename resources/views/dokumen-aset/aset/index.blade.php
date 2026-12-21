@@ -31,7 +31,7 @@
             <form id="aset-filter-form"
                   method="GET"
                   action="{{ route('dokumen-aset.aset.index') }}"
-                  class="mb-4 flex flex-wrap gap-2">
+                  class="mb-2 flex flex-wrap items-end gap-2">
 
                 <label for="filter-search" class="sr-only">Cari aset</label>
                 <input
@@ -81,16 +81,31 @@
                     name="status"
                     class="rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
                 >
-                    <option value="Tercatat"
-                        @selected(request('status') !== 'Diarsipkan')>
-                        Tercatat
-                    </option>
-
-                    <option value="Diarsipkan"
-                        @selected(request('status') === 'Diarsipkan')>
-                        Diarsipkan
-                    </option>
+                    <option value="Tercatat" @selected(request('status') !== 'Diarsipkan')>Tercatat</option>
+                    <option value="Diarsipkan" @selected(request('status') === 'Diarsipkan')>Diarsipkan</option>
                 </select>
+
+                <div>
+                    <label for="filter-dari" class="block text-xs font-medium text-ink-muted">Perolehan dari</label>
+                    <input
+                        type="date"
+                        id="filter-dari"
+                        name="tanggal_dari"
+                        value="{{ request('tanggal_dari') }}"
+                        class="mt-1 rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
+                    >
+                </div>
+
+                <div>
+                    <label for="filter-sampai" class="block text-xs font-medium text-ink-muted">Perolehan sampai</label>
+                    <input
+                        type="date"
+                        id="filter-sampai"
+                        name="tanggal_sampai"
+                        value="{{ request('tanggal_sampai') }}"
+                        class="mt-1 rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
+                    >
+                </div>
 
                 <button
                     type="submit"
@@ -102,11 +117,15 @@
                 <a
                     id="aset-filter-reset"
                     href="{{ route('dokumen-aset.aset.index') }}"
-                    class="px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors {{ (request()->hasAny(['search', 'asset_type_id', 'asset_condition_id']) || request('status') === 'Diarsipkan') ? '' : 'hidden' }}"
+                    class="px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors {{ (request()->hasAny(['search', 'asset_type_id', 'asset_condition_id', 'tanggal_dari', 'tanggal_sampai']) || request('status') === 'Diarsipkan') ? '' : 'hidden' }}"
                 >
                     Reset
                 </a>
             </form>
+
+            @error('tanggal_dari') <p class="mb-2 text-xs text-red-600">{{ $message }}</p> @enderror
+            @error('tanggal_sampai') <p class="mb-2 text-xs text-red-600">{{ $message }}</p> @enderror
+            <div class="mb-2"></div>
 
             <div id="aset-table-wrapper" aria-live="polite">
                 @include('dokumen-aset.aset._table')

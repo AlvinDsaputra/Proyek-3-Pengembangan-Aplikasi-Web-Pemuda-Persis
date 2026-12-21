@@ -29,6 +29,15 @@ class AsetController extends Controller
     {
         $this->authorize('viewAny', Aset::class);
 
+        $request->validate([
+            'tanggal_dari' => ['nullable', 'date'],
+            'tanggal_sampai' => ['nullable', 'date', 'after_or_equal:tanggal_dari'],
+        ], [
+            'tanggal_dari.date' => 'Tanggal awal tidak valid.',
+            'tanggal_sampai.date' => 'Tanggal akhir tidak valid.',
+            'tanggal_sampai.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
+        ]);
+
         $asets = $this->daftarQuery($request)
             ->paginate(self::PER_PAGE)
             ->withQueryString();
@@ -178,6 +187,12 @@ class AsetController extends Controller
             })
             ->when($request->filled('asset_condition_id'), function (Builder $q) use ($request) {
                 $q->where('asset_condition_id', $request->integer('asset_condition_id'));
+            })
+            ->when($request->filled('tanggal_dari'), function (Builder $q) use ($request) {
+                $q->whereDate('acquired_at', '>=', $request->input('tanggal_dari'));
+            })
+            ->when($request->filled('tanggal_sampai'), function (Builder $q) use ($request) {
+                $q->whereDate('acquired_at', '<=', $request->input('tanggal_sampai'));
             })
             ->latest('id');
     }
