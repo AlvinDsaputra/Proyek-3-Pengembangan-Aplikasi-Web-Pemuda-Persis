@@ -24,25 +24,33 @@ class AsetPolicy
         return $user->hasPermission('aset.create');
     }
 
+    // Hanya aset Tercatat milik pencatatnya yang dapat diubah
     public function update(User $user, Aset $aset): bool
     {
-        return $user->hasPermission('aset.edit') && $this->isPencatat($user, $aset);
+        return $user->hasPermission('aset.edit')
+            && ! $aset->isDiarsipkan()
+            && $this->isPencatat($user, $aset);
     }
 
-    public function delete(User $user, Aset $aset): bool
+    public function archive(User $user, Aset $aset): bool
     {
-        return $this->isPencatat($user, $aset);
+        return ! $aset->isDiarsipkan() && $this->isPencatat($user, $aset);
     }
 
-    public function label(User $user, Aset $aset): bool
+    public function restore(User $user, Aset $aset): bool
     {
-        return $user->hasPermission('aset.label') && ! $aset->isDihapus();
+        return $aset->isDiarsipkan() && $this->isPencatat($user, $aset);
+    }
+
+    // QR dan label tersedia pada aset Tercatat maupun Diarsipkan
+    public function label(User $user): bool
+    {
+        return $user->hasPermission('aset.label');
     }
 
     private function isPencatat(User $user, Aset $aset): bool
     {
-        return ! $aset->isDihapus()
-            && (int) $aset->created_by === (int) $user->id
+        return (int) $aset->created_by === (int) $user->id
             && $user->roles()->whereIn('slug', self::BIDANG_ADMIN_SLUGS)->exists();
     }
 }

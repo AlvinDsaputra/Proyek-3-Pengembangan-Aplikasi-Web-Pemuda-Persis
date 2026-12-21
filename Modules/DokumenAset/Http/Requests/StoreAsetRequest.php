@@ -30,7 +30,9 @@ class StoreAsetRequest extends FormRequest
             'asset_condition_id' => ['required', 'integer', 'exists:asset_conditions,id'],
             'acquired_at' => ['required', 'date', 'before_or_equal:today'],
             'quantity' => ['nullable', 'integer', 'min:0', 'max:9223372036854775807'],
+            'acquisition_price' => ['nullable', 'integer', 'min:0', 'max:9223372036854775807'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:2048'],
         ];
     }
 
@@ -43,7 +45,7 @@ class StoreAsetRequest extends FormRequest
     {
         return [
             'inventory_number.required' => 'Nomor inventaris wajib diisi.',
-            'inventory_number.unique' => 'Nomor inventaris tersebut sudah terdaftar.',
+            'inventory_number.unique' => 'Nomor inventaris tersebut sudah terdaftar. Nomor aset yang sudah diarsipkan tidak dapat dipakai lagi.',
             'name.required' => 'Nama aset wajib diisi.',
             'asset_type_id.required' => 'Jenis aset wajib dipilih.',
             'asset_type_id.exists' => 'Jenis aset tidak valid.',
@@ -53,7 +55,13 @@ class StoreAsetRequest extends FormRequest
             'acquired_at.before_or_equal' => 'Tanggal perolehan tidak boleh melebihi hari ini.',
             'quantity.integer' => 'Jumlah harus berupa angka bulat.',
             'quantity.min' => 'Jumlah tidak boleh negatif.',
+            'acquisition_price.integer' => 'Harga perolehan harus berupa angka bulat dalam rupiah.',
+            'acquisition_price.min' => 'Harga perolehan tidak boleh negatif.',
             'description.max' => 'Keterangan maksimal 1000 karakter.',
+            'photo.image' => 'Gambar harus berupa file gambar.',
+            'photo.mimes' => 'Gambar harus berformat JPG atau PNG.',
+            'photo.max' => 'Ukuran gambar maksimal 2 MB.',
+            'photo.uploaded' => 'Gambar gagal diunggah. Pastikan ukurannya tidak lebih dari 2 MB.',
         ];
     }
 }
