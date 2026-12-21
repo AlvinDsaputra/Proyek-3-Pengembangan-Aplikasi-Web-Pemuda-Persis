@@ -3,7 +3,19 @@
     <x-slot name="header">Label Aset</x-slot>
 
     <style>
+        /* Margin nol menghilangkan header dan footer bawaan browser saat dicetak */
+        @page {
+            margin: 0;
+        }
+
         @media print {
+            html,
+            body {
+                height: 100%;
+                overflow: hidden;
+                background: #fff !important;
+            }
+
             body * {
                 visibility: hidden;
             }
@@ -13,10 +25,38 @@
                 visibility: visible;
             }
 
+            /* Satu label di tengah kertas */
             #label-area {
-                position: absolute;
-                top: 0;
-                left: 0;
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                width: min(90%, 60vh) !important;
+                margin: 0 !important;
+                padding: 6mm !important;
+                border-width: 1mm !important;
+                break-inside: avoid;
+            }
+
+            #label-qr svg {
+                width: 100%;
+                height: auto;
+            }
+
+            #label-area .label-org {
+                font-size: 14pt !important;
+            }
+
+            #label-area .label-no {
+                font-size: 30pt !important;
+            }
+
+            #label-area .label-name {
+                font-size: 18pt !important;
+            }
+
+            #label-area .label-type {
+                font-size: 14pt !important;
             }
         }
     </style>
@@ -40,20 +80,11 @@
 
             </div>
 
-            {{-- Informasi akses QR --}}
-            @if ($hostLokal)
-                <div class="p-4 bg-ochre-bg text-ochre text-sm rounded-xl">
-                    Halaman ini dibuka lewat alamat lokal, jadi QR di bawah hanya bisa dibuka dari laptop ini.
-                    Agar bisa dipindai dari HP, buka aplikasi lewat alamat IP laptop
-                    (contoh http://192.168.1.5:8000), lalu buka label ini lagi.
-                </div>
-            @endif
-
             {{-- Area label aset --}}
             <div id="label-area"
                  class="mx-auto w-72 rounded-xl border-2 border-ink bg-white p-4 text-center">
 
-                <p class="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+                <p class="label-org text-xs font-semibold uppercase tracking-wider text-ink-muted">
                     {{ $orgName }}
                 </p>
 
@@ -62,44 +93,16 @@
                     {!! $qrSvg !!}
                 </div>
 
-                <p class="font-mono text-lg font-bold text-ink">
+                <p class="label-no font-mono text-lg font-bold text-ink">
                     {{ $aset->inventory_number }}
                 </p>
 
-                <p class="text-sm text-ink">
+                <p class="label-name text-sm text-ink">
                     {{ $aset->name }}
                 </p>
 
-                <p class="text-xs text-ink-muted">
+                <p class="label-type text-xs text-ink-muted">
                     {{ $aset->type->name ?? '-' }}
-                </p>
-
-            </div>
-
-            {{-- Informasi sumber QR --}}
-            <div class="space-y-1 rounded-xl border border-stone-line bg-white p-4 text-xs text-ink-muted">
-
-                <p class="font-semibold text-ink">
-                    Sumber QR
-                </p>
-
-                <p>
-                    Isi QR (alamat tujuan):
-                    <span class="break-all font-mono text-ink">
-                        {{ $qrUrl }}
-                    </span>
-                </p>
-
-                <p>
-                    Dibuat di server oleh pustaka
-                    simplesoftwareio/simple-qrcode
-                    {{ $qrLibVersion }}
-                    (lisensi MIT), tanpa layanan daring.
-                </p>
-
-                <p>
-                    Saat dipindai, pengguna membuka halaman detail aset
-                    dan diminta login bila belum masuk.
                 </p>
 
             </div>
