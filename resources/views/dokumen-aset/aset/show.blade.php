@@ -15,12 +15,6 @@
                 </div>
             @endif
 
-            @if ($aset->isDiarsipkan())
-                <div class="p-4 bg-stone-soft text-ink text-sm rounded-xl">
-                    Aset ini berstatus Diarsipkan. Datanya tidak dapat diubah, tetapi tetap dapat dilihat dan dipulihkan.
-                </div>
-            @endif
-
             <div class="bg-white shadow-sm border border-stone-line/80 rounded-xl p-6">
                 <div class="flex flex-wrap items-start justify-between gap-3">
                     <div class="min-w-0">
