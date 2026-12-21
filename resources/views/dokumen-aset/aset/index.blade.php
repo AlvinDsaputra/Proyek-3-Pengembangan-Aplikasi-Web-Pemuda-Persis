@@ -31,7 +31,7 @@
             <form id="aset-filter-form"
                   method="GET"
                   action="{{ route('dokumen-aset.aset.index') }}"
-                  class="mb-2 flex flex-wrap items-end gap-2">
+                  class="mb-2 flex flex-wrap items-center gap-2">
 
                 <label for="filter-search" class="sr-only">Cari aset</label>
                 <input
@@ -39,8 +39,8 @@
                     id="filter-search"
                     name="search"
                     value="{{ request('search') }}"
-                    placeholder="Cari nama atau nomor inventaris..."
-                    class="w-full max-w-xs rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
+                    placeholder="Cari nama atau nomor..."
+                    class="w-40 flex-1 rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
                 >
 
                 <label for="filter-type" class="sr-only">Filter jenis aset</label>
@@ -49,7 +49,7 @@
                     name="asset_type_id"
                     class="rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
                 >
-                    <option value="">-- Semua Jenis --</option>
+                    <option value="">Semua jenis</option>
 
                     @foreach ($types as $type)
                         <option value="{{ $type->id }}"
@@ -65,7 +65,7 @@
                     name="asset_condition_id"
                     class="rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
                 >
-                    <option value="">-- Semua Kondisi --</option>
+                    <option value="">Semua kondisi</option>
 
                     @foreach ($conditions as $condition)
                         <option value="{{ $condition->id }}"
@@ -85,25 +85,23 @@
                     <option value="Diarsipkan" @selected(request('status') === 'Diarsipkan')>Diarsipkan</option>
                 </select>
 
-                <div>
-                    <label for="filter-dari" class="block text-xs font-medium text-ink-muted">Perolehan dari</label>
+                <div class="flex items-center gap-1">
+                    <label for="filter-dari" class="text-xs font-medium text-ink-muted">Perolehan</label>
                     <input
                         type="date"
                         id="filter-dari"
                         name="tanggal_dari"
                         value="{{ request('tanggal_dari') }}"
-                        class="mt-1 rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
+                        class="w-36 rounded-xl border-stone-line bg-white px-2 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
                     >
-                </div>
-
-                <div>
-                    <label for="filter-sampai" class="block text-xs font-medium text-ink-muted">Perolehan sampai</label>
+                    <span class="text-xs text-ink-muted" aria-hidden="true">s/d</span>
+                    <label for="filter-sampai" class="sr-only">Perolehan sampai</label>
                     <input
                         type="date"
                         id="filter-sampai"
                         name="tanggal_sampai"
                         value="{{ request('tanggal_sampai') }}"
-                        class="mt-1 rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
+                        class="w-36 rounded-xl border-stone-line bg-white px-2 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
                     >
                 </div>
 
