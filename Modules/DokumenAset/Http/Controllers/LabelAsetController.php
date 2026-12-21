@@ -19,8 +19,6 @@ class LabelAsetController extends Controller
     {
         $this->authorize('label', $aset);
 
-        $aset->load('type');
-
         // Isi QR: alamat halaman detail aset di sistem ini
         $qrSvg = QrCode::format('svg')
             ->size(180)
