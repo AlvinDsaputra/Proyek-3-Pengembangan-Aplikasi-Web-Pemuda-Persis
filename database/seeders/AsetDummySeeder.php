@@ -6,6 +6,8 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Modules\DokumenAset\Models\AssetCondition;
 use Modules\DokumenAset\Models\AssetType;
 use Modules\DokumenAset\Models\Aset;
@@ -20,8 +22,18 @@ class AsetDummySeeder extends Seeder
     private const RUSAK = 'Rusak';
     private const HILANG = 'Hilang';
 
+    // Sama dengan penyimpanan gambar di controller (disk privat, folder assets)
+    private const FOTO_DISK = 'local';
+    private const FOTO_DIR = 'assets';
+
+    // Ekstensi gambar yang dicari di folder database/seeders/foto
+    private const FOTO_EKSTENSI = ['png', 'jpg', 'jpeg'];
+
     /**
      * Tambah baris baru hanya di akhir, karena nomor DMY-xxx mengikuti urutan.
+     *
+     * Gambar diambil dari database/seeders/foto/{nama-aset}.png (nama diubah jadi slug).
+     * Kalau berkasnya tidak ada, aset dibuat tanpa gambar.
      *
      * Kunci 'ubah' dijalankan setelah aset dicatat, supaya riwayatnya terbentuk.
      * Isinya boleh: 'kondisi', 'jumlah', 'harga', dan 'arsip' (true = diarsipkan).
@@ -64,6 +76,7 @@ class AsetDummySeeder extends Seeder
         }
 
         $dibuat = 0;
+        $diperbarui = 0;
 
         // Supaya riwayat mencatat pelaku yang benar, bukan "Sistem"
         Auth::setUser($pencatat);
@@ -73,7 +86,11 @@ class AsetDummySeeder extends Seeder
                 // Awalan DMY supaya tidak menimpa data asli
                 $nomor = sprintf('DMY-%03d', $i + 1);
 
-                if (Aset::where('inventory_number', $nomor)->exists()) {
+                $ada = Aset::where('inventory_number', $nomor)->first();
+
+                if ($ada !== null) {
+                    $diperbarui += $this->pasangFoto($ada, $baris['nama']) ? 1 : 0;
+
                     continue;
                 }
 
@@ -85,7 +102,7 @@ class AsetDummySeeder extends Seeder
             Auth::forgetUser();
         }
 
-        $this->command?->info("{$dibuat} aset dummy baru dibuat (yang sudah ada dilewati).");
+        $this->command?->info("{$dibuat} aset dummy baru dibuat, gambar diperbarui pada {$diperbarui} aset lama.");
     }
 
     /**
@@ -105,11 +122,80 @@ class AsetDummySeeder extends Seeder
             'status' => Aset::STATUS_TERCATAT,
         ]);
 
-        // created_by tidak fillable, diisi langsung seperti di controller
+        // created_by dan photo_path tidak fillable, diisi langsung seperti di controller
         $aset->created_by = $pencatat->id;
+        $aset->photo_path = $this->simpanFoto($nomor, $baris['nama']);
         $aset->save();
 
         return $aset;
+    }
+
+    /**
+     * Untuk aset DMY yang sudah ada di database: pasang (atau ganti) gambarnya dengan
+     * berkas di folder foto, tanpa mencatat riwayat karena ini hanya melengkapi data contoh.
+     *
+     * @return bool true kalau gambarnya berubah
+     */
+    private function pasangFoto(Aset $aset, string $nama): bool
+    {
+        $path = $this->simpanFoto($aset->inventory_number, $nama);
+
+        if ($path === null) {
+            return false;
+        }
+
+        $lama = $aset->photo_path;
+
+        if ($lama === $path) {
+            return false;
+        }
+
+        $aset->photo_path = $path;
+        $aset->saveQuietly();
+
+        // Buang gambar lama (misalnya placeholder dari seeder sebelumnya) yang tidak dipakai lagi
+        if ($lama !== null) {
+            Storage::disk(self::FOTO_DISK)->delete($lama);
+        }
+
+        return true;
+    }
+
+    /**
+     * Menyalin berkas gambar dari database/seeders/foto ke penyimpanan privat.
+     *
+     * @return string|null Path gambar di penyimpanan, atau null kalau berkasnya tidak ada
+     */
+    private function simpanFoto(string $nomor, string $nama): ?string
+    {
+        $sumber = $this->cariBerkasFoto($nama);
+
+        if ($sumber === null) {
+            return null;
+        }
+
+        $ekstensi = strtolower(pathinfo($sumber, PATHINFO_EXTENSION));
+
+        // Nama berkas tetap, jadi menjalankan seeder berulang menimpa berkas yang sama
+        $path = self::FOTO_DIR . '/' . strtolower($nomor) . '.' . $ekstensi;
+        Storage::disk(self::FOTO_DISK)->put($path, (string) file_get_contents($sumber));
+
+        return $path;
+    }
+
+    private function cariBerkasFoto(string $nama): ?string
+    {
+        $slug = Str::slug($nama);
+
+        foreach (self::FOTO_EKSTENSI as $ekstensi) {
+            $berkas = database_path("seeders/foto/{$slug}.{$ekstensi}");
+
+            if (is_file($berkas)) {
+                return $berkas;
+            }
+        }
+
+        return null;
     }
 
     /**
