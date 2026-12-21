@@ -87,7 +87,12 @@ class AsetController extends Controller
 
         abort_if($aset->photo_path === null || ! $disk->exists($aset->photo_path), 404);
 
-        return $disk->response($aset->photo_path, null, ['Cache-Control' => 'private, max-age=3600']);
+        // Buang output liar yang sudah tertampung supaya data gambar tidak rusak
+        if (ob_get_level() > 0) {
+            ob_clean();
+        }
+
+        return $disk->response($aset->photo_path);
     }
 
     public function edit(Aset $aset): View
