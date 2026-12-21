@@ -16,7 +16,9 @@ class AsetObserver
         'asset_condition_id' => 'Kondisi',
         'acquired_at' => 'Tanggal perolehan',
         'quantity' => 'Jumlah',
+        'acquisition_price' => 'Harga perolehan',
         'description' => 'Keterangan',
+        'photo_path' => 'Gambar',
     ];
 
     public function created(Aset $aset): void

@@ -7,12 +7,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Modules\DokumenAset\Http\Requests\StoreAsetRequest;
 use Modules\DokumenAset\Http\Requests\UpdateAsetRequest;
 use Modules\DokumenAset\Models\AssetCondition;
 use Modules\DokumenAset\Models\AssetType;
 use Modules\DokumenAset\Models\Aset;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AsetController extends Controller
 {
@@ -20,6 +22,8 @@ class AsetController extends Controller
 
     private const PER_PAGE = 10;
     private const ROUTE_SHOW = 'dokumen-aset.aset.show';
+    private const PHOTO_DISK = 'local';
+    private const PHOTO_DIR = 'assets';
 
     public function index(Request $request): View
     {
@@ -45,9 +49,14 @@ class AsetController extends Controller
 
     public function store(StoreAsetRequest $request): RedirectResponse
     {
-        $aset = new Aset($request->validated());
+        $aset = new Aset($request->safe()->except('photo'));
         $aset->status = Aset::STATUS_TERCATAT;
         $aset->created_by = $request->user()->id;
+
+        if ($request->hasFile('photo')) {
+            $aset->photo_path = $request->file('photo')->store(self::PHOTO_DIR, self::PHOTO_DISK);
+        }
+
         $aset->save();
 
         return redirect()
@@ -69,6 +78,18 @@ class AsetController extends Controller
         return view('dokumen-aset.aset.show', compact('aset'));
     }
 
+    // Gambar ada di folder privat, jadi disajikan lewat rute yang mengecek hak akses
+    public function foto(Aset $aset): StreamedResponse
+    {
+        $this->authorize('view', $aset);
+
+        $disk = Storage::disk(self::PHOTO_DISK);
+
+        abort_if($aset->photo_path === null || ! $disk->exists($aset->photo_path), 404);
+
+        return $disk->response($aset->photo_path, null, ['Cache-Control' => 'private, max-age=3600']);
+    }
+
     public function edit(Aset $aset): View
     {
         $this->authorize('update', $aset);
@@ -78,7 +99,14 @@ class AsetController extends Controller
 
     public function update(UpdateAsetRequest $request, Aset $aset): RedirectResponse
     {
-        $aset->fill($request->validated());
+        $aset->fill($request->safe()->except('photo'));
+
+        $fotoLama = null;
+
+        if ($request->hasFile('photo')) {
+            $fotoLama = $aset->photo_path;
+            $aset->photo_path = $request->file('photo')->store(self::PHOTO_DIR, self::PHOTO_DISK);
+        }
 
         // Tidak ada data yang berubah: tidak ada yang disimpan dan tidak masuk log
         if (! $aset->isDirty()) {
@@ -88,6 +116,11 @@ class AsetController extends Controller
         }
 
         $aset->save();
+
+        // Gambar lama dibuang dari penyimpanan setelah gambar baru berhasil tersimpan
+        if ($fotoLama !== null) {
+            Storage::disk(self::PHOTO_DISK)->delete($fotoLama);
+        }
 
         return redirect()
             ->route(self::ROUTE_SHOW, $aset)

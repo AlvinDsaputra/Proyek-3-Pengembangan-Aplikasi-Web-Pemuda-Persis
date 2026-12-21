@@ -25,6 +25,7 @@ class Aset extends Model
         'asset_condition_id',
         'acquired_at',
         'quantity',
+        'acquisition_price',
         'description',
         'status',
     ];
@@ -34,6 +35,7 @@ class Aset extends Model
         return [
             'acquired_at' => 'date',
             'quantity' => 'integer',
+            'acquisition_price' => 'integer',
         ];
     }
 
