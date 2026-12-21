@@ -174,7 +174,6 @@ class RolePermissionSeeder extends Seeder
         ]);
         $anggota->permissions()->sync(
             collect($permissions)->only([
-                'surat.view',
                 'dokumen.view',
                 'kegiatan.view', 'kegiatan.register',
             ])->pluck('id')

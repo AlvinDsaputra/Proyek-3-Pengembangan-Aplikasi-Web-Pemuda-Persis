@@ -27,31 +27,31 @@ class UserSeeder extends Seeder
             'admin' => [
                 'name'      => 'Admin Test',
                 'email'     => 'admin@test.com',
-                'npa'       => 'ADM-001',
+                'npa'       => '01.2345',
                 'is_active' => true,
             ],
             'ketua' => [
                 'name'      => 'Ketua Test',
                 'email'     => 'ketua@test.com',
-                'npa'       => 'KTU-001',
+                'npa'       => '02.3456',
                 'is_active' => true,
             ],
             'sekretaris' => [
                 'name'      => 'Sekretaris Test',
                 'email'     => 'sekretaris@test.com',
-                'npa'       => 'SKR-001',
+                'npa'       => '03.4567',
                 'is_active' => true,
             ],
             'bidang_admin' => [
                 'name'      => 'Bidang Administrasi Test',
                 'email'     => 'bidang.admin@test.com',
-                'npa'       => 'BDA-001',
+                'npa'       => '04.5678',
                 'is_active' => true,
             ],
             'anggota' => [
                 'name'      => 'Anggota Test',
                 'email'     => 'anggota@test.com',
-                'npa'       => 'ANG-001',
+                'npa'       => '05.6789',
                 'is_active' => true,
             ],
         ];
