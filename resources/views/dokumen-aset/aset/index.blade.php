@@ -1,9 +1,8 @@
-
 <x-app-layout>
     <x-slot name="header">Aset Organisasi</x-slot>
 
     <div class="py-4">
-        <div class="max-w-6xl mx-auto">
+        <div class="max-w-6xl mx-auto min-w-0">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                 <h2 class="text-lg font-semibold text-ink">Daftar Aset</h2>
 
@@ -30,10 +29,11 @@
                 </div>
             @endif
 
+            {{-- Boleh turun baris di layar sempit, jadi tombol Reset tidak pernah terpotong --}}
             <form id="aset-filter-form"
                   method="GET"
                   action="{{ route('dokumen-aset.aset.index') }}"
-                  class="mb-2 flex flex-wrap items-center gap-2 lg:flex-nowrap">
+                  class="mb-2 flex flex-wrap items-center gap-2">
 
                 <label for="filter-search" class="sr-only">Cari aset</label>
                 <input
@@ -42,7 +42,7 @@
                     name="search"
                     value="{{ request('search') }}"
                     placeholder="Cari aset ..."
-                    class="min-w-[7rem] flex-1 rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
+                    class="min-w-[10rem] flex-1 rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
                 >
 
                 <label for="filter-type" class="sr-only">Filter jenis aset</label>
@@ -94,7 +94,7 @@
                         id="filter-dari"
                         name="tanggal_dari"
                         value="{{ request('tanggal_dari') }}"
-                        class="w-32 rounded-xl border-stone-line bg-white px-2 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
+                        class="w-36 rounded-xl border-stone-line bg-white px-2 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
                     >
                     <span class="text-xs text-ink-muted" aria-hidden="true">s/d</span>
                     <label for="filter-sampai" class="sr-only">Perolehan sampai</label>
@@ -103,24 +103,26 @@
                         id="filter-sampai"
                         name="tanggal_sampai"
                         value="{{ request('tanggal_sampai') }}"
-                        class="w-32 rounded-xl border-stone-line bg-white px-2 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
+                        class="w-36 rounded-xl border-stone-line bg-white px-2 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
                     >
                 </div>
 
-                <button
-                    type="submit"
-                    class="shrink-0 px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors"
-                >
-                    Filter
-                </button>
+                <div class="flex shrink-0 items-center gap-2">
+                    <button
+                        type="submit"
+                        class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors"
+                    >
+                        Filter
+                    </button>
 
-                <a
-                    id="aset-filter-reset"
-                    href="{{ route('dokumen-aset.aset.index') }}"
-                    class="shrink-0 px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors {{ (request()->hasAny(['search', 'asset_type_id', 'asset_condition_id', 'tanggal_dari', 'tanggal_sampai']) || request('status') === 'Diarsipkan') ? '' : 'hidden' }}"
-                >
-                    Reset
-                </a>
+                    <a
+                        id="aset-filter-reset"
+                        href="{{ route('dokumen-aset.aset.index') }}"
+                        class="px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors"
+                    >
+                        Reset
+                    </a>
+                </div>
             </form>
 
             @error('tanggal_dari') <p class="mb-2 text-xs text-red-600">{{ $message }}</p> @enderror

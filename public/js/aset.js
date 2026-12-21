@@ -35,10 +35,6 @@
         return query ? `${form.action}?${query}` : form.action;
     }
 
-    function hasActiveFilter(url) {
-        return new URL(url, globalThis.location.origin).search !== '';
-    }
-
     async function loadTable(url) {
         if (controller) {
             controller.abort();
@@ -70,12 +66,6 @@
             wrapper.innerHTML = await response.text();
             history.replaceState(null, '', url);
 
-            if (resetLink) {
-                resetLink.classList.toggle(
-                    'hidden',
-                    !hasActiveFilter(url)
-                );
-            }
         } catch (error) {
             if (error.name !== 'AbortError') {
                 globalThis.location.href = url;
