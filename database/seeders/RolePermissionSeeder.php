@@ -103,8 +103,7 @@ class RolePermissionSeeder extends Seeder
                 'shared.org-profile.view', 'shared.org-profile.edit',
                 'shared.periods.manage',
                 'surat.view',
-                'dokumen.view', 'dokumen.report',
-                'aset.view',
+                'dokumen.view',
                 'kegiatan.view', 'kegiatan.report.view',
             ])->pluck('id')
         );
@@ -119,7 +118,7 @@ class RolePermissionSeeder extends Seeder
                 'shared.org-profile.view',
                 'shared.signature.upload',
                 'surat.view', 'surat.approval.approve',
-                'surat-masuk.view',
+                'surat-masuk.view', 
                 'dokumen.view', 'dokumen.report',
                 'aset.view',
                 'kegiatan.view', 'kegiatan.report.view',
