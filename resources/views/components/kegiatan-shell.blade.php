@@ -43,7 +43,21 @@
                         </div>
                     </a>
 
-                    <div class="flex shrink-0 items-center gap-2">
+                    <div class="flex shrink-0 items-center gap-1 sm:gap-2">
+                        <a href="{{ route('kegiatan.catalog') }}"
+                            @class([
+                                'inline-flex items-center rounded-full px-3 py-2 text-xs transition-colors sm:px-4 sm:text-sm',
+                                'bg-stone-100 font-semibold text-pine' => request()->routeIs('kegiatan.*'),
+                                'font-medium text-ink hover:bg-stone-100 hover:text-pine active:bg-stone-200' => ! request()->routeIs('kegiatan.*'),
+                            ])>Kegiatan
+                        </a>
+                        <a href="{{ route('dokumen-publik.index') }}"
+                            @class([
+                                'inline-flex items-center rounded-full px-3 py-2 text-xs transition-colors sm:px-4 sm:text-sm',
+                                'bg-stone-100 font-semibold text-pine' => request()->routeIs('dokumen-publik.*'),
+                                'font-medium text-ink hover:bg-stone-100 hover:text-pine active:bg-stone-200' => ! request()->routeIs('dokumen-publik.*'),
+                            ])>Dokumen
+                        </a>
                         @if (Route::has('login'))
                             <a
                                 href="{{ route('login') }}"
