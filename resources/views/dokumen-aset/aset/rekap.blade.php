@@ -31,7 +31,8 @@
                     <label for="rekap-type" class="block text-xs font-medium text-ink-muted">Jenis</label>
                     <select id="rekap-type" name="asset_type_id"
                             class="mt-1 w-full rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
-                        <option value="">Semua jenis</option>
+                        <option value="Tercatat" @selected(request('status') !== 'Diarsipkan')>Tercatat</option>
+                        <option value="Diarsipkan" @selected(request('status') === 'Diarsipkan')>Diarsipkan</option>
                         @foreach ($types as $type)
                             <option value="{{ $type->id }}" @selected(request('asset_type_id') == $type->id)>{{ $type->name }}</option>
                         @endforeach

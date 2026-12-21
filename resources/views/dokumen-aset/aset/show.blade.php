@@ -3,15 +3,21 @@
 
     <div class="py-4">
         <div class="max-w-3xl mx-auto space-y-4">
+            @if (session('success'))
+                <div class="p-4 bg-green-100 text-green-800 text-sm rounded-xl">
+                    {{ session('success') }}
+                </div>
+            @endif
+
             @if (session('info'))
                 <div class="p-4 bg-stone-soft text-ink text-sm rounded-xl">
                     {{ session('info') }}
                 </div>
             @endif
 
-            @if ($aset->isDihapus())
-                <div class="p-4 bg-danger-bg text-danger text-sm rounded-xl">
-                    Aset ini sudah dihapus dan tidak tampil di daftar aset. Datanya tetap tersimpan.
+            @if ($aset->isDiarsipkan())
+                <div class="p-4 bg-stone-soft text-ink text-sm rounded-xl">
+                    Aset ini berstatus Diarsipkan. Datanya tidak dapat diubah, tetapi tetap dapat dilihat dan dipulihkan.
                 </div>
             @endif
 
@@ -74,14 +80,25 @@
                             Ubah
                         </a>
                     @endcan
-                    @can('delete', $aset)
-                        <form method="POST" action="{{ route('dokumen-aset.aset.destroy', $aset) }}"
-                              onsubmit="return confirm('Hapus aset ini? Hanya untuk kesalahan besar. Data tetap tersimpan dengan status Sudah Dihapus.')">
+                    @can('archive', $aset)
+                        <form method="POST" action="{{ route('dokumen-aset.aset.archive', $aset) }}"
+                              onsubmit="return confirm('Arsipkan aset ini? Data tetap tersimpan dan dapat dipulihkan.')">
                             @csrf
-                            @method('DELETE')
+                            @method('PATCH')
                             <button type="submit"
-                                    class="px-4 py-2 bg-white border border-red-300 text-red-600 text-sm font-medium rounded-xl hover:bg-danger-bg transition-colors">
-                                Hapus
+                                    class="px-4 py-2 bg-white border border-stone-line text-ochre text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors">
+                                Arsipkan
+                            </button>
+                        </form>
+                    @endcan
+                    @can('restore', $aset)
+                        <form method="POST" action="{{ route('dokumen-aset.aset.restore', $aset) }}"
+                              onsubmit="return confirm('Pulihkan aset ini menjadi Tercatat?')">
+                            @csrf
+                            @method('PATCH')
+                            <button type="submit"
+                                    class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">
+                                Pulihkan
                             </button>
                         </form>
                     @endcan
@@ -96,7 +113,6 @@
                         <li class="border-l-2 border-stone-line pl-4 text-sm">
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                                 <span class="font-semibold text-ink">{{ ucfirst($riwayat->action) }}</span>
-                                <span class="text-ink-muted">oleh {{ $riwayat->actor?->name ?? 'Sistem' }}</span>
                                 <span class="text-xs text-ink-muted">{{ $riwayat->created_at->format('d/m/Y H:i') }}</span>
                             </div>
                             @if ($riwayat->description)

@@ -38,13 +38,23 @@
                                     Ubah
                                 </a>
                             @endcan
-                            @can('delete', $aset)
-                                <form method="POST" action="{{ route('dokumen-aset.aset.destroy', $aset) }}" class="inline"
-                                      onsubmit="return confirm('Hapus aset ini? Hanya untuk kesalahan besar. Data tetap tersimpan dengan status Sudah Dihapus.')">
+                            @can('archive', $aset)
+                                <form method="POST" action="{{ route('dokumen-aset.aset.archive', $aset) }}" class="inline"
+                                      onsubmit="return confirm('Arsipkan aset ini? Data tetap tersimpan dan dapat dipulihkan.')">
                                     @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="text-sm font-medium text-red-600 hover:text-red-800 hover:underline">
-                                        Hapus
+                                    @method('PATCH')
+                                    <button type="submit" class="text-sm font-medium text-ochre hover:underline">
+                                        Arsipkan
+                                    </button>
+                                </form>
+                            @endcan
+                            @can('restore', $aset)
+                                <form method="POST" action="{{ route('dokumen-aset.aset.restore', $aset) }}" class="inline"
+                                      onsubmit="return confirm('Pulihkan aset ini menjadi Tercatat?')">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="text-sm font-medium text-pine hover:text-pine-deep hover:underline">
+                                        Pulihkan
                                     </button>
                                 </form>
                             @endcan

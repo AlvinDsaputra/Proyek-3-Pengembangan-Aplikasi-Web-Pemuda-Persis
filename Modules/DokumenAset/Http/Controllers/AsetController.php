@@ -19,6 +19,7 @@ class AsetController extends Controller
     use AuthorizesRequests;
 
     private const PER_PAGE = 10;
+    private const ROUTE_SHOW = 'dokumen-aset.aset.show';
 
     public function index(Request $request): View
     {
@@ -31,7 +32,7 @@ class AsetController extends Controller
         if ($request->ajax()) {
             return view('dokumen-aset.aset._table', ['asets' => $asets]);
         }
-        
+
         return view('dokumen-aset.aset.index', ['asets' => $asets] + $this->masterData());
     }
 
@@ -50,7 +51,7 @@ class AsetController extends Controller
         $aset->save();
 
         return redirect()
-            ->route('dokumen-aset.aset.show', $aset)
+            ->route(self::ROUTE_SHOW, $aset)
             ->with('success', 'Aset berhasil dicatat.');
     }
 
@@ -62,7 +63,7 @@ class AsetController extends Controller
             'type',
             'condition',
             'creator',
-            'histories' => fn ($query) => $query->with('actor')->latest('id'),
+            'histories' => fn ($query) => $query->latest('id'),
         ]);
 
         return view('dokumen-aset.aset.show', compact('aset'));
@@ -79,41 +80,55 @@ class AsetController extends Controller
     {
         $aset->fill($request->validated());
 
-        // Tidak ada data yang berubah: status dan riwayat dibiarkan
+        // Tidak ada data yang berubah: tidak ada yang disimpan dan tidak masuk log
         if (! $aset->isDirty()) {
             return redirect()
-                ->route('dokumen-aset.aset.show', $aset)
+                ->route(self::ROUTE_SHOW, $aset)
                 ->with('info', 'Tidak ada perubahan data.');
         }
 
-        $aset->status = Aset::STATUS_DIPERBARUI;
         $aset->save();
 
         return redirect()
-            ->route('dokumen-aset.aset.show', $aset)
+            ->route(self::ROUTE_SHOW, $aset)
             ->with('success', 'Data aset berhasil diperbarui.');
     }
 
-    public function destroy(Aset $aset): RedirectResponse
+    public function archive(Aset $aset): RedirectResponse
     {
-        $this->authorize('delete', $aset);
+        $this->authorize('archive', $aset);
 
-        // Soft delete lewat status, data tetap tersimpan
-        $aset->update(['status' => Aset::STATUS_DIHAPUS]);
+        // Soft delete lewat status, data tetap tersimpan dan dapat dipulihkan
+        $aset->update(['status' => Aset::STATUS_DIARSIPKAN]);
 
         return redirect()
             ->route('dokumen-aset.aset.index')
-            ->with('success', 'Aset berhasil dihapus dari daftar.');
+            ->with('success', 'Aset berhasil diarsipkan.');
+    }
+
+    public function restore(Aset $aset): RedirectResponse
+    {
+        $this->authorize('restore', $aset);
+
+        $aset->update(['status' => Aset::STATUS_TERCATAT]);
+
+        return redirect()
+            ->route(self::ROUTE_SHOW, $aset)
+            ->with('success', 'Aset berhasil dipulihkan.');
     }
 
     private function daftarQuery(Request $request): Builder
     {
         $search = $request->string('search')->trim()->toString();
-        $status = $request->input('status');
+
+        // Bawaannya Tercatat, Diarsipkan hanya tampil kalau difilter
+        $status = $request->input('status') === Aset::STATUS_DIARSIPKAN
+            ? Aset::STATUS_DIARSIPKAN
+            : Aset::STATUS_TERCATAT;
 
         return Aset::query()
             ->with(['type', 'condition'])
-            ->aktif()
+            ->where('status', $status)
             ->when($search !== '', function (Builder $q) use ($search) {
                 $q->where(function (Builder $w) use ($search) {
                     $w->where('name', 'like', "%{$search}%")
@@ -126,10 +141,6 @@ class AsetController extends Controller
             ->when($request->filled('asset_condition_id'), function (Builder $q) use ($request) {
                 $q->where('asset_condition_id', $request->integer('asset_condition_id'));
             })
-            ->when(
-                in_array($status, [Aset::STATUS_TERCATAT, Aset::STATUS_DIPERBARUI], true),
-                fn (Builder $q) => $q->where('status', $status)
-            )
             ->latest('id');
     }
 

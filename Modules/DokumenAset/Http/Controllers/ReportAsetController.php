@@ -62,14 +62,10 @@ class ReportAsetController extends Controller
             ->when($request->filled('asset_condition_id'), function (Builder $q) use ($request) {
                 $q->where('asset_condition_id', $request->integer('asset_condition_id'));
             })
-            // Sudah Dihapus hanya tampil kalau difilter eksplisit (BR-04)
             ->when(
-                $status === Aset::STATUS_DIHAPUS,
-                fn (Builder $q) => $q->where('status', Aset::STATUS_DIHAPUS),
-                fn (Builder $q) => $q->aktif()->when(
-                    in_array($status, [Aset::STATUS_TERCATAT, Aset::STATUS_DIPERBARUI], true),
-                    fn (Builder $w) => $w->where('status', $status)
-                )
+                $status === Aset::STATUS_DIARSIPKAN,
+                fn (Builder $q) => $q->where('status', Aset::STATUS_DIARSIPKAN),
+                fn (Builder $q) => $q->where('status', Aset::STATUS_TERCATAT)
             )
             ->orderByDesc('acquired_at')
             ->orderByDesc('id');

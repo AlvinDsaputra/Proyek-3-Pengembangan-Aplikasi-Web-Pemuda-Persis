@@ -81,14 +81,14 @@
                     name="status"
                     class="rounded-xl border-stone-line bg-white text-sm text-ink shadow-sm focus:border-pine focus:ring-pine"
                 >
-                    <option value="">-- Semua Status --</option>
                     <option value="Tercatat"
-                        @selected(request('status') === 'Tercatat')>
+                        @selected(request('status') !== 'Diarsipkan')>
                         Tercatat
                     </option>
-                    <option value="Diperbarui"
-                        @selected(request('status') === 'Diperbarui')>
-                        Diperbarui
+
+                    <option value="Diarsipkan"
+                        @selected(request('status') === 'Diarsipkan')>
+                        Diarsipkan
                     </option>
                 </select>
 
@@ -102,7 +102,7 @@
                 <a
                     id="aset-filter-reset"
                     href="{{ route('dokumen-aset.aset.index') }}"
-                    class="px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors {{ request()->hasAny(['search', 'asset_type_id', 'asset_condition_id', 'status']) ? '' : 'hidden' }}"
+                    class="px-4 py-2 bg-white border border-stone-line text-ink text-sm font-medium rounded-xl hover:bg-stone-soft transition-colors {{ (request()->hasAny(['search', 'asset_type_id', 'asset_condition_id']) || request('status') === 'Diarsipkan') ? '' : 'hidden' }}"
                 >
                     Reset
                 </a>

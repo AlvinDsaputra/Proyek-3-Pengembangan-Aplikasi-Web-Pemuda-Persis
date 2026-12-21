@@ -3,19 +3,17 @@
 namespace Modules\DokumenAset\Models;
 
 use App\Models\User;
-use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Modules\DokumenAset\Observers\AsetObserver;
 
 #[ObservedBy([AsetObserver::class])]
 class Aset extends Model
 {
     public const STATUS_TERCATAT = 'Tercatat';
-    public const STATUS_DIPERBARUI = 'Diperbarui';
-    public const STATUS_DIHAPUS = 'Sudah Dihapus';
+    public const STATUS_DIARSIPKAN = 'Diarsipkan';
 
     protected $table = 'assets';
 
@@ -59,13 +57,8 @@ class Aset extends Model
         return $this->hasMany(RiwayatAset::class, 'asset_id');
     }
 
-    public function scopeAktif(Builder $query): Builder
+    public function isDiarsipkan(): bool
     {
-        return $query->where('status', '!=', self::STATUS_DIHAPUS);
-    }
-
-    public function isDihapus(): bool
-    {
-        return $this->status === self::STATUS_DIHAPUS;
+        return $this->status === self::STATUS_DIARSIPKAN;
     }
 }

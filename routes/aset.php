@@ -2,8 +2,8 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\DokumenAset\Http\Controllers\AsetController;
-use Modules\DokumenAset\Http\Controllers\ReportAsetController;
 use Modules\DokumenAset\Http\Controllers\LabelAsetController;
+use Modules\DokumenAset\Http\Controllers\ReportAsetController;
 
 $asetPath = '/{aset}';
 
@@ -30,7 +30,7 @@ Route::middleware('auth')
                 ->name('label');
         });
 
-        // Ubah dan hapus dijaga AsetPolicy (hanya Bidang Administrasi pencatatnya),
+        // Ubah, arsipkan, dan pulihkan dijaga AsetPolicy (hanya Bidang Administrasi pencatatnya),
         // bukan permission, karena seeder memberi aset.edit dan aset.delete ke Sekretaris
         Route::get("{$asetPath}/edit", [AsetController::class, 'edit'])
             ->whereNumber('aset')
@@ -38,7 +38,10 @@ Route::middleware('auth')
         Route::put($asetPath, [AsetController::class, 'update'])
             ->whereNumber('aset')
             ->name('update');
-        Route::delete($asetPath, [AsetController::class, 'destroy'])
+        Route::patch("{$asetPath}/arsip", [AsetController::class, 'archive'])
             ->whereNumber('aset')
-            ->name('destroy');
+            ->name('archive');
+        Route::patch("{$asetPath}/pulihkan", [AsetController::class, 'restore'])
+            ->whereNumber('aset')
+            ->name('restore');
     });

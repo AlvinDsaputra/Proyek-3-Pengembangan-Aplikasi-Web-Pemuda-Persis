@@ -18,7 +18,10 @@
         const params = new URLSearchParams(new FormData(form));
 
         for (const key of Array.from(params.keys())) {
-            if (params.get(key) === '') {
+            const value = params.get(key);
+
+            // Nilai kosong dan status bawaan (Tercatat) tidak perlu dikirim
+            if (value === '' || (key === 'status' && value === 'Tercatat')) {
                 params.delete(key);
             }
         }
@@ -94,11 +97,12 @@
         });
     }
 
-    form.querySelectorAll('select').forEach((select) => {
-        select.addEventListener('change', () => {
-            clearTimeout(timer);
-            void loadTable(buildUrl());
-        });
+    form.querySelectorAll('input[type="text"], select').forEach((field) => {
+        if (field.tagName === 'SELECT') {
+            field.selectedIndex = 0;
+        } else {
+            field.value = '';
+        }
     });
 
     // Tombol Filter dan Enter.
