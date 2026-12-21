@@ -6,9 +6,9 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
-use Modules\DokumenAset\Models\Aset;
 use Modules\DokumenAset\Models\AssetCondition;
 use Modules\DokumenAset\Models\AssetType;
+use Modules\DokumenAset\Models\Aset;
 
 class AsetDummySeeder extends Seeder
 {
@@ -22,25 +22,29 @@ class AsetDummySeeder extends Seeder
 
     /**
      * Tambah baris baru hanya di akhir, karena nomor DMY-xxx mengikuti urutan.
-     * 'ubah' dijalankan setelah aset dicatat, supaya riwayatnya terbentuk.
+     *
+     * Kunci 'ubah' dijalankan setelah aset dicatat, supaya riwayatnya terbentuk.
+     * Isinya boleh: 'kondisi', 'jumlah', 'harga', dan 'arsip' (true = diarsipkan).
+     * Harga null artinya tidak diisi (misalnya barang hibah atau titipan).
      */
     private const DATA = [
-        ['nama' => 'Proyektor Epson', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2024-02-12', 'keterangan' => 'Dipakai untuk rapat dan kajian'],
-        ['nama' => 'Laptop Sekretariat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2023-08-03', 'keterangan' => 'Untuk administrasi surat'],
-        ['nama' => 'Printer Canon', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2024-05-20', 'keterangan' => null, 'ubah' => ['kondisi' => self::RUSAK]],
-        ['nama' => 'Meja Rapat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 2, 'perolehan' => '2022-11-15', 'keterangan' => 'Ruang sekretariat'],
-        ['nama' => 'Kursi Lipat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 40, 'perolehan' => '2022-11-15', 'keterangan' => 'Untuk kegiatan', 'ubah' => ['jumlah' => 38]],
-        ['nama' => 'Lemari Arsip', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 3, 'perolehan' => '2023-01-09', 'keterangan' => 'Penyimpanan dokumen'],
-        ['nama' => 'Sound System Portable', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2024-07-28', 'keterangan' => null],
-        ['nama' => 'Mikrofon Wireless', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 2, 'perolehan' => '2024-07-28', 'keterangan' => 'Satu set dengan receiver', 'ubah' => ['kondisi' => self::HILANG, 'jumlah' => 1]],
-        ['nama' => 'Papan Tulis', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2023-03-17', 'keterangan' => null],
-        ['nama' => 'Kamera DSLR', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'perolehan' => '2025-04-05', 'keterangan' => 'Dokumentasi kegiatan'],
-        ['nama' => 'Tenda Lipat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 2, 'perolehan' => '2026-02-14', 'keterangan' => 'Untuk kegiatan luar ruangan'],
-        ['nama' => 'Kertas HVS A4', 'jenis' => self::HABIS, 'kondisi' => self::BAIK, 'jumlah' => 20, 'perolehan' => '2026-09-01', 'keterangan' => 'Dalam rim', 'ubah' => ['jumlah' => 12]],
-        ['nama' => 'Beras Zakat Fitrah', 'jenis' => self::HABIS, 'kondisi' => self::BAIK, 'jumlah' => 250, 'perolehan' => '2026-03-20', 'keterangan' => 'Dalam kg. Diterima lalu dibagikan kepada penerima', 'ubah' => ['jumlah' => 0]],
-        ['nama' => 'Lisensi Microsoft 365', 'jenis' => self::DIGITAL, 'kondisi' => self::BAIK, 'jumlah' => null, 'perolehan' => '2025-01-10', 'keterangan' => 'Langganan tahunan sekretariat'],
-        ['nama' => 'Arsip Foto Kegiatan', 'jenis' => self::DIGITAL, 'kondisi' => self::BAIK, 'jumlah' => null, 'perolehan' => '2024-12-31', 'keterangan' => 'Disimpan di penyimpanan daring'],
-        ['nama' => 'Bendera Lama (salah input)', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 4, 'perolehan' => '2025-09-01', 'keterangan' => 'Dicatat dobel, dihapus karena kesalahan input', 'ubah' => ['hapus' => true]],
+        ['nama' => 'Proyektor Epson', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'harga' => 5500000, 'perolehan' => '2024-02-12', 'keterangan' => 'Dipakai untuk rapat dan kajian'],
+        ['nama' => 'Laptop Sekretariat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'harga' => 8750000, 'perolehan' => '2023-08-03', 'keterangan' => 'Untuk administrasi surat'],
+        ['nama' => 'Printer Canon', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'harga' => 1850000, 'perolehan' => '2024-05-20', 'keterangan' => null, 'ubah' => ['kondisi' => self::RUSAK]],
+        ['nama' => 'Meja Rapat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 2, 'harga' => 3200000, 'perolehan' => '2022-11-15', 'keterangan' => 'Ruang sekretariat'],
+        ['nama' => 'Kursi Lipat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 40, 'harga' => 6000000, 'perolehan' => '2022-11-15', 'keterangan' => 'Untuk kegiatan', 'ubah' => ['jumlah' => 38]],
+        ['nama' => 'Lemari Arsip', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 3, 'harga' => 4500000, 'perolehan' => '2023-01-09', 'keterangan' => 'Penyimpanan dokumen'],
+        ['nama' => 'Sound System Portable', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'harga' => 4200000, 'perolehan' => '2024-07-28', 'keterangan' => null],
+        ['nama' => 'Mikrofon Wireless', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 2, 'harga' => 1600000, 'perolehan' => '2024-07-28', 'keterangan' => 'Satu set dengan receiver', 'ubah' => ['kondisi' => self::HILANG, 'jumlah' => 1]],
+        ['nama' => 'Papan Tulis', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'harga' => 750000, 'perolehan' => '2023-03-17', 'keterangan' => null],
+        ['nama' => 'Kamera DSLR', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 1, 'harga' => 9800000, 'perolehan' => '2025-04-05', 'keterangan' => 'Dokumentasi kegiatan'],
+        ['nama' => 'Tenda Lipat', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 2, 'harga' => 2400000, 'perolehan' => '2026-02-14', 'keterangan' => 'Untuk kegiatan luar ruangan'],
+        ['nama' => 'Kertas HVS A4', 'jenis' => self::HABIS, 'kondisi' => self::BAIK, 'jumlah' => 20, 'harga' => 1100000, 'perolehan' => '2026-09-01', 'keterangan' => 'Dalam rim', 'ubah' => ['jumlah' => 12]],
+        ['nama' => 'Beras Zakat Fitrah', 'jenis' => self::HABIS, 'kondisi' => self::BAIK, 'jumlah' => 250, 'harga' => null, 'perolehan' => '2026-03-20', 'keterangan' => 'Dalam kg. Diterima lalu dibagikan kepada penerima', 'ubah' => ['jumlah' => 0]],
+        ['nama' => 'Lisensi Microsoft 365', 'jenis' => self::DIGITAL, 'kondisi' => self::BAIK, 'jumlah' => null, 'harga' => 1500000, 'perolehan' => '2025-01-10', 'keterangan' => 'Langganan tahunan sekretariat'],
+        ['nama' => 'Arsip Foto Kegiatan', 'jenis' => self::DIGITAL, 'kondisi' => self::BAIK, 'jumlah' => null, 'harga' => null, 'perolehan' => '2024-12-31', 'keterangan' => 'Disimpan di penyimpanan daring'],
+        ['nama' => 'Bendera Lama (salah input)', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 4, 'harga' => null, 'perolehan' => '2025-09-01', 'keterangan' => 'Dicatat dobel, diarsipkan karena kesalahan input', 'ubah' => ['arsip' => true]],
+        ['nama' => 'Kipas Angin Lama', 'jenis' => self::TETAP, 'kondisi' => self::BAIK, 'jumlah' => 2, 'harga' => 600000, 'perolehan' => '2021-06-10', 'keterangan' => 'Rusak berat, diarsipkan setelah diganti unit baru', 'ubah' => ['kondisi' => self::RUSAK, 'arsip' => true]],
     ];
 
     public function run(): void
@@ -73,19 +77,7 @@ class AsetDummySeeder extends Seeder
                     continue;
                 }
 
-                $aset = new Aset([
-                    'inventory_number' => $nomor,
-                    'name' => $baris['nama'],
-                    'asset_type_id' => $jenis[$baris['jenis']],
-                    'asset_condition_id' => $kondisi[$baris['kondisi']],
-                    'acquired_at' => $baris['perolehan'],
-                    'quantity' => $baris['jumlah'],
-                    'description' => $baris['keterangan'],
-                    'status' => Aset::STATUS_TERCATAT,
-                ]);
-                $aset->created_by = $pencatat->id;
-                $aset->save();
-
+                $aset = $this->catat($nomor, $baris, $jenis, $kondisi, $pencatat);
                 $this->terapkanPerubahan($aset, $baris['ubah'] ?? [], $kondisi);
                 $dibuat++;
             }
@@ -96,19 +88,54 @@ class AsetDummySeeder extends Seeder
         $this->command?->info("{$dibuat} aset dummy baru dibuat (yang sudah ada dilewati).");
     }
 
+    /**
+     * @param  array<string, mixed>  $baris
+     */
+    private function catat(string $nomor, array $baris, Collection $jenis, Collection $kondisi, User $pencatat): Aset
+    {
+        $aset = new Aset([
+            'inventory_number' => $nomor,
+            'name' => $baris['nama'],
+            'asset_type_id' => $jenis[$baris['jenis']],
+            'asset_condition_id' => $kondisi[$baris['kondisi']],
+            'acquired_at' => $baris['perolehan'],
+            'quantity' => $baris['jumlah'],
+            'acquisition_price' => $baris['harga'],
+            'description' => $baris['keterangan'],
+            'status' => Aset::STATUS_TERCATAT,
+        ]);
+
+        // created_by tidak fillable, diisi langsung seperti di controller
+        $aset->created_by = $pencatat->id;
+        $aset->save();
+
+        return $aset;
+    }
+
+    /**
+     * @param  array<string, mixed>  $ubah
+     */
     private function terapkanPerubahan(Aset $aset, array $ubah, Collection $kondisi): void
     {
         if ($ubah === []) {
             return;
         }
 
-        // Soft delete lewat status, sama seperti di controller
-        if (($ubah['hapus'] ?? false) === true) {
-            $aset->update(['status' => Aset::STATUS_DIHAPUS]);
+        $this->ubahData($aset, $ubah, $kondisi);
 
-            return;
+        // Arsip dilakukan terpisah, setelah data diubah, supaya riwayatnya berurutan
+        if (($ubah['arsip'] ?? false) === true) {
+            $aset->update(['status' => Aset::STATUS_DIARSIPKAN]);
         }
+    }
 
+    /**
+     * Status aset tidak ikut berubah, perubahan data hanya masuk riwayat.
+     *
+     * @param  array<string, mixed>  $ubah
+     */
+    private function ubahData(Aset $aset, array $ubah, Collection $kondisi): void
+    {
         if (isset($ubah['kondisi'])) {
             $aset->asset_condition_id = $kondisi[$ubah['kondisi']];
         }
@@ -117,8 +144,11 @@ class AsetDummySeeder extends Seeder
             $aset->quantity = $ubah['jumlah'];
         }
 
+        if (array_key_exists('harga', $ubah)) {
+            $aset->acquisition_price = $ubah['harga'];
+        }
+
         if ($aset->isDirty()) {
-            $aset->status = Aset::STATUS_DIPERBARUI;
             $aset->save();
         }
     }
