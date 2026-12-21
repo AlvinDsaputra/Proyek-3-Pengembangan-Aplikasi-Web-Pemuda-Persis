@@ -16,7 +16,10 @@ class UpdateIncomingLetterStatusRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['required', Rule::in(IncomingLetter::STATUSES)],
+            'status' => [
+                'required',
+                Rule::in(IncomingLetter::STATUSES),
+            ],
         ];
     }
 }
