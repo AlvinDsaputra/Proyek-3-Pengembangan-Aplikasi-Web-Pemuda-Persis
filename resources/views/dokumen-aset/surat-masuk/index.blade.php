@@ -205,16 +205,14 @@
                        placeholder="Cari surat..."
                        class="incoming-search min-h-[40px] rounded-xl border-stone-line bg-white px-3 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
 
-                <select name="category"
+                <select name="letter_type_id"
                         aria-label="Jenis surat"
                         class="incoming-filter min-h-[40px] rounded-xl border-stone-line bg-white px-3 text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
-
                     <option value="">Semua Jenis</option>
-
-                    @foreach ($categories as $category)
-                        <option value="{{ $category }}"
-                                @selected(request('category') === $category)>
-                            {{ $category }}
+                    @foreach ($letterTypes as $type)
+                        <option value="{{ $type->id }}"
+                                @selected((string) request('letter_type_id') === (string) $type->id)>
+                            {{ $type->name }}
                         </option>
                     @endforeach
                 </select>
@@ -243,7 +241,7 @@
                     Cari
                 </button>
 
-                @if (request('q') || request('category') || request('status'))
+                @if (request('q') || request('letter_type_id') || request('status'))
                     <a href="{{ route('dokumen-aset.surat-masuk.index', ['tab' => $tab]) }}"
                        class="inline-flex min-h-[40px] items-center rounded-xl border border-stone-line bg-white px-4 text-sm text-ink hover:bg-stone-soft">
                         Reset
@@ -261,7 +259,6 @@
                         <col style="width: 15%">
                         <col style="width: 13%">
                         <col style="width: 13%">
-                        <col style="width: 9%">
                     </colgroup>
 
                     <thead>
@@ -272,7 +269,6 @@
                             <th scope="col">Pengirim</th>
                             <th scope="col">Jenis Surat</th>
                             <th scope="col">Status</th>
-                            <th scope="col">Akses</th>
                         </tr>
                     </thead>
 
@@ -328,7 +324,7 @@
                                         Jenis Surat
                                     </span>
 
-                                    {{ $letter->category }}
+                                    {{ $letter->letter_type_name }}
                                 </td>
 
                                 <td>
@@ -340,21 +336,11 @@
                                         {{ $letter->status }}
                                     </span>
                                 </td>
-
-                                <td>
-                                    <span class="incoming-mobile-label">Akses</span>
-
-                                    <span class="incoming-badge {{ $letter->is_public
-                                        ? 'bg-green-100 text-green-800'
-                                        : 'bg-amber-50 text-amber-700' }}">
-                                        {{ $letter->is_public ? 'Publik' : 'Privat' }}
-                                    </span>
-                                </td>
                             </tr>
 
                         @empty
                             <tr>
-                                <td colspan="7" class="incoming-empty-cell">
+                                <td colspan="6" class="incoming-empty-cell">
                                     <div class="py-8 text-center text-gray-500">
                                         {{ $tab === 'arsip'
                                             ? 'Belum ada surat yang diarsipkan sesuai filter.'

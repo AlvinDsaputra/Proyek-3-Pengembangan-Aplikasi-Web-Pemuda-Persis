@@ -72,25 +72,19 @@
 </div>
 
 <div>
-    <label for="category" class="block text-sm font-medium text-ink">
-        Kategori <span class="text-red-600">*</span>
+    <label for="letter_type_id" class="block text-sm font-medium text-ink">
+        Jenis Surat <span class="text-red-600">*</span>
     </label>
-
-    <input type="text"
-           id="category"
-           name="category"
-           value="{{ old('category', $letter?->category) }}"
-           list="category-list"
-           class="{{ $inputClass }}"
-           required>
-
-    <datalist id="category-list">
-        @foreach ($categories as $category)
-            <option value="{{ $category }}"></option>
+    <select id="letter_type_id" name="letter_type_id" class="{{ $inputClass }}" required>
+        <option value="">Pilih jenis surat</option>
+        @foreach ($letterTypes as $type)
+            <option value="{{ $type->id }}"
+                    @selected((string) old('letter_type_id', $letter?->letter_type_id) === (string) $type->id)>
+                {{ $type->name }}
+            </option>
         @endforeach
-    </datalist>
-
-    @error('category')
+    </select>
+    @error('letter_type_id')
         <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
     @enderror
 </div>
@@ -112,12 +106,12 @@
     <input type="file"
            id="file"
            name="file"
-           accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.doc,.docx,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp"
+           accept=".pdf,.jpg,.jpeg,.png"
            class="mt-2 w-full text-sm text-ink"
            @required(! $letter)>
 
     <p class="mt-1 text-xs text-ink-muted">
-        PDF, gambar, atau dokumen Office. Maksimal 5 MB.
+        PDF, JPG/JPEG, atau PNG. Maksimal 5 MB.
     </p>
 
     @if ($letter)

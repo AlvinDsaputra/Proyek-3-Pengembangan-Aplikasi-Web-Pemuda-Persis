@@ -9,7 +9,34 @@
                 {{-- Filter --}}
                 <form method="GET"
                       action="{{ route('dokumen-aset.surat-masuk.rekap.index') }}"
-                      class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                    
+                      <div>
+                        <label for="period_id"
+                            class="block text-xs font-medium text-ink">
+                            Periode Kepengurusan
+                        </label>
+
+                        <select id="period_id"
+                                name="period_id"
+                                class="mt-1 w-full rounded-xl border-stone-line text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
+
+                            <option value="">Semua periode</option>
+
+                            @foreach ($periods as $period)
+                                <option value="{{ $period->id }}"
+                                        @selected((string) ($filters['period_id'] ?? '') === (string) $period->id)>
+                                    {{ $period->name }}{{ $period->is_active ? ' (Aktif)' : '' }}
+                                </option>
+                            @endforeach
+                        </select>
+
+                        @error('period_id')
+                            <p class="mt-1 text-xs text-red-600">
+                                {{ $message }}
+                            </p>
+                        @enderror
+                    </div>
 
                     <div>
                         <label for="date_from"
@@ -50,21 +77,16 @@
                     </div>
 
                     <div>
-                        <label for="category"
-                               class="block text-xs font-medium text-ink">
-                            Kategori
+                        <label for="letter_type_id" class="block text-xs font-medium text-ink">
+                            Jenis Surat
                         </label>
-
-                        <select id="category"
-                                name="category"
+                        <select id="letter_type_id" name="letter_type_id"
                                 class="mt-1 w-full rounded-xl border-stone-line text-sm text-ink shadow-sm focus:border-pine focus:ring-pine">
-
-                            <option value="">Semua kategori</option>
-
-                            @foreach ($categories as $category)
-                                <option value="{{ $category }}"
-                                        @selected(($filters['category'] ?? null) === $category)>
-                                    {{ $category }}
+                            <option value="">Semua jenis surat</option>
+                            @foreach ($letterTypes as $type)
+                                <option value="{{ $type->id }}"
+                                        @selected((string) ($filters['letter_type_id'] ?? '') === (string) $type->id)>
+                                    {{ $type->code }} — {{ $type->name }}
                                 </option>
                             @endforeach
                         </select>
@@ -91,7 +113,7 @@
                         </select>
                     </div>
 
-                    <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+                    <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-5">
 
                         <button type="submit"
                                 class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep transition-colors">
@@ -143,7 +165,7 @@
                                     Tanggal Diterima
                                 </th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-pine uppercase">
-                                    Kategori
+                                    Jenis Surat
                                 </th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-pine uppercase">
                                     Status
@@ -168,7 +190,7 @@
                                     </td>
 
                                     <td class="px-6 py-4 text-ink">
-                                        {{ $letter->category }}
+                                        {{ $letter->letter_type_name }}
                                     </td>
 
                                     <td class="px-6 py-4 whitespace-nowrap">
