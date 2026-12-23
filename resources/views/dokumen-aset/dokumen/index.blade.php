@@ -36,10 +36,16 @@
                     @endforeach
                 </select>
                 <button class="rounded-xl bg-pine px-4 py-2 text-white">Cari</button>
-                                @can('dokumen.kategori.manage')
+                @can('dokumen.kategori.manage')
                     <a href="{{ route('dokumen-aset.kategori.index') }}"
                        class="rounded-xl border border-stone-line bg-white px-4 py-2 text-ink hover:bg-stone-50">
                         Kelola Kategori
+                    </a>
+                @endcan
+                @can('dokumen.report')
+                    <a href="{{ route('dokumen-aset.dokumen.rekap.index') }}"
+                       class="rounded-xl border border-stone-line bg-white px-4 py-2 text-ink hover:bg-stone-50">
+                        Rekap
                     </a>
                 @endcan
                 @can('dokumen.create')

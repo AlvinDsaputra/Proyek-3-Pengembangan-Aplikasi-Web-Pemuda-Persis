@@ -8,6 +8,7 @@
     <input type="text" id="inventory_number" name="inventory_number" required maxlength="50"
            value="{{ old('inventory_number', $aset?->inventory_number) }}" placeholder="Contoh: INV-001"
            class="{{ $inputClass }}">
+    <p class="mt-1 text-xs text-ink-muted">Nomor bersifat unik dan tidak dapat dipakai ulang, termasuk milik aset yang sudah diarsipkan.</p>
     @error('inventory_number') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
 </div>
 
@@ -53,12 +54,20 @@
     </div>
 
     <div>
-        <label for="quantity" class="block text-sm font-medium text-ink">Jumlah <span class="text-xs font-normal text-ink-muted">(opsional)</span></label>
-        <input type="number" id="quantity" name="quantity" min="0" step="1"
-               value="{{ old('quantity', $aset?->quantity) }}" placeholder="Boleh dikosongkan atau 0"
+        <label for="acquisition_price" class="block text-sm font-medium text-ink">Harga Perolehan (Rp) <span class="text-xs font-normal text-ink-muted">(opsional)</span></label>
+        <input type="number" id="acquisition_price" name="acquisition_price" min="0" step="1"
+               value="{{ old('acquisition_price', $aset?->acquisition_price) }}" placeholder="Total, contoh: 1500000"
                class="{{ $inputClass }}">
-        @error('quantity') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+        @error('acquisition_price') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
     </div>
+</div>
+
+<div>
+    <label for="quantity" class="block text-sm font-medium text-ink">Jumlah <span class="text-xs font-normal text-ink-muted">(opsional)</span></label>
+    <input type="number" id="quantity" name="quantity" min="0" step="1"
+           value="{{ old('quantity', $aset?->quantity) }}" placeholder="Boleh dikosongkan atau 0"
+           class="{{ $inputClass }}">
+    @error('quantity') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
 </div>
 
 <div>
@@ -67,4 +76,19 @@
               placeholder="Contoh: satuan kg, sumber perolehan, atau penjelasan lain"
               class="{{ $inputClass }}">{{ old('description', $aset?->description) }}</textarea>
     @error('description') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+</div>
+
+<div>
+    <label for="photo" class="block text-sm font-medium text-ink">Gambar Aset <span class="text-xs font-normal text-ink-muted">(opsional)</span></label>
+
+    @if ($aset?->photo_path)
+        <img src="{{ route('dokumen-aset.aset.foto', $aset) }}" alt="Gambar aset saat ini"
+             class="mt-2 max-h-40 w-auto rounded-xl border border-stone-line object-contain">
+        <p class="mt-1 text-xs text-ink-muted">Pilih file baru hanya kalau ingin mengganti gambar.</p>
+    @endif
+
+    <input type="file" id="photo" name="photo" accept="image/jpeg,image/png"
+           class="mt-2 block w-full text-sm text-ink file:mr-3 file:rounded-xl file:border-0 file:bg-stone-soft file:px-4 file:py-2 file:text-sm file:font-medium file:text-ink">
+    <p class="mt-1 text-xs text-ink-muted">Format JPG atau PNG, maksimal 2 MB.</p>
+    @error('photo') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
 </div>

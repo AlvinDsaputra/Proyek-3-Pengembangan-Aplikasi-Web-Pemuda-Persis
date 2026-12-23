@@ -2,8 +2,7 @@
 
 @php
     $classes = match ($status) {
-        'Diperbarui' => 'bg-ochre-bg text-ochre',
-        'Sudah Dihapus' => 'bg-danger-bg text-danger',
+        'Diarsipkan' => 'bg-stone-soft text-ink-muted',
         default => 'bg-green-100 text-green-800',
     };
 @endphp
