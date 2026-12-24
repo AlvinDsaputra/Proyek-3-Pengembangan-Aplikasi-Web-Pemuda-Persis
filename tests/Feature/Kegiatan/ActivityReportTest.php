@@ -11,7 +11,7 @@ class ActivityReportTest extends KegiatanTestCase
     {
         return [
             ['anggota', []], ['superadmin', []],
-            ['sekretaris', ['rpt-02', 'rpt-03']], ['ketua', []],
+            ['sekretaris', ['rpt-02', 'rpt-03']], ['ketua', ['rpt-02', 'rpt-03']],
             ['bidang_administrasi', ['rpt-01', 'rpt-02', 'rpt-03']],
         ];
     }
@@ -62,8 +62,31 @@ class ActivityReportTest extends KegiatanTestCase
         $this->actingAs($this->member('anggota'));
         $this->get(route('kegiatan.index'))->assertOk()->assertDontSee('Laporan Kegiatan');
         $this->actingAs($this->member('ketua'));
-        $this->get(route('kegiatan.reports.index'))->assertForbidden();
-        $this->get(route('kegiatan.index'))->assertOk()->assertDontSee('Laporan Kegiatan');
+        $this->get(route('kegiatan.reports.index'))->assertRedirect(route('kegiatan.reports.show', 'rpt-02'));
+        $this->get(route('kegiatan.reports.show', 'rpt-02'))->assertOk()
+            ->assertDontSee('Rekapitulasi Pendaftar Sementara')
+            ->assertSee('Histori Keikutsertaan Anggota');
+        $this->get(route('kegiatan.index'))->assertOk()->assertSee('Laporan Kegiatan');
+    }
+
+    public function test_activity_filter_uses_keyboard_search_combobox(): void
+    {
+        $activity = $this->activity(['name' => 'Kajian Pencarian Keyboard']);
+
+        $this->actingAs($this->member('sekretaris'))
+            ->get(route('kegiatan.reports.show', 'rpt-02'))
+            ->assertOk()
+            ->assertSee('Ketik nama kegiatan...')
+            ->assertSee('role="combobox"', false)
+            ->assertSee('aria-controls="activity-options"', false)
+            ->assertSee('Kajian Pencarian Keyboard')
+            ->assertDontSee('<select id="activity_id"', false);
+
+        $this->actingAs($this->member('sekretaris'))
+            ->get(route('kegiatan.reports.show', ['report' => 'rpt-02', 'activity_id' => $activity->id]))
+            ->assertOk()
+            ->assertSee('value="Kajian Pencarian Keyboard"', false)
+            ->assertSee('name="activity_id" value="'.$activity->id.'"', false);
     }
 
     public function test_rpt01_filters_activity_branch_and_each_registration_status(): void
@@ -215,16 +238,18 @@ class ActivityReportTest extends KegiatanTestCase
             });
     }
 
-    public function test_rpt03_includes_all_session_statuses_and_filters_by_session_date_member_and_pc(): void
+    public function test_rpt03_groups_sessions_by_member_and_supports_drill_down_filters(): void
     {
         $activity = $this->activity(['status' => 'completed', 'start_datetime' => '2026-11-05 09:00:00']);
         $session = $activity->sessions()->create(['name' => 'Sesi Desember', 'mode' => 'online', 'start_datetime' => '2026-12-05 23:59:59']);
+        $created = [];
         foreach (['present', 'absent', 'pending'] as $status) {
-            $member = $this->member(attributes: ['name' => 'Raka '.$status, 'npa' => 'NPA-RAKA-'.$status]);
+            $member = $this->member('anggota', ['name' => 'Raka '.$status, 'npa' => 'NPA-RAKA-'.$status]);
             $registration = $this->registration($activity, $member);
             if ($status !== 'pending') {
                 $session->attendances()->create(['activity_registration_id' => $registration->id, 'status' => $status]);
             }
+            $created[$status] = $member;
         }
         $this->registration($activity, attributes: ['name' => 'Raka Batal', 'status' => 'cancelled']);
         $this->registration($activity, attributes: ['name' => 'Raka Tunggu', 'status' => 'waitlisted']);
@@ -233,9 +258,41 @@ class ActivityReportTest extends KegiatanTestCase
         foreach (['Raka', 'NPA-RAKA'] as $term) {
             $this->get(route('kegiatan.reports.show', [
                 'report' => 'rpt-03', 'member' => $term, 'branch_code' => 'PC01', 'date_from' => '2026-12-05', 'date_to' => '2026-12-05',
-            ]))->assertOk()->assertSee('Sesi Desember')->assertSee('Online')->assertViewHas('records',
-                fn ($rows) => $rows->count() === 3 && $rows->pluck('attendance_status')->sort()->values()->all() === ['absent', 'pending', 'present']);
+            ]))->assertOk()
+                ->assertSee('Raka present')
+                ->assertSee('Raka absent')
+                ->assertSee('Raka pending')
+                ->assertDontSee('Raka Batal')
+                ->assertDontSee('Raka Tunggu')
+                ->assertDontSee('Raka PC Lain')
+                ->assertDontSee('Sesi Desember')
+                ->assertSee('Lihat riwayat')
+                ->assertViewHas('isMemberDetail', false)
+                ->assertViewHas('records', function ($rows): bool {
+                    return $rows->total() === 3
+                        && $rows->getCollection()->every(fn ($row): bool => (int) $row->activity_count === 1 && (int) $row->session_count === 1);
+                });
         }
+
+        $this->get(route('kegiatan.reports.show', [
+            'report' => 'rpt-03', 'member_id' => $created['present']->id, 'branch_code' => 'PC01',
+            'date_from' => '2026-12-05', 'date_to' => '2026-12-05',
+        ]))->assertOk()
+            ->assertSee('Sesi Desember')
+            ->assertSee('Online')
+            ->assertSee('Hadir')
+            ->assertSee('Kembali ke daftar anggota')
+            ->assertViewHas('isMemberDetail', true)
+            ->assertViewHas('records',
+                fn ($rows) => $rows->count() === 1 && $rows->pluck('attendance_status')->all() === ['present']);
+
+        $export = app(ActivityReportService::class)->generate('rpt-03', [
+            'member_id' => $created['present']->id, 'branch_code' => 'PC01',
+            'date_from' => '2026-12-05', 'date_to' => '2026-12-05',
+        ], true);
+        $html = view('kegiatan.reports.pdf', $export)->render();
+        $this->assertStringContainsString('Raka present', $html);
+        $this->assertStringContainsString('Sesi Desember', $html);
     }
 
     public function test_exports_use_same_filters_but_include_all_pages_for_all_reports(): void
@@ -273,6 +330,7 @@ class ActivityReportTest extends KegiatanTestCase
             $this->getJson(route($route, ['report' => 'rpt-02', 'date_from' => '2026-12-07', 'date_to' => '2026-12-01']))->assertUnprocessable()->assertJsonValidationErrors('date_to');
             $this->getJson(route($route, ['report' => 'rpt-01', 'branch_code' => 'INVALID', 'activity_id' => 9999, 'status' => 'present']))->assertUnprocessable()->assertJsonValidationErrors(['branch_code', 'activity_id', 'status']);
             $this->getJson(route($route, ['report' => 'rpt-03', 'date_from' => 'yesterday']))->assertUnprocessable()->assertJsonValidationErrors('date_from');
+            $this->getJson(route($route, ['report' => 'rpt-03', 'member_id' => 999999]))->assertUnprocessable()->assertJsonValidationErrors('member_id');
         }
     }
 
@@ -283,7 +341,7 @@ class ActivityReportTest extends KegiatanTestCase
         $this->get(route('kegiatan.reports.show', 'rpt-01'))->assertOk()->assertSee('Tidak ada pendaftar yang sesuai filter.');
         $this->get(route('kegiatan.reports.show', 'rpt-02'))->assertOk()
             ->assertSee('Evaluasi penyelenggaraan belum diisi.')->assertDontSee('<script>alert(1)</script>', false);
-        $this->get(route('kegiatan.reports.show', 'rpt-03'))->assertOk()->assertSee('Tidak ada riwayat kehadiran yang sesuai filter.');
+        $this->get(route('kegiatan.reports.show', 'rpt-03'))->assertOk()->assertSee('Tidak ada anggota dengan riwayat kehadiran yang sesuai filter.');
         $html = view('kegiatan.reports.pdf', app(ActivityReportService::class)->generate('rpt-02', ['activity_id' => $activity->id], true))->render();
         $this->assertStringNotContainsString('<script>alert(1)</script>', $html);
     }

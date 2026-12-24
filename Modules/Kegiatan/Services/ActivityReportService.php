@@ -27,6 +27,10 @@ class ActivityReportService
             return $this->generateRpt01($filters, $export);
         }
 
+        if ($report === 'rpt-03') {
+            return $this->generateRpt03($filters, $export);
+        }
+
         $query = $this->query($report, $filters);
         $statusCounts = collect();
         $records = $export ? $query->get() : $query->paginate(20)->withQueryString();
@@ -108,6 +112,124 @@ class ActivityReportService
         ];
     }
 
+    private function generateRpt03(array $filters, bool $export): array
+    {
+        if (! empty($filters['member_id'])) {
+            $memberId = (int) $filters['member_id'];
+            $query = $this->query('rpt-03', $filters);
+            $records = $export ? $query->get() : $query->paginate(20)->withQueryString();
+
+            return [
+                'report' => 'rpt-03',
+                'title' => self::TITLES['rpt-03'],
+                'filters' => $filters,
+                'filterLabels' => $this->filterLabels($filters, 'rpt-03'),
+                'records' => $records,
+                'totalRecords' => $export ? $records->count() : $records->total(),
+                'statusCounts' => collect(),
+                'activeCount' => 0,
+                'summaries' => collect(),
+                'selectedMember' => $this->rpt03Member($memberId),
+                'memberSummary' => $this->rpt03SummaryQuery($filters, $memberId)->first(),
+                'rpt03Totals' => null,
+                'isMemberDetail' => true,
+                'generatedAt' => now('Asia/Jakarta'),
+                'export' => $export,
+            ];
+        }
+
+        $query = $this->rpt03SummaryQuery($filters);
+        $records = $export ? $query->get() : $query->paginate(20)->withQueryString();
+
+        return [
+            'report' => 'rpt-03',
+            'title' => self::TITLES['rpt-03'],
+            'filters' => $filters,
+            'filterLabels' => $this->filterLabels($filters, 'rpt-03'),
+            'records' => $records,
+            'totalRecords' => $export ? $records->count() : $records->total(),
+            'statusCounts' => collect(),
+            'activeCount' => 0,
+            'summaries' => collect(),
+            'selectedMember' => null,
+            'memberSummary' => null,
+            'rpt03Totals' => $this->rpt03Totals($filters),
+            'isMemberDetail' => false,
+            'generatedAt' => now('Asia/Jakarta'),
+            'export' => $export,
+        ];
+    }
+
+    private function rpt03Member(int $memberId): ?object
+    {
+        $registration = ActivityRegistration::query()
+            ->where('user_id', $memberId)
+            ->with('branch')
+            ->orderByDesc('registered_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if (! $registration) {
+            return null;
+        }
+
+        return (object) [
+            'user_id' => $memberId,
+            'name' => $registration->name,
+            'npa' => $registration->npa,
+            'asal_pc_code' => $registration->asal_pc_code,
+            'branch_name' => $registration->branch?->name,
+        ];
+    }
+
+    private function rpt03SummaryQuery(array $filters, ?int $memberId = null): QueryBuilder
+    {
+        return $this->applyRpt03MemberFilter($this->participations($filters), $filters)
+            ->when($memberId !== null, fn (QueryBuilder $query): QueryBuilder => $query->where('registrations.user_id', $memberId))
+            ->selectRaw('registrations.user_id as user_id')
+            ->selectRaw('MIN(registrations.name) as name')
+            ->selectRaw('MIN(registrations.npa) as npa')
+            ->selectRaw('MIN(registrations.asal_pc_code) as asal_pc_code')
+            ->selectRaw('MIN(branches.name) as branch_name')
+            ->selectRaw('COUNT(DISTINCT activities.id) as activity_count')
+            ->selectRaw('COUNT(sessions.id) as session_count')
+            ->selectRaw("SUM(CASE WHEN attendance.status = 'present' THEN 1 ELSE 0 END) as present_count")
+            ->selectRaw("SUM(CASE WHEN attendance.status = 'absent' THEN 1 ELSE 0 END) as absent_count")
+            ->selectRaw("SUM(CASE WHEN COALESCE(attendance.status, 'pending') = 'pending' THEN 1 ELSE 0 END) as pending_count")
+            ->groupBy('registrations.user_id')
+            ->orderBy('name')
+            ->orderBy('registrations.user_id');
+    }
+
+    private function rpt03Totals(array $filters): object
+    {
+        $row = $this->applyRpt03MemberFilter($this->participations($filters), $filters)
+            ->selectRaw('COUNT(DISTINCT registrations.user_id) as member_count')
+            ->selectRaw('COUNT(DISTINCT activities.id) as activity_count')
+            ->selectRaw('COUNT(sessions.id) as session_count')
+            ->selectRaw("SUM(CASE WHEN attendance.status = 'present' THEN 1 ELSE 0 END) as present_count")
+            ->selectRaw("SUM(CASE WHEN attendance.status = 'absent' THEN 1 ELSE 0 END) as absent_count")
+            ->selectRaw("SUM(CASE WHEN COALESCE(attendance.status, 'pending') = 'pending' THEN 1 ELSE 0 END) as pending_count")
+            ->first();
+
+        return (object) [
+            'member_count' => (int) ($row?->member_count ?? 0),
+            'activity_count' => (int) ($row?->activity_count ?? 0),
+            'session_count' => (int) ($row?->session_count ?? 0),
+            'present_count' => (int) ($row?->present_count ?? 0),
+            'absent_count' => (int) ($row?->absent_count ?? 0),
+            'pending_count' => (int) ($row?->pending_count ?? 0),
+        ];
+    }
+
+    private function applyRpt03MemberFilter(QueryBuilder $query, array $filters): QueryBuilder
+    {
+        return $query->when($filters['member'] ?? null, fn (QueryBuilder $query, $member): QueryBuilder => $query->where(
+            fn (QueryBuilder $names): QueryBuilder => $names->where('registrations.name', 'like', '%'.trim((string) $member).'%')
+                ->orWhere('registrations.npa', 'like', '%'.trim((string) $member).'%')
+        ));
+    }
+
     private function rpt01RegistrationQuery(array $filters): Builder
     {
         return ActivityRegistration::query()
@@ -156,18 +278,15 @@ class ActivityReportService
                 ->orderByDesc('start_datetime')->orderBy('id');
         }
 
-        return $this->participations($filters)
+        return $this->applyRpt03MemberFilter($this->participations($filters), $filters)
+            ->when($filters['member_id'] ?? null, fn (QueryBuilder $q, $id) => $q->where('registrations.user_id', (int) $id))
             ->select([
                 'registrations.name', 'registrations.npa', 'registrations.asal_pc_code',
                 'branches.name as branch_name', 'activities.name as activity_name',
                 'sessions.name as session_name', 'sessions.start_datetime', 'sessions.mode',
             ])
             ->selectRaw("COALESCE(attendance.status, 'pending') as attendance_status")
-            ->when($filters['member'] ?? null, fn (QueryBuilder $q, $member) => $q->where(
-                fn (QueryBuilder $names) => $names->where('registrations.name', 'like', '%'.trim($member).'%')
-                    ->orWhere('registrations.npa', 'like', '%'.trim($member).'%')
-            ))
-            ->orderBy('registrations.name')->orderBy('registrations.id')->orderBy('sessions.start_datetime')->orderBy('sessions.id');
+            ->orderBy('sessions.start_datetime')->orderBy('sessions.id')->orderBy('activities.id');
     }
 
     private function participations(array $filters): QueryBuilder
@@ -198,6 +317,7 @@ class ActivityReportService
                 'branch_code' => ['Asal PC', ProvincialBranch::find($value)?->name],
                 'status' => ['Status', (new ActivityRegistration(['status' => $value]))->statusLabel()],
                 'member' => ['Nama / NPA', $value],
+                'member_id' => ['Anggota', $this->rpt03Member((int) $value)?->name ?? 'Anggota #'.(int) $value],
                 'date_from' => [$report === 'rpt-01' ? 'Tanggal kegiatan mulai' : 'Tanggal sesi awal', CarbonImmutable::parse($value)->format('d/m/Y')],
                 'date_to' => [$report === 'rpt-01' ? 'Tanggal kegiatan sampai' : 'Tanggal sesi akhir', CarbonImmutable::parse($value)->format('d/m/Y')],
             };
