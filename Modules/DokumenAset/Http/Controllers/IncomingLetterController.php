@@ -159,6 +159,14 @@ class IncomingLetterController extends Controller
 
         $data['category'] = LetterType::findOrFail($data['letter_type_id'])->name;
 
+        $incomingLetter->fill($data);
+
+        if (! $request->hasFile('file') && ! $incomingLetter->isDirty()) {
+            return redirect()
+                ->route('dokumen-aset.surat-masuk.show', $incomingLetter)
+                ->with('info', 'Tidak ada perubahan data.');
+        }
+        
         $disk = Storage::disk(IncomingLetterService::DISK);
 
         $oldPath = $incomingLetter->file_path;

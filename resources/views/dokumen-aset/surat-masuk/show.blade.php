@@ -10,6 +10,12 @@
                 </div>
             @endif
 
+            @if (session('info'))
+                <div class="p-4 bg-blue-50 text-blue-800 text-sm rounded-xl">
+                    {{ session('info') }}
+                </div>
+            @endif
+
             @if ($errors->any())
                 <div class="p-4 bg-red-50 text-red-700 text-sm rounded-xl">
                     @foreach ($errors->all() as $error)

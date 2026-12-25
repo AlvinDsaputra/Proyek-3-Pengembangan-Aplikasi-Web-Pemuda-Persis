@@ -3,6 +3,7 @@
 namespace Modules\DokumenAset\Services;
 
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -46,6 +47,12 @@ class IncomingLetterService
             ]);
         } catch (Throwable $e) {
             Storage::disk(self::DISK)->delete($path);
+
+            if ($e instanceof UniqueConstraintViolationException) {
+                throw ValidationException::withMessages([
+                    'letter_number' => 'Nomor surat ini sudah pernah dicatat.',
+                ]);
+            }
 
             throw $e;
         }
