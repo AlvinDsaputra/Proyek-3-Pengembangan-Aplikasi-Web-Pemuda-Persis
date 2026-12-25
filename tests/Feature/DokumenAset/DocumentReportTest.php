@@ -78,13 +78,20 @@ class DocumentReportTest extends TestCase
 
     public function test_pengurus_dan_ketua_dapat_membuka_rekap()
     {
-        foreach (['sekretaris', 'bidang_administrasi', 'ketua', 'superadmin'] as $role) {
+        foreach (['sekretaris', 'bidang_administrasi', 'ketua'] as $role) {
             $this->actingAs($this->userWithRole($role))
                 ->get(route('dokumen-aset.dokumen.rekap.index'))
                 ->assertOk();
         }
     }
 
+    public function test_superadmin_tidak_dapat_membuka_rekap()
+    {
+        $this->actingAs($this->userWithRole('superadmin'))
+            ->get(route('dokumen-aset.dokumen.rekap.index'))
+            ->assertForbidden();
+    }
+    
     public function test_anggota_tidak_dapat_membuka_rekap()
     {
         $this->actingAs($this->userWithRole('anggota'))
