@@ -73,6 +73,11 @@ class DocumentController extends Controller{
         ]);
     }
     public function update(UpdateDocumentRequest $request, Document $document, DocumentService $service) {
+        $document->fill($request->validated());
+        if (! $document->isDirty()) {
+            return redirect()->route('dokumen-aset.dokumen.index')
+                ->with('success', 'Tidak ada perubahan yang disimpan.');
+        }
         $service->update($document, $request->validated());
         return redirect()->route('dokumen-aset.dokumen.index')
             ->with('success', 'Dokumen berhasil diperbarui.');

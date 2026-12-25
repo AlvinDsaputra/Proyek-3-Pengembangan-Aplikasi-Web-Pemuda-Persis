@@ -15,10 +15,10 @@ class DocumentRequest extends FormRequest{
             'title' => ['required', 'string', 'max:255'],
             'type' => ['required', Rule::in(Document::TYPES)],
             'document_category_id' => ['required', 'exists:document_categories,id'],
-            'file' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:pdf', 'max:10240'],
         ];
     }
-    public function message(): array{
+    public function messages(): array{
         return [
             'title.required' => 'Judul dokumen wajib diisi.',
             'type.required' => 'Tipe dokumen wajib dipilih.',
@@ -26,8 +26,9 @@ class DocumentRequest extends FormRequest{
             'document_category_id.required' => 'Kategori dokumen wajib dipilih.',
             'document_category_id.exists' => 'Kategori yang dipilih tidak ditemukan.',
             'file.required' => 'File dokumen wajib dipilih.',
-            'file.mimes' => 'Format file harus PDF, Word, Excel, JPG, atau PNG.',
+            'file.mimes' => 'Format file harus PDF.',
             'file.max' => 'Ukuran file maksimal 10 MB.',
+            'file.uploaded' => 'File gagal diunggah. Pastikan ukuran file maksimal 10 MB.',
         ];
     }
 }
