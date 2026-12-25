@@ -33,4 +33,9 @@ class PublicDocumentController extends Controller
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
+    public function download(int $id) {
+        $document = $this->publik()->findOrFail($id);
+        abort_unless(Storage::disk('local')->exists($document->file_path), 404);
+        return Storage::disk('local')->download($document->file_path, $document->original_name);
+    }
 }

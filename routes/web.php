@@ -36,6 +36,8 @@ use Modules\SuratKeluar\Http\Controllers\OutgoingLetterRecapController;
 Route::get('/dokumen-publik', [PublicDocumentController::class, 'index'])->name('dokumen-publik.index');
 Route::get('/dokumen-publik/{id}/lihat', [PublicDocumentController::class, 'show'])
     ->whereNumber('id')->name('dokumen-publik.show');
+Route::get('/dokumen-publik/{id}/unduh', [PublicDocumentController::class, 'download'])
+    ->whereNumber('id')->name('dokumen-publik.download');
 // Kegiatan — Katalog & Detail Publik
 Route::get('/', [PublicActivityController::class, 'index'])->name('kegiatan.index');
 Route::get('/kegiatan', [PublicActivityController::class, 'index'])->name('kegiatan.catalog');

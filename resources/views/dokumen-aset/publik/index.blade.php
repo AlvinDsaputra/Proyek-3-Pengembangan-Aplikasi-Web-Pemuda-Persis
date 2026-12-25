@@ -42,6 +42,10 @@
                            class="inline-flex items-center justify-center rounded-xl bg-pine px-4 py-2 text-sm font-semibold text-white hover:bg-pine-deep">
                             Lihat
                         </a>
+                        <a href="{{ route('dokumen-publik.download', $document->id) }}"
+                            class="inline-flex items-center justify-center rounded-xl border border-stone-line bg-white px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-stone-50">
+                            Unduh
+                        </a>
                     </div>
                 @endforeach
             </div>
