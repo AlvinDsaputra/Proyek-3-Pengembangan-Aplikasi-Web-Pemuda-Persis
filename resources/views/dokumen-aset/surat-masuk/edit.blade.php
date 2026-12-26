@@ -9,10 +9,14 @@
                     Ubah Dokumen Surat Masuk
                 </h2>
 
+                {{-- Setelah Simpan Perubahan diklik, tombol dikunci supaya tidak terkirim dua kali --}}
                 <form method="POST"
                       action="{{ route('dokumen-aset.surat-masuk.update', $letter) }}"
                       enctype="multipart/form-data"
-                      class="space-y-4">
+                      class="space-y-4"
+                      x-data="{ submitting: false }"
+                      @submit="submitting ? $event.preventDefault() : (submitting = true)"
+                      @pageshow.window="submitting = false">
 
                     @csrf
                     @method('PATCH')
@@ -26,8 +30,10 @@
                         </a>
 
                         <button type="submit"
+                                :disabled="submitting"
+                                :class="submitting ? 'opacity-60 cursor-not-allowed' : ''"
                                 class="px-4 py-2 bg-pine text-white text-sm font-medium rounded-xl hover:bg-pine-deep">
-                            Simpan Perubahan
+                            <span x-text="submitting ? 'Menyimpan...' : 'Simpan Perubahan'">Simpan Perubahan</span>
                         </button>
                     </div>
                 </form>
