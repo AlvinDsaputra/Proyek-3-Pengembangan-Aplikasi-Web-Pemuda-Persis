@@ -65,9 +65,14 @@
                     'active' => Route::has('dokumen-aset.aset.index'),
                 ],
                 [
+                    'label' => 'Pemantauan Kegiatan',
+                    'href' => Route::has('kegiatan.monitoring.index') ? route('kegiatan.monitoring.index') : null,
+                    'active' => Route::has('kegiatan.monitoring.index'),
+                ],
+                [
                     'label' => 'Laporan Kegiatan',
-                    'href' => Route::has('kegiatan.index') ? route('kegiatan.index') : null,
-                    'active' => Route::has('kegiatan.index'),
+                    'href' => Route::has('kegiatan.reports.index') ? route('kegiatan.reports.index') : null,
+                    'active' => Route::has('kegiatan.reports.index'),
                 ],
             ],
         ],

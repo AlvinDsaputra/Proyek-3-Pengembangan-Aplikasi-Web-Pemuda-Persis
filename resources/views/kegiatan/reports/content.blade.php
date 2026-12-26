@@ -104,6 +104,18 @@
                 @endif
             </table>
         @endif
+    @elseif ($report === 'rpt-02')
+        <p><strong>Total hasil: {{ $totalRecords }}</strong></p>
+    @elseif ($report === 'rpt-03')
+        @if ($isMemberDetail)
+            <p><strong>Total riwayat: {{ number_format($totalRecords) }}</strong>@if ($memberSummary) · {{ number_format((int) $memberSummary->activity_count) }} kegiatan · {{ number_format((int) $memberSummary->session_count) }} sesi @endif</p>
+            @if ($memberSummary)
+                <p class="report-meta">Hadir: {{ number_format((int) $memberSummary->present_count) }} · Tidak Hadir: {{ number_format((int) $memberSummary->absent_count) }} · Belum diputuskan: {{ number_format((int) $memberSummary->pending_count) }}</p>
+            @endif
+        @else
+            <p><strong>{{ number_format((int) $rpt03Totals->member_count) }} anggota</strong> · {{ number_format((int) $rpt03Totals->activity_count) }} kegiatan · {{ number_format((int) $rpt03Totals->session_count) }} sesi</p>
+            <p class="report-meta">Hadir: {{ number_format((int) $rpt03Totals->present_count) }} · Tidak Hadir: {{ number_format((int) $rpt03Totals->absent_count) }} · Belum diputuskan: {{ number_format((int) $rpt03Totals->pending_count) }}</p>
+        @endif
     @else
         <p><strong>Total hasil: {{ $totalRecords }}</strong></p>
     @endif
@@ -137,22 +149,56 @@
         @endforelse
     @elseif ($report === 'rpt-03')
         <p class="report-meta">Histori memuat presensi setiap sesi untuk peserta terdaftar, termasuk yang belum diputuskan.</p>
-        <table>
-            <thead><tr><th>No.</th><th>Nama anggota / NPA</th><th>Asal PC</th><th>Kegiatan</th><th>Sesi</th><th>Tanggal sesi (WIB)</th><th>Mode</th><th>Kehadiran</th></tr></thead>
-            <tbody>
-                @forelse ($records as $row)
+        @if ($isMemberDetail)
+            <table>
+                <thead><tr><th>No.</th><th>Nama anggota / NPA</th><th>Asal PC</th><th>Kegiatan</th><th>Sesi</th><th>Tanggal sesi (WIB)</th><th>Mode</th><th>Kehadiran</th></tr></thead>
+                <tbody>
+                    @forelse ($records as $row)
+                        <tr>
+                            <td>{{ ($export ? $loop->iteration : $records->firstItem() + $loop->index) }}</td>
+                            <td>{{ $row->name }}<br>{{ $row->npa }}</td><td>{{ $row->branch_name ?? $row->asal_pc_code }}</td>
+                            <td>{{ $row->activity_name }}</td><td>{{ $row->session_name }}</td>
+                            <td>{{ \Carbon\Carbon::parse($row->start_datetime)->format('d/m/Y H:i') }}</td>
+                            <td>{{ $row->mode === 'online' ? 'Online' : 'Offline' }}</td>
+                            <td>{{ \Modules\Kegiatan\Models\ActivitySessionAttendance::labelFor($row->attendance_status) }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="8">Tidak ada riwayat kehadiran yang sesuai filter.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        @else
+            <table>
+                <thead>
                     <tr>
-                        <td>{{ ($records instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $records->firstItem() : 1) + $loop->index }}</td>
-                        <td>{{ $row->name }}<br>{{ $row->npa }}</td><td>{{ $row->branch_name ?? $row->asal_pc_code }}</td>
-                        <td>{{ $row->activity_name }}</td><td>{{ $row->session_name }}</td>
-                        <td>{{ \Carbon\Carbon::parse($row->start_datetime)->format('d/m/Y H:i') }}</td>
-                        <td>{{ $row->mode === 'online' ? 'Online' : 'Offline' }}</td>
-                        <td>{{ \Modules\Kegiatan\Models\ActivitySessionAttendance::labelFor($row->attendance_status) }}</td>
+                        <th>No.</th><th>Nama anggota / NPA</th><th>Asal PC</th><th>Kegiatan</th><th>Sesi</th>
+                        <th>Hadir</th><th>Tidak Hadir</th><th>Belum diputuskan</th>
+                        @if (! $export)
+                            <th>Aksi</th>
+                        @endif
                     </tr>
-                @empty
-                    <tr><td colspan="8">Tidak ada riwayat kehadiran yang sesuai filter.</td></tr>
-                @endforelse
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    @forelse ($records as $member)
+                        <tr>
+                            <td>{{ ($export ? $loop->iteration : $records->firstItem() + $loop->index) }}</td>
+                            <td>{{ $member->name }}<br>{{ $member->npa }}</td><td>{{ $member->branch_name ?? $member->asal_pc_code }}</td>
+                            <td>{{ number_format((int) $member->activity_count) }}</td>
+                            <td>{{ number_format((int) $member->session_count) }}</td>
+                            <td>{{ number_format((int) $member->present_count) }}</td>
+                            <td>{{ number_format((int) $member->absent_count) }}</td>
+                            <td>{{ number_format((int) $member->pending_count) }}</td>
+                            @if (! $export)
+                                <td>
+                                    <a href="{{ route('kegiatan.reports.show', ['report' => 'rpt-03', 'member_id' => $member->user_id] + array_diff_key($filters, ['member_id' => true])) }}">Lihat riwayat</a>
+                                </td>
+                            @endif
+                        </tr>
+                    @empty
+                        <tr><td colspan="{{ $export ? 8 : 9 }}">Tidak ada anggota dengan riwayat kehadiran yang sesuai filter.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        @endif
     @endif
 </div>

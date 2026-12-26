@@ -11,6 +11,7 @@ use Modules\DokumenAset\Http\Controllers\PublicDocumentController;
 use Modules\Kegiatan\Http\Controllers\ActivityAttendanceController;
 use Modules\Kegiatan\Http\Controllers\ActivityEvaluationController;
 use Modules\Kegiatan\Http\Controllers\ActivityManagementController;
+use Modules\Kegiatan\Http\Controllers\ActivityMonitoringController;
 use Modules\Kegiatan\Http\Controllers\ActivityRegistrationController;
 use Modules\Kegiatan\Http\Controllers\ActivityReportController;
 use Modules\Kegiatan\Http\Controllers\PublicActivityController;
@@ -63,6 +64,9 @@ Route::middleware(['auth', 'can:kegiatan-manage'])
             ->whereNumber('activity')->name('cancel');
     });
 Route::middleware('auth')->prefix('kegiatan')->name('kegiatan.')->group(function () {
+    Route::middleware('can:kegiatan-monitor')->prefix('pemantauan')->name('monitoring.')->group(function () {
+        Route::get('/', [ActivityMonitoringController::class, 'index'])->name('index');
+    });
     Route::post('/{activity}/batalkan-pendaftaran', [ActivityRegistrationController::class, 'cancel'])
         ->whereNumber('activity')->name('registrations.cancel');
     Route::middleware('can:kegiatan-attendance')->prefix('presensi')->name('attendance.')->group(function () {
@@ -262,7 +266,7 @@ Route::middleware('auth')
 
 Route::middleware(['auth', 'permission:dokumen.edit'])
     ->prefix('dokumen-aset')->name('dokumen-aset.')
-    ->group(function() {
+    ->group(function () {
         Route::resource('dokumen', DocumentController::class)
             ->parameters(['dokumen' => 'document'])
             ->only(['edit', 'update']);
@@ -276,11 +280,11 @@ Route::middleware(['auth', 'permission:dokumen.delete'])
         Route::patch('dokumen/{document}/pulihkan', [DocumentController::class, 'restore'])
             ->name('dokumen.restore');
     });
-    
+
 Route::middleware(['auth', 'permission:dokumen.set-visibility'])
-    ->prefix('dokumen-aset')->name('dokumen-aset.')
-    ->group(function() {
-        Route::patch('dokumen/{document}/akses', [DocumentController::class, 'updateVisibility'])
-            ->name('dokumen.visibility');
-    });
+        ->prefix('dokumen-aset')->name('dokumen-aset.')
+        ->group(function () {
+            Route::patch('dokumen/{document}/akses', [DocumentController::class, 'updateVisibility'])
+                ->name('dokumen.visibility');
+        });
 require __DIR__.'/auth.php';

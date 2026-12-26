@@ -57,6 +57,7 @@ class ActivityReportRequest extends FormRequest
         }
         if ($report === 'rpt-03') {
             $rules['member'] = ['nullable', 'string', 'max:255'];
+            $rules['member_id'] = ['nullable', 'integer', Rule::exists('users', 'id')];
         }
 
         return $rules;
@@ -77,6 +78,7 @@ class ActivityReportRequest extends FormRequest
         return [
             'branch_code' => 'Asal PC', 'activity_id' => 'kegiatan',
             'department_id' => 'bidang', 'date_from' => 'tanggal awal', 'date_to' => 'tanggal akhir',
+            'member' => 'nama anggota atau NPA', 'member_id' => 'anggota',
         ];
     }
 }
