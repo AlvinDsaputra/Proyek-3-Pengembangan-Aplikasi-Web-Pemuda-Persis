@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             HijriMonthSeeder::class,
             AsetSeeder::class,
             IncomingLetterDemoSeeder::class,
+            DocumentSeeder::class,
         ]);
     }
 }
