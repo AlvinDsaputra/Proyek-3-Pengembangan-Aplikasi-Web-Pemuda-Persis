@@ -196,8 +196,14 @@
             :aria-label="sidebarCollapsed ? 'Beranda PD Pemuda Persis Kab. Bandung' : null"
             class="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
-            <div class="squircle flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-xs font-bold tracking-tight text-pine shadow-sm" aria-hidden="true">
-                PP
+            <div class="squircle flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 ring-1 ring-white/25 shadow-sm">
+                <img
+                    src="{{ asset('images/logo-pemuda-persis.png') }}"
+                    alt="Logo Pemuda Persis"
+                    width="36"
+                    height="36"
+                    class="h-full w-full object-contain"
+                />
             </div>
             <div data-sidebar-label class="min-w-0">
                 <div class="truncate text-sm font-semibold leading-tight text-white">PD Pemuda Persis</div>
