@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Modules\SharedCore\Models\ProvincialBranch;
 use Modules\SharedCore\Models\Role;
 use Modules\SharedCore\Models\SignatureImage;
@@ -23,6 +24,7 @@ class User extends Authenticatable
         'password',
         'npa',
         'asal_pc_code',
+        'profile_photo_path',
         'is_active',
     ];
 
@@ -83,5 +85,37 @@ class User extends Authenticatable
     public function hasActiveSignature(): bool
     {
         return $this->activeSignature()->exists();
+    }
+
+    public function isMemberOnly(): bool
+    {
+        return $this->hasRole('anggota')
+            && ! $this->roles()
+                ->whereIn('slug', ['superadmin', 'ketua', 'sekretaris', 'bidang_administrasi'])
+                ->exists();
+    }
+
+    public function hasProfilePhoto(): bool
+    {
+        if (blank($this->profile_photo_path)) {
+            return false;
+        }
+
+        if (str_contains($this->profile_photo_path, '..') || str_contains($this->profile_photo_path, "\0")) {
+            return false;
+        }
+
+        return Storage::disk('local')->exists($this->profile_photo_path);
+    }
+
+    public function avatarUrl(): string
+    {
+        if ($this->hasProfilePhoto()) {
+            return route('profile.photo', [
+                'v' => $this->updated_at?->timestamp ?? $this->id,
+            ]);
+        }
+
+        return asset('images/logo-pemuda-persis.png');
     }
 }
