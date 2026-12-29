@@ -213,6 +213,10 @@
                                 </x-dropdown>
                             @endif
 
+                            @php
+                                $hasCustomAvatar = $authUser->hasProfilePhoto();
+                                $topbarAvatarUrl = $authUser->avatarUrl();
+                            @endphp
                             <x-dropdown align="right" width="48" contentClasses="py-1.5 bg-white border border-stone-line rounded-xl">
                                 <x-slot name="trigger">
                                     <button
@@ -220,8 +224,17 @@
                                         aria-label="Menu akun {{ $authUser->name }}"
                                         class="inline-flex min-h-[44px] items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 ease-spring hover:bg-stone-soft/80 active:bg-stone-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-alabaster"
                                     >
-                                        <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pine text-xs font-semibold text-white" aria-hidden="true">
-                                            {{ mb_strtoupper(mb_substr($authUser->name, 0, 1)) }}
+                                        <span
+                                            class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-stone-line shadow-sm {{ $hasCustomAvatar ? 'bg-stone-soft' : 'bg-white p-0.5' }}"
+                                            aria-hidden="true"
+                                        >
+                                            <img
+                                                src="{{ $topbarAvatarUrl }}"
+                                                alt=""
+                                                width="36"
+                                                height="36"
+                                                class="h-full w-full {{ $hasCustomAvatar ? 'object-cover' : 'object-contain' }}"
+                                            />
                                         </span>
                                         <span class="hidden min-w-0 sm:block">
                                             <span class="block max-w-[10rem] truncate text-sm font-semibold leading-tight text-ink">{{ $authUser->name }}</span>
