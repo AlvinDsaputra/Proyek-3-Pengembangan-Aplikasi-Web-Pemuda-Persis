@@ -257,7 +257,7 @@ class LetterApprovalAndNotificationTest extends TestCase
             'submitted_at' => now(),
         ]);
 
-        foreach ([$sekretaris, $bidangAdmin, $superadmin, $anggota] as $actor) {
+        foreach ([$bidangAdmin, $superadmin, $anggota] as $actor) {
             $this->actingAs($actor)
                 ->get(route('surat-keluar.persetujuan.index'))
                 ->assertForbidden();
@@ -272,10 +272,79 @@ class LetterApprovalAndNotificationTest extends TestCase
 
             $this->actingAs($actor)
                 ->patch(route('surat-keluar.persetujuan.revision', $letter), [
-                    'revision_note' => 'Catatan tidak sah dari non ketua.',
+                    'revision_note' => 'Catatan tidak sah dari role tanpa izin persetujuan.',
                 ])
                 ->assertForbidden();
         }
+    }
+
+    public function test_sekretaris_can_open_approval_queue_approve_and_request_revision(): void
+    {
+        $sekretaris = $this->createUserWithRole('sekretaris');
+        $letterToApprove = $this->createDraftLetter($sekretaris, [
+            'sequence_number' => 21,
+            'letter_number'   => '021/I.2/JJ-C.6/XII/2026',
+            'status'          => 'pending_approval',
+            'submitted_at'    => now(),
+        ]);
+        $letterToRevise = $this->createDraftLetter($sekretaris, [
+            'sequence_number' => 22,
+            'letter_number'   => '022/I.2/JJ-C.6/XII/2026',
+            'subject'         => 'Undangan Rapat Bidang',
+            'status'          => 'pending_approval',
+            'submitted_at'    => now(),
+        ]);
+
+        $this->actingAs($sekretaris)
+            ->get(route('surat-keluar.persetujuan.index'))
+            ->assertOk()
+            ->assertSee('021/I.2/JJ-C.6/XII/2026')
+            ->assertSee('022/I.2/JJ-C.6/XII/2026');
+
+        $this->actingAs($sekretaris)
+            ->get(route('surat-keluar.persetujuan.show', $letterToApprove))
+            ->assertOk()
+            ->assertSee('Pratinjau Surat');
+
+        $this->actingAs($sekretaris)
+            ->patch(route('surat-keluar.persetujuan.approve', $letterToApprove), [
+                'approval_note' => 'Disetujui oleh Sekretaris atas mandat pimpinan.',
+            ])
+            ->assertRedirect(route('surat-keluar.persetujuan.show', $letterToApprove))
+            ->assertSessionHas('success');
+
+        $letterToApprove->refresh();
+        $this->assertSame('approved', $letterToApprove->status);
+        $this->assertSame($sekretaris->id, $letterToApprove->approved_by);
+        $this->assertNotNull($letterToApprove->approved_at);
+
+        $this->assertDatabaseHas('letter_approval_logs', [
+            'outgoing_letter_id' => $letterToApprove->id,
+            'user_id'            => $sekretaris->id,
+            'action'             => 'approved',
+            'from_status'        => 'pending_approval',
+            'to_status'          => 'approved',
+            'notes'              => 'Disetujui oleh Sekretaris atas mandat pimpinan.',
+        ]);
+
+        $this->actingAs($sekretaris)
+            ->patch(route('surat-keluar.persetujuan.revision', $letterToRevise), [
+                'revision_note' => 'Mohon sesuaikan susunan acara pada lampiran surat.',
+            ])
+            ->assertRedirect(route('surat-keluar.persetujuan.show', $letterToRevise))
+            ->assertSessionHas('success');
+
+        $letterToRevise->refresh();
+        $this->assertSame('revision_needed', $letterToRevise->status);
+        $this->assertSame('Mohon sesuaikan susunan acara pada lampiran surat.', $letterToRevise->revision_note);
+
+        $this->assertDatabaseHas('letter_approval_logs', [
+            'outgoing_letter_id' => $letterToRevise->id,
+            'user_id'            => $sekretaris->id,
+            'action'             => 'revision_requested',
+            'from_status'        => 'pending_approval',
+            'to_status'          => 'revision_needed',
+        ]);
     }
 
     public function test_ketua_cannot_approve_or_revise_draft_or_already_approved_letter(): void
@@ -381,6 +450,8 @@ class LetterApprovalAndNotificationTest extends TestCase
             ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('Notifikasi Terbaru')
-            ->assertSee('Surat Keluar Disetujui');
+            ->assertSee('Surat Keluar Disetujui')
+            ->assertSee(route('surat-keluar.persetujuan.index'))
+            ->assertSee(route('surat-keluar.master.index'));
     }
 }
