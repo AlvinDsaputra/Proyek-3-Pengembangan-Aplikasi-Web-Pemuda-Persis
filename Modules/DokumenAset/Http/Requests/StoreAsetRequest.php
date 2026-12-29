@@ -28,7 +28,11 @@ class StoreAsetRequest extends FormRequest
             'name' => ['required', 'string', 'max:150'],
             'asset_type_id' => ['required', 'integer', 'exists:asset_types,id'],
             'asset_condition_id' => ['required', 'integer', 'exists:asset_conditions,id'],
-            'acquired_at' => ['required', 'date', 'before_or_equal:today'],
+            'acquired_at' => [
+                'required',
+                'date',
+                'before_or_equal:' . now('Asia/Jakarta')->toDateString(),
+            ],
             'quantity' => ['nullable', 'integer', 'min:0', 'max:9223372036854775807'],
             'acquisition_price' => ['nullable', 'integer', 'min:0', 'max:9223372036854775807'],
             'description' => ['nullable', 'string', 'max:1000'],

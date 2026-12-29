@@ -1,4 +1,3 @@
-
 <x-app-layout>
     <x-slot name="header">Detail Aset</x-slot>
 
@@ -38,7 +37,7 @@
                     <img
                         src="{{ route('dokumen-aset.aset.foto', $aset) }}"
                         alt="Gambar aset {{ $aset->name }}"
-                        class="mt-4 max-h-72 w-auto rounded-xl border border-stone-line object-contain"
+                        class="mt-4 block mx-auto max-h-72 w-auto rounded-xl border border-stone-line object-contain"      
                     >
                 @endif
 
@@ -104,7 +103,7 @@
                             Terakhir diubah
                         </dt>
                         <dd class="mt-1 text-ink">
-                            {{ $aset->updated_at?->format('d/m/Y H:i') ?? '-' }}
+                            {{ $aset->updated_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') ?? '-' }}
                         </dd>
                     </div>
 
@@ -188,7 +187,7 @@
                                 </span>
 
                                 <span class="text-xs text-ink-muted">
-                                    {{ $riwayat->created_at->format('d/m/Y H:i') }}
+                                    {{ $riwayat->created_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }}
                                 </span>
                             </div>
 
