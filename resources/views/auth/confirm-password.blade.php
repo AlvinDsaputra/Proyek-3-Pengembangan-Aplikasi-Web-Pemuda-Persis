@@ -38,14 +38,14 @@
                     autocomplete="current-password"
                     placeholder="Masukkan kata sandi Anda"
                     @error('password') aria-invalid="true" aria-describedby="password-error" @enderror
-                    class="block min-h-[46px] w-full rounded-xl border bg-white pl-10 pr-12 text-sm text-ink placeholder:text-[#6B7871] shadow-[0_1px_2px_rgba(13,59,46,0.04)] transition-[border-color,box-shadow] duration-200 ease-spring focus:outline-none focus:ring-2 {{ $errors->has('password') ? 'border-danger-border focus:border-danger-border focus:ring-danger-border/20' : 'border-[#938F84] hover:border-ink-muted focus:border-brand focus:ring-brand/20' }}"
+                    class="block min-h-[46px] w-full rounded-xl border bg-[#FAF9F5] pl-10 pr-12 text-sm text-ink placeholder:text-[#627068] shadow-[inset_0_1px_2px_rgba(13,59,46,0.04)] transition-[background-color,border-color,box-shadow] duration-200 ease-spring focus:bg-white focus:outline-none focus:ring-2 {{ $errors->has('password') ? 'border-danger-border focus:border-danger-border focus:ring-danger-border/20' : 'border-[#8A8579] hover:border-ink-muted focus:border-pine focus:ring-pine/15' }}"
                 />
                 <button
                     type="button"
                     @click="show = !show"
                     :aria-pressed="show.toString()"
                     :aria-label="show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                    class="absolute inset-y-0 right-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-ink-muted transition-colors duration-150 ease-spring hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+                    class="absolute inset-y-0 right-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-ink-muted transition-colors duration-150 ease-spring hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pine"
                 >
                     <svg x-show="!show" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -70,9 +70,9 @@
             type="submit"
             :disabled="submitting"
             :aria-busy="submitting.toString()"
-            class="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_8px_-2px_rgba(15,107,80,0.45)] transition-[transform,background-color,box-shadow] duration-200 ease-spring hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[0_6px_16px_-4px_rgba(15,107,80,0.45)] active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:translate-y-0 disabled:opacity-75"
+            class="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-pine px-5 py-2.5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_12px_-2px_rgba(13,59,46,0.35)] transition-[transform,background-color,box-shadow] duration-200 ease-spring hover:-translate-y-0.5 hover:bg-pine-deep hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_18px_-4px_rgba(13,59,46,0.4)] active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine focus-visible:ring-offset-2 disabled:translate-y-0 disabled:opacity-75"
         >
-            <svg x-show="submitting" x-cloak class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <svg x-show="submitting" x-cloak class="h-4 w-4 motion-safe:animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3.5" />
                 <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z" />
             </svg>

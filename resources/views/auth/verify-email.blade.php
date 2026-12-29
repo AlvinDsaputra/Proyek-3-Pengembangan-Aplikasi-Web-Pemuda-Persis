@@ -34,9 +34,9 @@
                 type="submit"
                 :disabled="submitting"
                 :aria-busy="submitting.toString()"
-                class="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_8px_-2px_rgba(15,107,80,0.45)] transition-[transform,background-color,box-shadow] duration-200 ease-spring hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[0_6px_16px_-4px_rgba(15,107,80,0.45)] active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:translate-y-0 disabled:opacity-75"
+                class="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-pine px-5 py-2.5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_12px_-2px_rgba(13,59,46,0.35)] transition-[transform,background-color,box-shadow] duration-200 ease-spring hover:-translate-y-0.5 hover:bg-pine-deep hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_18px_-4px_rgba(13,59,46,0.4)] active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine focus-visible:ring-offset-2 disabled:translate-y-0 disabled:opacity-75"
             >
-                <svg x-show="submitting" x-cloak class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <svg x-show="submitting" x-cloak class="h-4 w-4 motion-safe:animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3.5" />
                     <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z" />
                 </svg>
@@ -51,7 +51,7 @@
 
                 <button
                     type="submit"
-                    class="inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm font-medium text-ink-muted transition-colors duration-150 ease-spring hover:bg-stone-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                    class="inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 text-sm font-medium text-ink-muted transition-colors duration-150 ease-spring hover:bg-stone-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine focus-visible:ring-offset-2"
                 >
                     Keluar dari Akun
                 </button>

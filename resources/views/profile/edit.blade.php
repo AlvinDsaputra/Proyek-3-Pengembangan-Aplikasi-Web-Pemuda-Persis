@@ -83,19 +83,15 @@
 
                     <div class="p-6 text-center">
                         <div class="flex flex-col items-center">
-                            <div
-                                :class="showingCustomImage ? 'bg-stone-soft' : 'bg-white p-2'"
-                                class="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full ring-2 ring-stone-line shadow-sm transition-colors duration-200 {{ $hasCustomPhoto ? 'bg-stone-soft' : 'bg-white p-2' }}"
-                            >
+                            <div class="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full bg-pine ring-2 ring-pine/15 shadow-md">
                                 <img
                                     src="{{ $avatarUrl }}"
                                     :src="activeAvatarUrl"
                                     alt="Foto profil {{ $user->name }}"
-                                    width="112"
-                                    height="112"
+                                    width="128"
+                                    height="128"
                                     fetchpriority="high"
-                                    :class="showingCustomImage ? 'object-cover' : 'object-contain'"
-                                    class="h-full w-full {{ $hasCustomPhoto ? 'object-cover' : 'object-contain' }}"
+                                    class="h-full w-full object-cover"
                                 />
                             </div>
 
