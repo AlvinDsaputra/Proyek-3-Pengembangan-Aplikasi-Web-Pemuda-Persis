@@ -170,12 +170,13 @@ class OutgoingLetterController extends Controller
     private function buildVariablesData(array $templateInput, array $data, $user): array
     {
         $date = \Carbon\Carbon::parse($data['letter_date']);
+        $activeKetua = LetterPreviewService::resolveActiveKetua();
 
         $auto = [
             'tanggal_masehi'   => LetterDate::masehiText($date),
             'tanggal_hijriyah' => LetterDate::hijriText($date),
-            'nama_ketua'       => $this->getOfficerName($user, 'ketua'),
-            'npa_ketua'        => $this->getOfficerNpa($user, 'ketua'),
+            'nama_ketua'       => $activeKetua?->name ?? '',
+            'npa_ketua'        => $activeKetua?->npa ?? '',
             'nama_sekretaris'  => $user->name,
             'npa_sekretaris'   => $user->npa ?? '',
             'perihal'          => $data['subject'],
@@ -184,18 +185,5 @@ class OutgoingLetterController extends Controller
         ];
 
         return array_merge($templateInput, $auto);
-    }
-
-    private function getOfficerName($currentUser, string $role): string
-    {
-        // Try to find user with the given role slug from the same period/organisation
-        $officer = \App\Models\User::whereHas('roles', fn ($q) => $q->where('slug', $role))->first();
-        return $officer?->name ?? '';
-    }
-
-    private function getOfficerNpa($currentUser, string $role): string
-    {
-        $officer = \App\Models\User::whereHas('roles', fn ($q) => $q->where('slug', $role))->first();
-        return $officer?->npa ?? '';
     }
 }

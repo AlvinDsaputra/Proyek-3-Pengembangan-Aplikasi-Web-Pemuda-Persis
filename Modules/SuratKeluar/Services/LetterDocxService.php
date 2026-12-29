@@ -134,8 +134,7 @@ class LetterDocxService
      */
     public function resolveMediaFilePaths(OutgoingLetter $letter): array
     {
-        $ketuaUser = $letter->approvedBy
-            ?? User::whereHas('roles', fn ($q) => $q->where('slug', 'ketua'))->first();
+        $ketuaUser = LetterPreviewService::resolveActiveKetua();
         $sekretarisUser = $letter->createdBy;
         $orgProfile = OrganizationProfile::current();
 
@@ -187,11 +186,10 @@ class LetterDocxService
 
         $variables = $this->previewService->resolveVariables($payload, $letter->createdBy, $letter);
 
-        $ketuaUser = $letter->approvedBy
-            ?? User::whereHas('roles', fn ($q) => $q->where('slug', 'ketua'))->first();
+        $ketuaUser = LetterPreviewService::resolveActiveKetua();
         if ($ketuaUser) {
             $variables['nama_ketua'] = $ketuaUser->name;
-            $variables['npa_ketua'] = $ketuaUser->npa ?: ($variables['npa_ketua'] ?? '-');
+            $variables['npa_ketua'] = $ketuaUser->npa ?: '-';
         }
 
         $sekretarisUser = $letter->createdBy;
