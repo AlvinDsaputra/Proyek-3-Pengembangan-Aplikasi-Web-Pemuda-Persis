@@ -6,6 +6,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Modules\SharedCore\Models\OrganizationalPeriod;
 use Modules\SharedCore\Models\OrganizationProfile;
 use Modules\SuratKeluar\Models\LetterTemplate;
 use Modules\SuratKeluar\Models\LetterVariable;
@@ -200,6 +201,31 @@ class LetterPreviewService
         }
     }
 
+    public static function resolveActiveKetua(): ?User
+    {
+        $activeUsers = fn () => User::query()
+            ->where(fn ($q) => $q->where('is_active', true)->orWhereNull('is_active'));
+
+        $activePeriod = OrganizationalPeriod::active();
+        if ($activePeriod !== null) {
+            $periodKetua = $activeUsers()
+                ->whereHas('roles', fn ($q) => $q
+                    ->where('slug', 'ketua')
+                    ->where('user_roles.period_id', $activePeriod->id))
+                ->orderByDesc('id')
+                ->first();
+
+            if ($periodKetua !== null) {
+                return $periodKetua;
+            }
+        }
+
+        return $activeUsers()
+            ->whereHas('roles', fn ($q) => $q->where('slug', 'ketua'))
+            ->orderByDesc('id')
+            ->first();
+    }
+
     /**
      * Susun nilai seluruh tag variabel untuk pratinjau DRAF.
      * Tag TTD & cap sengaja dikosongkan sesuai BR-09.
@@ -210,7 +236,7 @@ class LetterPreviewService
     {
         $date = $this->parseDate($payload['letter_date'] ?? null);
 
-        $ketua = User::whereHas('roles', fn ($q) => $q->where('slug', 'ketua'))->first();
+        $ketua = self::resolveActiveKetua();
         $sekretaris = $existingLetter?->createdBy ?? $author;
 
         $rawInput = is_array($payload['variables_data'] ?? null) ? $payload['variables_data'] : [];
@@ -234,8 +260,8 @@ class LetterPreviewService
             'nomor_surat'      => $existingLetter?->letter_number ?: '(terbit saat disimpan)',
             'tanggal_masehi'   => LetterDate::masehiText($date),
             'tanggal_hijriyah' => LetterDate::hijriText($date),
-            'nama_ketua'       => $ketua?->name ?? ($resolved['nama_ketua'] ?? '-'),
-            'npa_ketua'        => $ketua?->npa ?? ($resolved['npa_ketua'] ?? '-'),
+            'nama_ketua'       => $ketua !== null ? $ketua->name : (filled($resolved['nama_ketua'] ?? null) ? $resolved['nama_ketua'] : '-'),
+            'npa_ketua'        => $ketua !== null ? ($ketua->npa ?: '-') : (filled($resolved['npa_ketua'] ?? null) ? $resolved['npa_ketua'] : '-'),
             'nama_sekretaris'  => $sekretaris?->name ?? ($resolved['nama_sekretaris'] ?? '-'),
             'npa_sekretaris'   => $sekretaris?->npa ?? ($resolved['npa_sekretaris'] ?? '-'),
             'perihal'          => (string) ($payload['subject'] ?? ''),

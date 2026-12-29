@@ -21,23 +21,82 @@ class LetterMasterTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createRole(string $slug, string $name): int
+    private function defaultPermissionsForRole(string $slug): array
     {
-        return DB::table('roles')->insertGetId([
+        return match ($slug) {
+            'bidang_administrasi', 'bidang-administrasi' => [
+                'surat.jenis.manage',
+                'surat.kode.manage',
+                'surat.template.manage',
+                'surat.view',
+            ],
+            'sekretaris' => [
+                'surat.jenis.manage',
+                'surat.kode.manage',
+                'surat.template.manage',
+                'surat.view',
+                'surat.draft.create',
+                'surat.draft.edit',
+                'surat.draft.delete',
+                'surat.draft.submit',
+                'surat.approval.approve',
+            ],
+            'ketua' => [
+                'surat.view',
+                'surat.approval.approve',
+            ],
+            'superadmin' => [
+                'surat.view',
+            ],
+            default => [],
+        };
+    }
+
+    private function attachPermissionsToRole(int $roleId, array $permissionSlugs): void
+    {
+        foreach ($permissionSlugs as $permissionSlug) {
+            $permissionId = DB::table('permissions')->where('slug', $permissionSlug)->value('id')
+                ?? DB::table('permissions')->insertGetId([
+                    'name' => $permissionSlug,
+                    'slug' => $permissionSlug,
+                    'module' => 'SuratKeluar',
+                ]);
+
+            DB::table('role_permissions')->insertOrIgnore([
+                'role_id' => $roleId,
+                'permission_id' => $permissionId,
+            ]);
+        }
+    }
+
+    private function createRole(string $slug, string $name, ?array $customPermissions = null): int
+    {
+        $roleId = DB::table('roles')->insertGetId([
             'name' => $name,
             'slug' => $slug,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        $this->attachPermissionsToRole(
+            $roleId,
+            $customPermissions ?? $this->defaultPermissionsForRole($slug)
+        );
+
+        return $roleId;
     }
 
-    private function createUserWithRoles(array $roles): User
+    private function createUserWithRoles(array $roles, ?array $customPermissions = null, array $userAttributes = []): User
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create($userAttributes);
 
         foreach ($roles as $slug => $name) {
             $existingId = DB::table('roles')->where('slug', $slug)->value('id');
-            $roleId = $existingId ?? $this->createRole($slug, $name);
+            $roleId = $existingId ?? $this->createRole($slug, $name, $customPermissions);
+
+            if ($existingId !== null && $customPermissions !== null) {
+                $this->attachPermissionsToRole($roleId, $customPermissions);
+            }
 
             $user->roles()->attach($roleId, [
                 'assigned_by' => $user->id,
@@ -96,15 +155,16 @@ class LetterMasterTest extends TestCase
         );
     }
 
-    public function test_bidang_administrasi_dan_akun_multi_role_dapat_mengakses_master_surat(): void
+    public function test_bidang_administrasi_sekretaris_dan_akun_multi_role_dapat_mengakses_master_surat(): void
     {
         $adminBidang = $this->createUserWithRoles(['bidang_administrasi' => 'Bidang Administrasi']);
+        $sekretaris = $this->createUserWithRoles(['sekretaris' => 'Sekretaris']);
         $multiRole = $this->createUserWithRoles([
             'sekretaris' => 'Sekretaris',
             'bidang_administrasi' => 'Bidang Administrasi',
         ]);
 
-        foreach ([$adminBidang, $multiRole] as $user) {
+        foreach ([$adminBidang, $sekretaris, $multiRole] as $user) {
             $this->actingAs($user)
                 ->get(route('surat-keluar.master.letter-types.index'))
                 ->assertOk();
@@ -121,17 +181,36 @@ class LetterMasterTest extends TestCase
                 ->get(route('surat-keluar.master.variables.index'))
                 ->assertOk();
         }
+
+        // Sekretaris dapat menambah Jenis Surat & Kode Tujuan secara langsung
+        $this->actingAs($sekretaris)
+            ->post(route('surat-keluar.master.letter-types.store'), [
+                'code' => 'C.77',
+                'name' => 'Surat Keterangan Sekretariat',
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('surat-keluar.master.letter-types.index'));
+
+        $this->assertDatabaseHas('letter_types', ['code' => 'C.77']);
     }
 
-    public function test_role_selain_bidang_administrasi_ditolak_403(): void
+    public function test_role_tanpa_permission_master_surat_ditolak_403(): void
     {
-        $sekretaris = $this->createUserWithRoles(['sekretaris' => 'Sekretaris']);
         $superAdmin = $this->createUserWithRoles(['superadmin' => 'Super Admin']);
         $ketua = $this->createUserWithRoles(['ketua' => 'Ketua']);
+        $anggota = $this->createUserWithRoles(['anggota' => 'Anggota']);
 
-        foreach ([$sekretaris, $superAdmin, $ketua] as $user) {
+        foreach ([$superAdmin, $ketua, $anggota] as $user) {
             $this->actingAs($user)
                 ->get(route('surat-keluar.master.letter-types.index'))
+                ->assertForbidden();
+
+            $this->actingAs($user)
+                ->get(route('surat-keluar.master.destination-codes.index'))
+                ->assertForbidden();
+
+            $this->actingAs($user)
+                ->get(route('surat-keluar.master.templates.index'))
                 ->assertForbidden();
 
             $this->actingAs($user)
@@ -145,6 +224,65 @@ class LetterMasterTest extends TestCase
                 ])
                 ->assertForbidden();
         }
+    }
+
+    public function test_permission_granular_master_surat_dan_blokir_akun_nonaktif(): void
+    {
+        $hanyaJenis = $this->createUserWithRoles(
+            ['custom_jenis' => 'Kelola Jenis Saja'],
+            ['surat.jenis.manage']
+        );
+
+        // Hanya punya surat.jenis.manage -> Jenis Surat & Kalender Hijriah 200/302, tetapi Kode Tujuan & Template/Variabel 403
+        $this->actingAs($hanyaJenis)
+            ->get(route('surat-keluar.master.letter-types.index'))
+            ->assertOk();
+
+        $this->actingAs($hanyaJenis)
+            ->post(route('surat-keluar.master.letter-types.store'), [
+                'code' => 'C.88',
+                'name' => 'Surat Khusus Granular',
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('surat-keluar.master.letter-types.index'));
+
+        $this->actingAs($hanyaJenis)
+            ->get(route('surat-keluar.master.hijri-months.index'))
+            ->assertOk();
+
+        $this->actingAs($hanyaJenis)
+            ->get(route('surat-keluar.master.destination-codes.index'))
+            ->assertForbidden();
+
+        $this->actingAs($hanyaJenis)
+            ->post(route('surat-keluar.master.destination-codes.store'), [
+                'code' => 'X.01',
+                'name' => 'Tujuan Tidak Diizinkan',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($hanyaJenis)
+            ->get(route('surat-keluar.master.templates.index'))
+            ->assertForbidden();
+
+        $this->actingAs($hanyaJenis)
+            ->get(route('surat-keluar.master.variables.index'))
+            ->assertForbidden();
+
+        // Akun nonaktif (is_active = false) ditolak 403 meskipun memiliki seluruh permission master surat
+        $sekretarisNonaktif = $this->createUserWithRoles(
+            ['sekretaris' => 'Sekretaris'],
+            null,
+            ['is_active' => false]
+        );
+
+        $this->actingAs($sekretarisNonaktif)
+            ->get(route('surat-keluar.master.letter-types.index'))
+            ->assertForbidden();
+
+        $this->actingAs($sekretarisNonaktif)
+            ->get(route('surat-keluar.master.templates.index'))
+            ->assertForbidden();
     }
 
     public function test_seeder_jenis_surat_dan_variabel_berjalan_tanpa_error(): void

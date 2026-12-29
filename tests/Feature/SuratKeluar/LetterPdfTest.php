@@ -415,4 +415,155 @@ class LetterPdfTest extends TestCase
         $this->assertStringStartsWith('%PDF-', $fallbackBinary);
         $this->assertNotSame('%PDF-1.4-LIBREOFFICE-OK', $fallbackBinary);
     }
+
+    public function test_surat_disetujui_sekretaris_tetap_memakai_nama_npa_dan_ttd_ketua_pd_aktif(): void
+    {
+        Storage::fake('local');
+
+        $oldPeriod = OrganizationalPeriod::create([
+            'name'       => '2022-2025',
+            'start_date' => '2022-01-01',
+            'end_date'   => '2025-12-31',
+            'is_active'  => false,
+        ]);
+
+        $ketuaRole = Role::where('slug', 'ketua')->firstOrFail();
+
+        // 1. Mantan Ketua periode lama yang akunnya belum dinonaktifkan tetapi period_id bukan periode aktif
+        $ketuaPeriodeLama = User::factory()->create([
+            'name'      => 'Mantan Ketua Periode Lama',
+            'npa'       => '01.1111',
+            'is_active' => true,
+        ]);
+        $ketuaPeriodeLama->roles()->attach($ketuaRole->id, [
+            'period_id'   => $oldPeriod->id,
+            'assigned_by' => $ketuaPeriodeLama->id,
+            'assigned_at' => now()->subYear(),
+        ]);
+
+        // 2. Ketua PD aktif saat ini (periode aktif)
+        $ketuaAktif = $this->userWithRole('ketua', [
+            'name'      => 'Hanafi Anshory Aktif',
+            'npa'       => '09.2040',
+            'is_active' => true,
+        ]);
+
+        // 3. Mantan Ketua dengan ID lebih baru namun akunnya sudah dinonaktifkan (is_active = false)
+        $ketuaNonaktif = $this->userWithRole('ketua', [
+            'name'      => 'Mantan Ketua Nonaktif',
+            'npa'       => '02.2222',
+            'is_active' => false,
+        ]);
+
+        // 4. Sekretaris yang membuat sekaligus menyetujui surat (approved_by = $sekretaris->id)
+        $sekretaris = $this->userWithRole('sekretaris', [
+            'name'      => 'Herman Sinar Masjati',
+            'npa'       => '13.3639',
+            'is_active' => true,
+        ]);
+
+        // Buat 4 berkas PNG valid yang masing-masing berbeda byte dan dimensinya
+        $filePeriodeLama = \Illuminate\Http\UploadedFile::fake()->image('ttd-lama.png', 150, 55);
+        $fileKetuaAktif = \Illuminate\Http\UploadedFile::fake()->image('ttd-ketua-aktif.png', 210, 80);
+        $fileKetuaNonaktif = \Illuminate\Http\UploadedFile::fake()->image('ttd-nonaktif.png', 170, 65);
+        $fileSekretaris = \Illuminate\Http\UploadedFile::fake()->image('ttd-sekretaris.png', 230, 85);
+
+        $pngPeriodeLama = $filePeriodeLama->get();
+        $pngKetuaAktif = $fileKetuaAktif->get();
+        $pngKetuaNonaktif = $fileKetuaNonaktif->get();
+        $pngSekretaris = $fileSekretaris->get();
+        $pngStamp = base64_decode(self::TINY_PNG_BASE64);
+
+        Storage::disk('local')->put('signatures/ketua-periode-lama.png', $pngPeriodeLama);
+        Storage::disk('local')->put('signatures/ketua-aktif.png', $pngKetuaAktif);
+        Storage::disk('local')->put('signatures/ketua-nonaktif.png', $pngKetuaNonaktif);
+        Storage::disk('local')->put('signatures/sekretaris-penyetuju.png', $pngSekretaris);
+        Storage::disk('local')->put('organization/stamp.png', $pngStamp);
+
+        foreach ([
+            [$ketuaPeriodeLama, 'signatures/ketua-periode-lama.png'],
+            [$ketuaAktif, 'signatures/ketua-aktif.png'],
+            [$ketuaNonaktif, 'signatures/ketua-nonaktif.png'],
+            [$sekretaris, 'signatures/sekretaris-penyetuju.png'],
+        ] as [$owner, $sigPath]) {
+            SignatureImage::create([
+                'user_id'     => $owner->id,
+                'file_path'   => $sigPath,
+                'is_active'   => true,
+                'uploaded_at' => now(),
+            ]);
+        }
+
+        OrganizationProfile::create([
+            'org_name'   => 'PD Pemuda Persis Kabupaten Bandung',
+            'address'    => 'Jl. Raya Banjaran, Blk Pesantren Persis 3 Pameungpeuk',
+            'email'      => 'pdpemudapersis.kabbandung@gmail.com',
+            'stamp_path' => 'organization/stamp.png',
+        ]);
+
+        $type = LetterType::create(['code' => 'C.6', 'name' => 'Undangan', 'is_active' => true]);
+        $relPath = 'letter-templates/sekretaris-approved-sig.docx';
+        $fullPath = Storage::disk('local')->path($relPath);
+        @mkdir(dirname($fullPath), 0777, true);
+
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($fullPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) === true);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+        $zip->addFromString('word/document.xml', '<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><w:body><w:p><w:r><w:t>Nomor: {{nomor_surat}}</w:t></w:r></w:p><w:p><w:r><w:t>Ketua: {{nama_ketua}} ({{npa_ketua}}) | Sekretaris: {{nama_sekretaris}} ({{npa_sekretaris}})</w:t></w:r></w:p><w:p><w:r><w:drawing><wp:inline><wp:extent cx="5684404" cy="1477819"/><a:graphic><a:graphicData><wpg:wgp><wpg:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="5684404" cy="1477819"/><a:chOff x="0" y="0"/><a:chExt cx="4000000" cy="1200000"/></a:xfrm></wpg:grpSpPr><wps:wsp><wps:spPr><a:xfrm><a:off x="100000" y="0"/><a:ext cx="800000" cy="200000"/></a:xfrm></wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t>Ketua,</w:t></w:r></w:p></w:txbxContent></wps:txbx></wps:wsp><wps:wsp><wps:spPr><a:xfrm><a:off x="2800000" y="0"/><a:ext cx="800000" cy="200000"/></a:xfrm></wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t>Sekretaris,</w:t></w:r></w:p></w:txbxContent></wps:txbx></wps:wsp></wpg:wgp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p></w:body></w:document>');
+        $zip->close();
+
+        $template = LetterTemplate::create([
+            'letter_type_id'    => $type->id,
+            'name'              => 'Template Sekretaris Approve',
+            'file_path'         => $relPath,
+            'original_filename' => 'sekretaris-approved-sig.docx',
+            'variables'         => [],
+            'is_active'         => true,
+        ]);
+
+        // Surat disetujui oleh Sekretaris ($letter->approved_by === $sekretaris->id)
+        $letter = $this->createLetter($sekretaris, $sekretaris, 'approved', $template, 501);
+        $this->assertSame($sekretaris->id, $letter->approved_by);
+
+        $expectedKetuaDataUri = 'data:image/png;base64,'.base64_encode($pngKetuaAktif);
+        $expectedSekretarisDataUri = 'data:image/png;base64,'.base64_encode($pngSekretaris);
+
+        // 1. Verifikasi LetterPdfService mengambil nama, NPA, dan PNG TTD milik Ketua PD aktif
+        $pdfService = app(LetterPdfService::class);
+        $viewData = $pdfService->buildPdfViewData($letter);
+
+        $this->assertSame('Hanafi Anshory Aktif', $viewData['variables']['nama_ketua']);
+        $this->assertSame('09.2040', $viewData['variables']['npa_ketua']);
+        $this->assertSame('Herman Sinar Masjati', $viewData['variables']['nama_sekretaris']);
+        $this->assertSame('13.3639', $viewData['variables']['npa_sekretaris']);
+        $this->assertSame($expectedKetuaDataUri, $viewData['mediaAssets']['ttd_ketua']);
+        $this->assertSame($expectedSekretarisDataUri, $viewData['mediaAssets']['ttd_sekretaris']);
+        $this->assertNotSame($viewData['mediaAssets']['ttd_sekretaris'], $viewData['mediaAssets']['ttd_ketua']);
+
+        // 2. Verifikasi LetterDocxService menyematkan nama, NPA, dan file PNG milik Ketua PD aktif
+        $docxService = app(\Modules\SuratKeluar\Services\LetterDocxService::class);
+        $mediaPaths = $docxService->resolveMediaFilePaths($letter);
+        $this->assertSame(Storage::disk('local')->path('signatures/ketua-aktif.png'), $mediaPaths['ttd_ketua']);
+        $this->assertSame(Storage::disk('local')->path('signatures/sekretaris-penyetuju.png'), $mediaPaths['ttd_sekretaris']);
+
+        $docxStoragePath = $docxService->generateAndStore($letter);
+        $docxZip = new \ZipArchive();
+        $this->assertTrue($docxZip->open(Storage::disk('local')->path($docxStoragePath)) === true);
+        $embeddedKetuaPng = $docxZip->getFromName('word/media/embedded_ttd_ketua.png');
+        $embeddedSekretarisPng = $docxZip->getFromName('word/media/embedded_ttd_sekretaris.png');
+        $docXml = (string) $docxZip->getFromName('word/document.xml');
+        $docxZip->close();
+
+        $this->assertStringContainsString('Hanafi Anshory Aktif (09.2040)', $docXml);
+        $this->assertStringContainsString('Herman Sinar Masjati (13.3639)', $docXml);
+        $this->assertStringNotContainsString('Mantan Ketua Nonaktif', $docXml);
+        $this->assertStringNotContainsString('Mantan Ketua Periode Lama', $docXml);
+
+        $this->assertSame($pngKetuaAktif, $embeddedKetuaPng);
+        $this->assertSame($pngSekretaris, $embeddedSekretarisPng);
+        $this->assertNotSame($pngSekretaris, $embeddedKetuaPng);
+        $this->assertNotSame($pngKetuaNonaktif, $embeddedKetuaPng);
+        $this->assertNotSame($pngPeriodeLama, $embeddedKetuaPng);
+    }
 }

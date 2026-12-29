@@ -134,8 +134,9 @@ class RolePermissionSeeder extends Seeder
             collect($permissions)->only([
                 'shared.org-profile.view',
                 'shared.signature.upload',
+                'surat.jenis.manage', 'surat.kode.manage', 'surat.template.manage',
                 'surat.view', 'surat.draft.create', 'surat.draft.edit',
-                'surat.draft.delete', 'surat.draft.submit',
+                'surat.draft.delete', 'surat.draft.submit', 'surat.approval.approve',
                 'surat-masuk.view', 'surat-masuk.create', 
                 'surat-masuk.status.update', 'surat-masuk.report',
                 'dokumen.view', 'dokumen.create', 'dokumen.edit', 'dokumen.delete',

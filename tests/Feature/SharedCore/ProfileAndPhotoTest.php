@@ -69,7 +69,7 @@ class ProfileAndPhotoTest extends TestCase
         ]);
 
         $this->assertFalse($user->hasProfilePhoto());
-        $this->assertSame(asset('images/logo-pemuda-persis.png'), $user->avatarUrl());
+        $this->assertSame(asset('images/avatar-pemuda-persis.png'), $user->avatarUrl());
 
         $response = $this->actingAs($user)->get(route('profile.edit'));
 
@@ -82,6 +82,7 @@ class ProfileAndPhotoTest extends TestCase
             ->assertSee('Perbarui Kata Sandi')
             ->assertSee('Simpan Perubahan')
             ->assertSee('Simpan Kata Sandi')
+            ->assertSee('images/avatar-pemuda-persis.png')
             ->assertSee('images/logo-pemuda-persis.png')
             ->assertSee('01.02.1001')
             ->assertSee($branch->name)
@@ -344,7 +345,7 @@ class ProfileAndPhotoTest extends TestCase
 
         $this->assertNull($user->profile_photo_path);
         $this->assertFalse($user->hasProfilePhoto());
-        $this->assertSame(asset('images/logo-pemuda-persis.png'), $user->avatarUrl());
+        $this->assertSame(asset('images/avatar-pemuda-persis.png'), $user->avatarUrl());
         Storage::disk('local')->assertMissing($secondPath);
         $this->actingAs($user)->get(route('profile.photo'))->assertNotFound();
     }
@@ -386,14 +387,74 @@ class ProfileAndPhotoTest extends TestCase
 
         $response
             ->assertOk()
+            ->assertSee('Masuk ke Akun')
+            ->assertSee('PD Pemuda Persis')
+            ->assertSee('Portal Administrasi, Arsip, dan Kegiatan Daerah')
+            ->assertSee('images/logo-pemuda-persis.png')
+            ->assertDontSee('Kembali ke Katalog Kegiatan', false)
             ->assertDontSee('admin@test.com', false)
             ->assertDontSee('ketua@test.com', false)
             ->assertDontSee('sekretaris@test.com', false)
-            ->assertDontSee('Pimpinan Pusat', false);
+            ->assertDontSee('Pimpinan Pusat', false)
+            ->assertDontSee('—', false)
+            ->assertDontSee('&mdash;', false)
+            ->assertDontSee('pp-star-border', false);
 
-        $htmlWithoutScripts = preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/is', ' ', (string) $response->getContent());
+        $html = (string) $response->getContent();
+        $this->assertSame(1, preg_match_all('/<h1\b/i', $html));
+        $this->assertMatchesRegularExpression('/<input\b[^>]*\btype="password"[^>]*:type="show \? \'text\' : \'password\'"/s', $html);
+
+        $htmlWithoutScripts = preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/is', ' ', $html);
         $visibleText = strtolower(strip_tags((string) $htmlWithoutScripts));
 
         $this->assertStringNotContainsString('password', $visibleText);
+    }
+
+    public function test_all_auth_pages_and_topbar_avatar_states_follow_theme_and_accessibility_rules(): void
+    {
+        $guestUrls = [
+            route('login'),
+            route('password.request'),
+            route('password.reset', ['token' => 'sample-reset-token']),
+        ];
+
+        foreach ($guestUrls as $url) {
+            $res = $this->get($url)->assertOk();
+            $html = (string) $res->getContent();
+
+            $this->assertSame(1, preg_match_all('/<h1\b/i', $html), "Expected single h1 on {$url}");
+            $res->assertSee('Navigasi publik', false)
+                ->assertDontSee('Pimpinan Pusat', false)
+                ->assertDontSee('—', false)
+                ->assertDontSee('&mdash;', false);
+
+            $visibleText = strtolower(strip_tags((string) preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/is', ' ', $html)));
+            $this->assertStringNotContainsString('password', $visibleText, "Unexpected English 'password' on {$url}");
+        }
+
+        $unverifiedUser = $this->createUserWithRoles(['anggota'], [
+            'email_verified_at' => null,
+        ]);
+
+        foreach ([route('verification.notice'), route('password.confirm')] as $authUrl) {
+            $res = $this->actingAs($unverifiedUser)->get($authUrl)->assertOk();
+            $html = (string) $res->getContent();
+
+            $this->assertSame(1, preg_match_all('/<h1\b/i', $html), "Expected single h1 on {$authUrl}");
+            $res->assertDontSee('Pimpinan Pusat', false)
+                ->assertDontSee('—', false)
+                ->assertDontSee('&mdash;', false);
+
+            $visibleText = strtolower(strip_tags((string) preg_replace('/<(script|style)\b[^>]*>.*?<\/\1>/is', ' ', $html)));
+            $this->assertStringNotContainsString('password', $visibleText, "Unexpected English 'password' on {$authUrl}");
+        }
+
+        // Topbar memakai medali bg-pine + logo bintang 40px saat belum unggah foto, dan halaman profil memakai medali h-32 w-32 avatar-pemuda-persis.png
+        $profileDefault = $this->actingAs($unverifiedUser)->get(route('profile.edit'))->assertOk();
+        $profileDefault
+            ->assertSee('h-32 w-32', false)
+            ->assertSee('images/avatar-pemuda-persis.png', false)
+            ->assertSee('h-10 w-10', false)
+            ->assertSee('bg-pine p-1 shadow-sm ring-1 ring-pine/20', false);
     }
 }

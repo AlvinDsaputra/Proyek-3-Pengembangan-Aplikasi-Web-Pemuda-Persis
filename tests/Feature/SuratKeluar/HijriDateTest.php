@@ -29,17 +29,42 @@ class HijriDateTest extends TestCase
         $this->seed(LetterVariableSeeder::class);
     }
 
-    private function userWithRole(string $slug, array $permissions = []): User
+    private function userWithRole(string $slug, ?array $permissions = null): User
     {
-        $roleId = DB::table('roles')->insertGetId([
-            'name' => $slug, 'slug' => $slug, 'created_at' => now(), 'updated_at' => now(),
-        ]);
+        $effectivePermissions = $permissions ?? match ($slug) {
+            'bidang_administrasi', 'bidang-administrasi' => [
+                'surat.jenis.manage',
+                'surat.kode.manage',
+                'surat.template.manage',
+                'surat.view',
+            ],
+            'sekretaris' => [
+                'surat.jenis.manage',
+                'surat.kode.manage',
+                'surat.template.manage',
+                'surat.view',
+                'surat.draft.create',
+                'surat.draft.edit',
+                'surat.draft.delete',
+                'surat.draft.submit',
+                'surat.approval.approve',
+            ],
+            'ketua' => ['surat.view', 'surat.approval.approve'],
+            default => [],
+        };
 
-        foreach ($permissions as $permission) {
-            $permissionId = DB::table('permissions')->insertGetId([
-                'name' => $permission, 'slug' => $permission, 'module' => 'surat',
+        $roleSlug = $permissions === null ? $slug : $slug.'_'.uniqid();
+        $roleId = DB::table('roles')->where('slug', $roleSlug)->value('id')
+            ?? DB::table('roles')->insertGetId([
+                'name' => $slug, 'slug' => $roleSlug, 'created_at' => now(), 'updated_at' => now(),
             ]);
-            DB::table('role_permissions')->insert(['role_id' => $roleId, 'permission_id' => $permissionId]);
+
+        foreach ($effectivePermissions as $permission) {
+            $permissionId = DB::table('permissions')->where('slug', $permission)->value('id')
+                ?? DB::table('permissions')->insertGetId([
+                    'name' => $permission, 'slug' => $permission, 'module' => 'surat',
+                ]);
+            DB::table('role_permissions')->insertOrIgnore(['role_id' => $roleId, 'permission_id' => $permissionId]);
         }
 
         $user = User::factory()->create();
@@ -196,14 +221,31 @@ class HijriDateTest extends TestCase
         $this->assertSame($last->hijri_year, $added->hijri_year);
     }
 
-    public function test_sekretaris_tidak_bisa_mengubah_kalender(): void
+    public function test_sekretaris_dapat_mengubah_kalender_sedangkan_role_tanpa_permission_master_ditolak(): void
     {
         $sekretaris = $this->userWithRole('sekretaris');
-        $month = HijriMonth::firstOrFail();
+        $rabiulAkhir = HijriMonth::where(['hijri_year' => 1448, 'hijri_month' => 4])->firstOrFail();
 
-        $this->actingAs($sekretaris)->get(route('surat-keluar.master.hijri-months.index'))->assertForbidden();
         $this->actingAs($sekretaris)
-            ->put(route('surat-keluar.master.hijri-months.update', $month), ['starts_on' => $month->starts_on->toDateString()])
-            ->assertForbidden();
+            ->get(route('surat-keluar.master.hijri-months.index', ['year' => 1448]))
+            ->assertOk()
+            ->assertSee('Rabiul Akhir 1448 H');
+
+        $this->actingAs($sekretaris)
+            ->put(route('surat-keluar.master.hijri-months.update', $rabiulAkhir), ['starts_on' => '2026-09-13'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('2026-09-13', $rabiulAkhir->fresh()->starts_on->toDateString());
+
+        foreach (['ketua', 'superadmin', 'anggota'] as $forbiddenSlug) {
+            $unauthorized = $this->userWithRole($forbiddenSlug);
+
+            $this->actingAs($unauthorized)
+                ->get(route('surat-keluar.master.hijri-months.index'))
+                ->assertForbidden();
+
+            $this->actingAs($unauthorized)
+                ->put(route('surat-keluar.master.hijri-months.update', $rabiulAkhir), ['starts_on' => '2026-09-13'])
+                ->assertForbidden();
+        }
     }
 }

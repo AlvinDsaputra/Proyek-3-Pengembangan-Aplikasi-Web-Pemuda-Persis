@@ -4,7 +4,7 @@
     <div>
         <h1 class="text-2xl font-bold tracking-tight text-ink">Masuk ke Akun</h1>
         <p class="mt-1.5 text-sm leading-relaxed text-ink-muted">
-            Masukkan email dan kata sandi akun PD Pemuda Persis Kabupaten Bandung Anda.
+            Masukkan email dan kata sandi akun Anda untuk melanjutkan.
         </p>
     </div>
 
@@ -50,7 +50,7 @@
                     autocomplete="username"
                     placeholder="nama@domain.com"
                     @error('email') aria-invalid="true" aria-describedby="email-error" @enderror
-                    class="block min-h-[46px] w-full rounded-xl border bg-white pl-10 pr-3.5 text-sm text-ink placeholder:text-[#6B7871] shadow-[0_1px_2px_rgba(13,59,46,0.04)] transition-[border-color,box-shadow] duration-200 ease-spring focus:outline-none focus:ring-2 {{ $errors->has('email') ? 'border-danger-border focus:border-danger-border focus:ring-danger-border/20' : 'border-[#938F84] hover:border-ink-muted focus:border-brand focus:ring-brand/20' }}"
+                    class="block min-h-[46px] w-full rounded-xl border bg-[#FAF9F5] pl-10 pr-3.5 text-sm text-ink placeholder:text-[#627068] shadow-[inset_0_1px_2px_rgba(13,59,46,0.04)] transition-[background-color,border-color,box-shadow] duration-200 ease-spring focus:bg-white focus:outline-none focus:ring-2 {{ $errors->has('email') ? 'border-danger-border focus:border-danger-border focus:ring-danger-border/20' : 'border-[#8A8579] hover:border-ink-muted focus:border-pine focus:ring-pine/15' }}"
                 />
             </div>
             @error('email')
@@ -82,14 +82,14 @@
                     autocomplete="current-password"
                     placeholder="Masukkan kata sandi"
                     @error('password') aria-invalid="true" aria-describedby="password-error" @enderror
-                    class="block min-h-[46px] w-full rounded-xl border bg-white pl-10 pr-12 text-sm text-ink placeholder:text-[#6B7871] shadow-[0_1px_2px_rgba(13,59,46,0.04)] transition-[border-color,box-shadow] duration-200 ease-spring focus:outline-none focus:ring-2 {{ $errors->has('password') ? 'border-danger-border focus:border-danger-border focus:ring-danger-border/20' : 'border-[#938F84] hover:border-ink-muted focus:border-brand focus:ring-brand/20' }}"
+                    class="block min-h-[46px] w-full rounded-xl border bg-[#FAF9F5] pl-10 pr-12 text-sm text-ink placeholder:text-[#627068] shadow-[inset_0_1px_2px_rgba(13,59,46,0.04)] transition-[background-color,border-color,box-shadow] duration-200 ease-spring focus:bg-white focus:outline-none focus:ring-2 {{ $errors->has('password') ? 'border-danger-border focus:border-danger-border focus:ring-danger-border/20' : 'border-[#8A8579] hover:border-ink-muted focus:border-pine focus:ring-pine/15' }}"
                 />
                 <button
                     type="button"
                     @click="show = !show"
                     :aria-pressed="show.toString()"
                     :aria-label="show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
-                    class="absolute inset-y-0 right-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-ink-muted transition-colors duration-150 ease-spring hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
+                    class="absolute inset-y-0 right-0 inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-ink-muted transition-colors duration-150 ease-spring hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pine"
                 >
                     <svg x-show="!show" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -111,13 +111,13 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2">
-            <label for="remember_me" class="inline-flex min-h-[44px] items-center gap-2.5 text-sm text-ink-muted">
+            <label for="remember_me" class="inline-flex min-h-[44px] items-center gap-2.5 text-sm font-medium text-ink-muted">
                 <input
                     id="remember_me"
                     type="checkbox"
                     name="remember"
                     @checked(old('remember'))
-                    class="h-4 w-4 rounded border-[#938F84] text-brand transition-colors duration-150 focus:ring-2 focus:ring-brand/30 focus:ring-offset-1"
+                    class="h-4 w-4 rounded border-[#8A8579] text-pine transition-colors duration-150 focus:ring-2 focus:ring-pine/25 focus:ring-offset-1"
                 />
                 <span>Ingat saya</span>
             </label>
@@ -125,7 +125,7 @@
             @if (Route::has('password.request'))
                 <a
                     href="{{ route('password.request') }}"
-                    class="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-semibold text-brand-ink transition-colors duration-150 hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                    class="inline-flex min-h-[44px] items-center rounded-md px-1 text-sm font-semibold text-pine transition-colors duration-150 hover:text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine focus-visible:ring-offset-2"
                 >
                     Lupa kata sandi?
                 </a>
@@ -136,9 +136,9 @@
             type="submit"
             :disabled="submitting"
             :aria-busy="submitting.toString()"
-            class="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-[0_2px_8px_-2px_rgba(15,107,80,0.45)] transition-[transform,background-color,box-shadow] duration-200 ease-spring hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-[0_6px_16px_-4px_rgba(15,107,80,0.45)] active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:translate-y-0 disabled:opacity-75"
+            class="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-pine px-5 py-2.5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_4px_12px_-2px_rgba(13,59,46,0.35)] transition-[transform,background-color,box-shadow] duration-200 ease-spring hover:-translate-y-0.5 hover:bg-pine-deep hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_8px_18px_-4px_rgba(13,59,46,0.4)] active:translate-y-0 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine focus-visible:ring-offset-2 disabled:translate-y-0 disabled:opacity-75"
         >
-            <svg x-show="submitting" x-cloak class="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <svg x-show="submitting" x-cloak class="h-4 w-4 motion-safe:animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3.5" />
                 <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z" />
             </svg>
@@ -147,33 +147,17 @@
         </button>
     </form>
 
-    @if (Route::has('register-peserta.create') || Route::has('kegiatan.index'))
-        <div class="mt-6 border-t border-stone-line pt-5">
-            @if (Route::has('register-peserta.create'))
-                <p class="text-center text-sm text-ink-muted">
-                    Belum punya akun peserta?
-                    <a
-                        href="{{ route('register-peserta.create') }}"
-                        class="inline-flex min-h-[44px] items-center rounded-md px-1 font-semibold text-brand-ink underline decoration-brand/40 underline-offset-4 transition-colors duration-150 hover:text-brand hover:decoration-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-                    >
-                        Daftar sebagai Peserta
-                    </a>
-                </p>
-            @endif
-
-            @if (Route::has('kegiatan.index'))
-                <div class="{{ Route::has('register-peserta.create') ? 'mt-1' : '' }} flex justify-center">
-                    <a
-                        href="{{ route('kegiatan.index') }}"
-                        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ink-muted transition-colors duration-150 hover:text-brand-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-                    >
-                        <svg class="h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                        </svg>
-                        <span>Kembali ke Katalog Kegiatan</span>
-                    </a>
-                </div>
-            @endif
+    @if (Route::has('register-peserta.create'))
+        <div class="mt-6 border-t border-stone-line pt-4 text-center">
+            <p class="text-sm text-ink-muted">
+                Belum punya akun peserta?
+                <a
+                    href="{{ route('register-peserta.create') }}"
+                    class="inline-flex min-h-[44px] items-center rounded-md px-1 font-semibold text-pine underline decoration-pine/35 underline-offset-4 transition-colors duration-150 hover:text-brand hover:decoration-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pine focus-visible:ring-offset-2"
+                >
+                    Daftar sebagai Peserta
+                </a>
+            </p>
         </div>
     @endif
 </x-guest-layout>

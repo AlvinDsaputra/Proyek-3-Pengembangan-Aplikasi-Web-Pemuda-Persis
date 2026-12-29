@@ -116,6 +116,6 @@ class User extends Authenticatable
             ]);
         }
 
-        return asset('images/logo-pemuda-persis.png');
+        return asset('images/avatar-pemuda-persis.png');
     }
 }

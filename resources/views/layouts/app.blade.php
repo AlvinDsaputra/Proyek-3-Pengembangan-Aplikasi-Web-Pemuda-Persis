@@ -215,7 +215,9 @@
 
                             @php
                                 $hasCustomAvatar = $authUser->hasProfilePhoto();
-                                $topbarAvatarUrl = $authUser->avatarUrl();
+                                $topbarAvatarUrl = $hasCustomAvatar
+                                    ? $authUser->avatarUrl()
+                                    : asset('images/logo-pemuda-persis.png');
                             @endphp
                             <x-dropdown align="right" width="48" contentClasses="py-1.5 bg-white border border-stone-line rounded-xl">
                                 <x-slot name="trigger">
@@ -225,14 +227,14 @@
                                         class="inline-flex min-h-[44px] items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors duration-150 ease-spring hover:bg-stone-soft/80 active:bg-stone-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-alabaster"
                                     >
                                         <span
-                                            class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full ring-1 ring-stone-line shadow-sm {{ $hasCustomAvatar ? 'bg-stone-soft' : 'bg-white p-0.5' }}"
+                                            class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full {{ $hasCustomAvatar ? 'bg-stone-soft ring-1 ring-stone-line' : 'bg-pine p-1 shadow-sm ring-1 ring-pine/20' }}"
                                             aria-hidden="true"
                                         >
                                             <img
                                                 src="{{ $topbarAvatarUrl }}"
                                                 alt=""
-                                                width="36"
-                                                height="36"
+                                                width="40"
+                                                height="40"
                                                 class="h-full w-full {{ $hasCustomAvatar ? 'object-cover' : 'object-contain' }}"
                                             />
                                         </span>

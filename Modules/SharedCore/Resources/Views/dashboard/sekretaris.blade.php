@@ -2,6 +2,12 @@
     $signatureReady = ! empty($hasSignature);
     $stampReady = ! empty($hasOrganizationStamp);
     $suratActive = Route::has('surat-keluar.draf.index');
+    $canApproveSurat = isset($user) && $user->hasPermission('surat.approval.approve');
+    $canManageMasterSurat = isset($user) && (
+        $user->hasPermission('surat.jenis.manage')
+        || $user->hasPermission('surat.kode.manage')
+        || $user->hasPermission('surat.template.manage')
+    );
 
     $persuratanItems = [
         [
@@ -10,6 +16,27 @@
             'href' => $suratActive ? route('surat-keluar.draf.index') : null,
             'active' => $suratActive,
         ],
+    ];
+
+    if ($canApproveSurat) {
+        $persuratanItems[] = [
+            'label' => 'Persetujuan Surat',
+            'note' => 'Tinjau pengajuan surat keluar, setujui penerbitan, atau kirim catatan revisi.',
+            'href' => Route::has('surat-keluar.persetujuan.index') ? route('surat-keluar.persetujuan.index') : null,
+            'active' => Route::has('surat-keluar.persetujuan.index'),
+        ];
+    }
+
+    if ($canManageMasterSurat) {
+        $persuratanItems[] = [
+            'label' => 'Master Surat',
+            'note' => 'Kelola jenis surat, indeks kode tujuan, template dokumen, dan kalender Hijriah.',
+            'href' => Route::has('surat-keluar.master.index') ? route('surat-keluar.master.index') : null,
+            'active' => Route::has('surat-keluar.master.index'),
+        ];
+    }
+
+    $persuratanItems = array_merge($persuratanItems, [
         [
             'label' => 'Rekap & Ringkasan Surat Keluar',
             'note' => 'Filter surat per periode atau jenis, lihat ringkasan, dan ekspor rekap PDF.',
@@ -28,7 +55,7 @@
             'href' => Route::has('surat-keluar.approval-logs.index') ? route('surat-keluar.approval-logs.index') : null,
             'active' => Route::has('surat-keluar.approval-logs.index'),
         ],
-    ];
+    ]);
 
     $dokumenItems = [
         [
